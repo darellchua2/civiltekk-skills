@@ -116,12 +116,14 @@ None (ticket B of the sequence; #710 merged as bd4472fc).
 - Deleted: nothing (no roster change; 84 skills; lean 53).
 
 **Residual list:**
-- `agents/technical-design-specialist-subagent.md:137` and `agents/overlays/code-review-subagent.opencode.md:4` still carry "Task tool" / `subagent_type=` delegation wording — capability-binding violations outside #712's token scope, flagged for the owner (the OpenCode overlay using Claude vocabulary is its own oddity).
+- `agents/technical-design-specialist-subagent.md:116,137` and `agents/overlays/code-review-subagent.opencode.md:4` still carry "Task tool" / `subagent_type=` delegation wording — capability-binding violations outside #712's token scope, flagged for the owner (the OpenCode overlay using Claude vocabulary is its own oddity).
 - The server is unpinned (`npx -y @colbymchenry/codegraph`); if a future version changes the surface, this wording needs re-verification.
 
 ## Trace
 
 Appended per gate, oldest last.
+
+LOG Step 9 review: 0 Critical / 0 Major / 1 Minor — residual list missed a third Task-tool site (:116), list corrected (grep-derived, same class as the #710 recurrence). Direct-caller coverage: runtime-behavioral consumers marked uninspectable, guard greps 0, full bats green. PLAN atomicity not re-checked here (Step 7 gate).
 
 LOG 2.x hunks (AC2): 54 edits across 20 files, per-site judgment (no bulk replace); every fallback preserved; opencode-repo-setup:154 corrected from a five-tool MCP claim to the single-tool truth.
 
