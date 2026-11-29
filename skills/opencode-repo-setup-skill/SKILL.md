@@ -48,23 +48,6 @@ Cheap, read-only scans (no network):
 
 Report findings in one table, then go to Step 2.
 
-## Step 1 — Detect
-
-Cheap, read-only scans (no network):
-
-| Signal | Check | Suggests |
-|--------|-------|----------|
-| Existing project config | `<repo>/opencode.json` exists | Idempotent mode: show current overrides, offer to extend |
-| CodeGraph index | `<repo>/.codegraph/` exists | codegraph already enabled locally; no action |
-| Jira usage | AGENTS.md/README mentions Jira keys (`PROJ-123`), JIRA env vars, `atlassian` refs | offer `atlassian` enable |
-| GitHub-centric | `.github/`, `gh` in scripts | gh CLI usually suffices; no MCP needed |
-| Docs-heavy | `.docx`/`.pptx`/`.pdf` in repo | offer markitdown/docling packs |
-| Frontend | `package.json` with next/react | offer next-devtools |
-| Python | `pyproject.toml` | nothing MCP-specific by default |
-| GitHub repo | `.github/` or GitHub remote present AND `.github/ISSUE_TEMPLATE/` absent | offer issue-template scaffold (Step 2 extras) |
-
-Report findings in one table, then go to Step 2.
-
 ## Load table
 
 | Read | When | Use |

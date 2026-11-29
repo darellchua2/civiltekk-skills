@@ -85,7 +85,7 @@ None (ticket F; sequence #710→#712→#714→#716; C1–C4 follow).
 
 ## Deliverables (generalizer output contract)
 
-**Weight lines:** repo-setup 16,017 → 5,161 bytes (steps/atlassian behind a step-index load table); architecture-review 15,652 → 11,546 (§3 axes, §4 voice, §9 sources behind load rules; the over-ceiling remainder is per-review contract — §1/§2/§5/§6/§7/§8 — per AC2's justification).
+**Weight lines:** repo-setup 16,017 → 4,206 bytes (after the review dedup) (steps/atlassian behind a step-index load table); architecture-review 15,652 → 11,546 (§3 axes, §4 voice, §9 sources behind load rules; the over-ceiling remainder is per-review contract — §1/§2/§5/§6/§7/§8 — per AC2's justification).
 
 **Change list:**
 - Routerized: repo-setup (6 reference files, step-index table, Atlassian opt-in), architecture-review (3 reference files, axes lookup-on-miss).
@@ -108,3 +108,6 @@ LOG 2.x: two bugs found and fixed mid-phase — (1) voice.md was written from a 
 GATE 1.1 tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (audit 0 missing; byte check; scoped: name-level pins untouched)
 
 GATE 489b2f81 tier=full lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (exit gate; bats 750/750; delta to final SHA is this PLAN prose only)
+
+GATE 89c31dbc tier=full lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (re-gate on the review-fixed tree; final pushed SHA)
+LOG Step 9 review: 0 Critical / 0 Major / 1 Minor — the repo-setup router carried Step 1 twice (pre-slice ran to Step 2 and the kept section was appended again); second identical copy removed. Two reviewer-checker false positives noted (any-table-row matching, literal "## " dup compare). Direct-caller coverage: name-level citers resolve, HANDOFF3/mcp-count pins untouched. PLAN atomicity not re-checked (Step 7).
