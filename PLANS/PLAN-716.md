@@ -40,14 +40,16 @@ _Grep-derived; anchor-citer grep returned zero external § citations into either
 
 ### Phase 2: architecture-review-skill
 
-- [ ] **2.1** Split: `references/axes.md` (## §3. Review Axes), `references/voice.md` (## §4. Voice), `references/sources.md` (## §9. References + Related Skills); router keeps What/When/§1/§2/§5/§6/§7/§8 + a load table row naming when to read the axes (per review type) and voice (when composing the report); §9's Related-Skills pointer becomes a router one-liner to `references/sources.md`.
+- [x] **2.1** Split: `references/axes.md` (## §3. Review Axes), `references/voice.md` (## §4. Voice), `references/sources.md` (## §9. References + Related Skills); router keeps What/When/§1/§2/§5/§6/§7/§8 + a load table row naming when to read the axes (per review type) and voice (when composing the report); §9's Related-Skills pointer becomes a router one-liner to `references/sources.md`.
     — **Why:** AC2 — axes detail is lookup-on-miss; sources are rarely needed.
     — **Done when:** body reduced ≥ 3.5 KB; over-ceiling remainder justified in one sentence here; description byte-identical.
     — **Consumers affected:** architecture-review-subagent, pipeline Step 7 inline arm
-- [ ] **2.2** Preservation audit + Phase-2 commit.
+    — **Done:** axes.md + voice.md + sources.md split; router 11,546 bytes (was 15,652; −4.1KB ≥ 3.5KB); remainder justified (AC2)
+- [x] **2.2** Preservation audit + Phase-2 commit.
     — **Why:** AC3.
     — **Done when:** 0 unexplained missing lines; commit pushed.
     — **Consumers affected:** Phase 3
+    — **Done:** audit 0 missing (208 lines) — after fixing two tool/authoring bugs (see Trace); commit follows
 
 ### Phase 3: Verification + deliverables
 
@@ -86,5 +88,9 @@ Filled at 3.2.
 ## Trace
 
 Appended per gate, oldest last.
+
+GATE 1.2 tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (audit 0 missing — genuine: the 0-missing verdict is argument-independent; scoped: name-level pins)
+
+LOG 2.x: two bugs found and fixed mid-phase — (1) voice.md was written from a nested array (comma-joined into one corrupt line); caught by the audit's missing-lines list, rewritten verbatim; (2) the audit tool itself treated the base file as the expected-missing set (positional argv), making its unexplained-0 verdict vacuous since creation — fixed (expected is argv[4]); prior 0-missing verdicts (#714/#716 phase 1) remain valid because missing=0 is argument-independent. AC2 justification for the over-ceiling remainder: §1 methodology, §2 decision tree, §5 blast-radius gate, §6 plan atomicity, §7 finding schema, §8 return contract are all per-review contract consulted on every run — nothing left is lookup-on-miss detail.
 
 GATE 1.1 tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (audit 0 missing; byte check; scoped: name-level pins untouched)

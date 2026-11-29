@@ -123,65 +123,18 @@ top-down order and the baseline gate always decide.
 
 ---
 
-## §3. Review Axes
+## Load table
 
-The rubric. Every axis has concrete, verifiable items — an axis with no
-evidence produces no finding.
+| Read | When | Use |
+|------|------|-----|
+| `references/axes.md` | running the axis scan | the 7-axis checkable rubric |
+| `references/voice.md` | composing the report | plain-language business-impact rules |
+| `references/sources.md` | tracing a rule's provenance or handing off | sources + related skills |
 
-### Axis 1 — Directory structure
-- [ ] Feature-first vs layer-first: does the layout match the dependency rule the code claims?
-- [ ] Modules live where their consumers look for them (no orphan packages reachable only by deep paths)
-- [ ] Entry points and wiring are discoverable (config, DI composition, bootstrap)
+## Rules
 
-### Axis 2 — Dependency direction
-- [ ] Dependencies point inward (domain ← infrastructure); no domain file imports a framework/infra module
-- [ ] No circular module dependencies (verify via call graph, not just imports)
-- [ ] Layer skips are intentional (a documented shortcut) or absent
+- §3 axes are lookup detail: scan per §2's decision tree and cite findings per §7 — the gate and schema stay in this file.
 
-### Axis 3 — Coupling & cohesion
-- [ ] Change amplification: a concept change touches one module, not N
-- [ ] No god module (one file half the consumers import for unrelated reasons)
-- [ ] Shared mutable state is owned (single writer or guarded); implicit temporal coupling is named
-
-### Axis 4 — Pattern appropriateness
-- [ ] Patterns are load-bearing, not decorative (a factory with one product, an interface with one impl = smell)
-- [ ] **Global singleton mutation** — `global _service` hides coupling and skips lifecycle; prefer DI (provider-injected state)
-- [ ] **Claim-check for secrets** — plaintext credentials never touch durable history (logs, workflow state); opaque claim IDs with TTL + single-read `pop()`
-- [ ] **Atomic conditional UPDATE** — state transitions use compare-and-set (`UPDATE ... WHERE expected_state RETURNING`), not read-then-write TOCTOU
-
-### Axis 5 — Complexity hotspots
-- [ ] Cognitive load concentrated where change is frequent (hot paths are simple; cold paths may be clever)
-- [ ] No deep inheritance/abstraction chains (≥4 hops to trace one behavior = finding)
-- [ ] Error paths are as designed as happy paths
-
-### Axis 6 — Security architecture
-- [ ] Authz checks fail closed (missing role/claim → deny)
-- [ ] Trust boundaries validate input; internal boundaries do not re-trust upstream
-- [ ] Data leakage: secrets/PII absent from logs, error messages, and durable workflow state
-
-### Axis 7 — Extensibility reality (YAGNI lens)
-
-<!-- Ponytail lens derived from plugins/ponytail/SKILL.md (vendored v4.10.0); re-sync when the ladder or "when NOT to be lazy" semantics change -->
-
-- [ ] A layer/seam added for a future consumer that does not yet exist is an architecture smell even when the code is clean — name the concrete future need or flag it
-- [ ] The design makes the *next* change cheap, not every imaginable change cheap
-- [ ] When two architectures both hold, the boring, fewer-component one wins unless a named future need blocks it
-
-This complements the dependency rule (axis 2). It does **not** weaken boundary
-discipline or the §5 gate.
-
----
-
-## §4. Voice — brief the stakeholder
-
-Findings must be readable by a non-engineer decision-maker AND actionable by
-an engineer. Apply `unslop-skill` to all prose (no AI-tell patterns). Every
-Critical/Major finding carries a one-line **Business Impact** in plain
-language: what breaks for users, revenue, compliance, or delivery dates if
-this ships unfixed. Lead with consequence, then technical cause, then fix.
-Keep `file:line` evidence precise; humanize the prose around it.
-
----
 
 ## §5. Mandatory Blast-Radius & Consumer Traversal Gate
 
@@ -279,21 +232,3 @@ cause) for the parent agent. Do NOT return chain-of-thought, exploration logs,
 raw tool outputs, or loaded skill content.
 
 ---
-
-## §9. References + Related Skills
-
-| Source | What came from where |
-|--------|----------------------|
-| `agents/architecture-review-subagent.md` (pre-#650 body) | Workflow, blast-radius gate, plan atomicity check, pattern references, return contract — this skill is their single home since #650 |
-| `uiux-review-skill` | Structural template: evidence-first methodology, gate rule, axis rubric, finding schema, severity rubric sectioning |
-| `code-review-inline-skill` | Inline-wrapper precedent: deployed checklist as single source, no-subagent pin |
-| `plugins/ponytail/SKILL.md` (vendored v4.10.0, MIT) | Axis 7 YAGNI lens |
-
-Related:
-- **reviewer-baseline-skill** — load first, always (§2 step 1)
-- **blast-radius-skill** — the evidence ladder §5 applies
-- **`code-principles-skill` route `clean-architecture`** — dependency rule backing axis 2
-- **`code-principles-skill` route `complexity-management`** — essential vs accidental complexity backing axis 5
-- **security-audit-skill** — deep-dive target for axis 6 findings
-- **`code-principles-skill` route `design-patterns`** — pattern appropriateness backing axis 4
-- **requirements-specialist-subagent** — receives §8 Requirements Gaps (Mode R relay)
