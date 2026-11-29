@@ -6,10 +6,10 @@
 
 ## Acceptance Criteria
 
-- [ ] AC1 — `grep -rnE "codegraph_(callers|callees|search|impact|node|files|status)" skills agents --include="*.md"` returns zero MCP-tool-shaped references; any surviving hit names the CLI form (`codegraph <verb>`), not `codegraph_<verb>`. The grep is the contract, not any site enumeration.
-- [ ] AC2 — every rewritten site preserves its instruction's intent (enumeration/impact gates still direct the review); verified hunk-by-hunk in this PLAN's Trace.
-- [ ] AC3 — after the rewrite, each reviewer gate (code-review-subagent, architecture-review-skill §2/§5, language-reviewer-subagent, uiux-reviewer-subagent, technical-design-specialist-subagent) retains a complete traversal path: primary (`codegraph_explore`) + no-CodeGraph fallback.
-- [ ] AC4 — full `bats tests/` green; `installer/registry.json` regenerated with no content drift beyond the timestamp.
+- [x] AC1 — `grep -rnE "codegraph_(callers|callees|search|impact|node|files|status)" skills agents --include="*.md"` returns zero MCP-tool-shaped references; any surviving hit names the CLI form (`codegraph <verb>`), not `codegraph_<verb>`. The grep is the contract, not any site enumeration.
+- [x] AC2 — every rewritten site preserves its instruction's intent (enumeration/impact gates still direct the review); verified hunk-by-hunk in this PLAN's Trace.
+- [x] AC3 — after the rewrite, each reviewer gate (code-review-subagent, architecture-review-skill §2/§5, language-reviewer-subagent, uiux-reviewer-subagent, technical-design-specialist-subagent) retains a complete traversal path: primary (`codegraph_explore`) + no-CodeGraph fallback.
+- [x] AC4 — full `bats tests/` green; `installer/registry.json` regenerated with no content drift beyond the timestamp.
 
 ## Dependency & Consumer Map
 
@@ -74,14 +74,16 @@ Inventory (occurrences): explorer-subagent 9 · technical-design-specialist 8 ·
 
 ### Phase 3: Verification + deliverables
 
-- [ ] **3.1** Full gate (ticket exit gate): AC1 sweep grep, AC3 end-to-end gate reads, full `bats tests/`, `node installer/build-registry.mjs` regen + `--check`.
+- [x] **3.1** Full gate (ticket exit gate): AC1 sweep grep, AC3 end-to-end gate reads, full `bats tests/`, `node installer/build-registry.mjs` regen + `--check`.
     — **Why:** AC4 + exit gate is full per tiered gating.
     — **Done when:** sweep = 0 MCP-shaped hits; bats 0 failures; registry check clean; memo appended.
     — **Consumers affected:** PR gate citation (Step 10a)
-- [ ] **3.2** Tick all ACs; write Deliverables (weight line, change list, residual list incl. the out-of-scope `Task tool` fallback found at `technical-design-specialist-subagent.md:137`); final commit.
+    — **Done:** full bats 750/750 green (exit 0); AC1 sweep 0; AC3 gate reads verified (all five keep primary+fallback); registry regen — content drift timestamp-only; fixes: none
+- [x] **3.2** Tick all ACs; write Deliverables (weight line, change list, residual list incl. the out-of-scope `Task tool` fallback found at `technical-design-specialist-subagent.md:137`); final commit.
     — **Why:** AC2's hunk record + the generalizer output contract.
     — **Done when:** zero unchecked AC boxes; deliverables complete.
     — **Consumers affected:** PR body
+    — **Done:** all ACs ticked; Deliverables written; files: PLANS/PLAN-712.md; fixes: none
 
 ## Technical Notes
 
@@ -106,7 +108,16 @@ None (ticket B of the sequence; #710 merged as bd4472fc).
 
 ## Deliverables (generalizer output contract)
 
-Filled at 3.2 — weight line, change list, residual list.
+**Weight line:** 91 stale tool references → 0, across 25 files (75 judged edits); every reviewer gate kept primary (explore) + fallback; description strings unchanged (no registry content drift — timestamp only).
+
+**Change list:**
+- Corrected: all six unlisted-tool names (`codegraph_callers/callees/search/impact/files/node`) rewritten to the deployed server's single-tool surface (`codegraph_explore`, call paths + blast-radius inline) or its CLI verbs where shell enumeration is the point.
+- Corrected documentation: `opencode-repo-setup-skill/SKILL.md:154` claimed five MCP tools plus a nonexistent `codegraph_context`; now states the single-tool truth.
+- Deleted: nothing (no roster change; 84 skills; lean 53).
+
+**Residual list:**
+- `agents/technical-design-specialist-subagent.md:137` and `agents/overlays/code-review-subagent.opencode.md:4` still carry "Task tool" / `subagent_type=` delegation wording — capability-binding violations outside #712's token scope, flagged for the owner (the OpenCode overlay using Claude vocabulary is its own oddity).
+- The server is unpinned (`npx -y @colbymchenry/codegraph`); if a future version changes the surface, this wording needs re-verification.
 
 ## Trace
 
@@ -119,3 +130,5 @@ LOG 1.x hunks (AC2): 21 edits across 5 files — every site kept its enumeration
 GATE 84e51ebb tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (scoped: 4 named bats files, per-file greps 0)
 
 GATE 56073111 tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (scoped: 4 named bats files, whole-tree sweep 0)
+
+GATE bf705b77 tier=full lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (exit gate; bats 750/750; delta to final SHA is this PLAN prose only)
