@@ -25,14 +25,17 @@
 
 ### Phase 1: Build the merged skill + delete the inline dir
 
-- [ ] **1.1** Extract plan-execution-skill's three mode sections verbatim to `references/modes/{gate,update,soft}.md`; build the router (What I do, modes load table, Shared PLAN contract, Rules one-liners carrying the five pinned phrases, Iteration Protocol verbatim in place, guardrails, Integration); update description (≤50 words, absorbs "run plan inline"); **1.2** move the inline skill's body verbatim to `references/modes/inline.md`; delete the inline dir.
+- [x] **1.1** Extract plan-execution-skill's three mode sections verbatim to `references/modes/{gate,update,soft}.md`; build the router (What I do, modes load table, Shared PLAN contract, Rules one-liners carrying the five pinned phrases, Iteration Protocol verbatim in place, guardrails, Integration); update description (≤50 words, absorbs "run plan inline"); **1.2** move the inline skill's body verbatim to `references/modes/inline.md`; delete the inline dir.
     — **Why:** AC2 — the substance.
     — **Done when:** router ≤ 10,240; four mode files exist; pinned-phrase greps pass on SKILL.md.
     — **Consumers affected:** 1.3 rewire
-- [ ] **1.3** One atomic roster commit (skill moves + registry regen skills 79) pushed with light-gate memo (audit + pinned-phrase greps).
+    — **Done:** inline skill body verbatim → references/modes/inline.md (90/90 lines); old dir deleted
+    — **Done:** 3 mode sections extracted verbatim; router 5,237 bytes (preamble ×1, tiering phrases, arm rule, Iteration Protocol in place; description 44 words)
+- [x] **1.3** One atomic roster commit (skill moves + registry regen skills 79) pushed with light-gate memo (audit + pinned-phrase greps).
     — **Why:** phase discipline.
     — **Done when:** commit pushed.
     — **Consumers affected:** Phase 2
+    — **Done:** audits 0 missing both directions; pinned-phrase greps green; atomic commit pushed; fixes: description over-capture fixed pre-commit
 
 ### Phase 2: Rewire every surface (one atomic commit)
 
@@ -67,3 +70,5 @@
 ## Trace
 
 Appended per gate, oldest last.
+
+GATE 1.3 tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (audits 0 missing both directions; 5 pinned-phrase greps pass; router 5,237 ≤ 10,240; description 44 words)
