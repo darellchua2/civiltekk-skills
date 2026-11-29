@@ -1,0 +1,105 @@
+# PLAN: Stale codegraph tool names across shipped skills and agents
+
+**Branch**: feat/712
+**Issue**: https://github.com/darellchua2/civiltekk-skills/issues/712
+**Base**: dev
+
+## Acceptance Criteria
+
+- [ ] AC1 — `grep -rnE "codegraph_(callers|callees|search|impact|node|files|status)" skills agents --include="*.md"` returns zero MCP-tool-shaped references; any surviving hit names the CLI form (`codegraph <verb>`), not `codegraph_<verb>`. The grep is the contract, not any site enumeration.
+- [ ] AC2 — every rewritten site preserves its instruction's intent (enumeration/impact gates still direct the review); verified hunk-by-hunk in this PLAN's Trace.
+- [ ] AC3 — after the rewrite, each reviewer gate (code-review-subagent, architecture-review-skill §2/§5, language-reviewer-subagent, uiux-reviewer-subagent, technical-design-specialist-subagent) retains a complete traversal path: primary (`codegraph_explore`) + no-CodeGraph fallback.
+- [ ] AC4 — full `bats tests/` green; `installer/registry.json` regenerated with no content drift beyond the timestamp.
+
+## Dependency & Consumer Map
+
+_Consumers located by grep (CodeGraph init skipped: `.codegraph/` not ignored — grep fallback per pipeline Step 4). The inventory below is the authoring-time lower bound; AC1's grep is the contract._
+
+| Node (file/module) | Depends on (must precede) | Consumers (who depends on this) | Change risk |
+|---------------------|---------------------------|---------------------------------|-------------|
+| `agents/code-review-subagent.md`, `agents/language-reviewer-subagent.md`, `agents/uiux-reviewer-subagent.md`, `skills/architecture-review-skill/SKILL.md`, `agents/technical-design-specialist-subagent.md` (gate texts) | — | reviewer subagents at runtime (behavioral, not textual citers); `code-review-inline-skill` resolves the code-review checklist; guard tests pin names/phrases elsewhere in these files (tiered gating, HANDOFF — untouched lines) | med |
+| remaining 20 files (agents ×15, skills ×5 — inventory below) | — | same class: runtime instructions | low |
+| `installer/registry.json` | every edit above | installer, count-drift tests | med |
+| server truth: installed `@colbymchenry/codegraph` 1.6.4 README:603/:609 | — | the rewrite wording (single MCP tool; unlisted names; CLI equivalents) | — |
+
+Inventory (occurrences): explorer-subagent 9 · technical-design-specialist 8 · solution-docs technical-design route 5 · uiux-reviewer 5 · testing 5 · nextjs-specialist 5 · code-review 5 · opencode-repo-setup 4 · architecture-review-skill 4 · loop-operator 4 · language-reviewer 4 · autoresearch-code 4 · tdd 3 · opencode-tooling 3 · error-resolver 3 · documentation 3 · coverage 3 · cad-specialist 3 · architecture-review-subagent 3 · linting 2 · autoresearch-ml 2 · worktree-pipeline 1 · search-first 1 · autoresearch code route 1 · code-review overlay 1.
+
+## Implementation Phases
+
+### Phase 1: Reviewer gate texts (AC3 files)
+
+- [ ] **1.1** Rewrite `agents/code-review-subagent.md` (5 sites): the Direct-Caller Verification gate keeps primary = `codegraph_explore` per changed symbol (call paths + blast-radius arrive inline) and keeps its no-CodeGraph grep fallback intact.
+    — **Why:** AC2/AC3 — the blocking direct-consumer gate must survive with a servable primary tool.
+    — **Done when:** file grep for unlisted `codegraph_*` names = 0; hunk recorded in Trace.
+    — **Consumers affected:** code-review-subagent runtime; code-review-inline-skill
+- [ ] **1.2** Rewrite `skills/architecture-review-skill/SKILL.md` (4 sites; §2 step 5 tooling route + §5 primary): `codegraph_impact`/`codegraph_callers` → `codegraph_explore` (transitive call paths + blast-radius section inline; one call per changed symbol or area).
+    — **Why:** AC3 — the blast-radius gate's primary evidence source must be servable.
+    — **Done when:** file grep = 0; §5 gate still names evidence tiers + fallback; hunk recorded.
+    — **Consumers affected:** architecture-review-subagent, pipeline Step 7 inline arm
+- [ ] **1.3** Rewrite `agents/language-reviewer-subagent.md` (4 sites), `agents/uiux-reviewer-subagent.md` (5), `agents/technical-design-specialist-subagent.md` (8): same explore-primary rewrite per site; keep every no-CodeGraph grep/glob fallback; keep each gate's blocking semantics.
+    — **Why:** AC3 — all five gate-bearing texts together.
+    — **Done when:** per-file greps = 0; each gate read end-to-end retains primary + fallback; hunks recorded.
+    — **Consumers affected:** the five reviewer/design agents
+- [ ] **1.4** Commit Phase 1 and push (agents + skills gate texts + this PLAN's ticks/Trace in one atomic commit).
+    — **Why:** per-phase atomic commit discipline; PLAN updates ride phase commits.
+    — **Done when:** commit pushed with its tier=light memo in Trace.
+    — **Consumers affected:** Phase 2
+
+### Phase 2: Remaining 20 files (mechanical rewrites)
+
+- [ ] **2.1** Rewrite the 12 agent files with ≥3 sites (explorer-subagent 9, testing 5, nextjs-specialist 5, loop-operator 4, autoresearch-code 4, tdd 3, opencode-tooling 3, error-resolver 3, documentation 3, coverage 3, cad-specialist 3, architecture-review-subagent 3): explore-primary or CLI-form wording per site, per-site judgment.
+    — **Why:** AC1 — the bulk of the stale references.
+    — **Done when:** per-file greps = 0; hunks recorded.
+    — **Consumers affected:** those agents' runtime instructions
+- [ ] **2.2** Rewrite the 3 remaining low-count agent files (linting 2, autoresearch-ml 2, `agents/overlays/code-review-subagent.opencode.md` 1).
+    — **Why:** AC1 — complete the agents tree.
+    — **Done when:** per-file greps = 0; hunks recorded.
+    — **Consumers affected:** those agents' runtime instructions
+- [ ] **2.3** Rewrite the 5 remaining skill files (`solution-docs-skill/references/routes/technical-design.md` 5, `opencode-repo-setup-skill/SKILL.md` 4, `worktree-pipeline-skill/SKILL.md` 1 — the PLAN-template `codegraph_callers` line, `search-first-skill/SKILL.md` 1, `autoresearch-skill/references/routes/code.md` 1).
+    — **Why:** AC1 — the worktree-pipeline site is the PLAN template itself; future PLANs inherit its wording.
+    — **Done when:** per-file greps = 0; hunks recorded.
+    — **Consumers affected:** solution-docs, opencode-repo-setup, future pipeline PLANs
+- [ ] **2.4** Commit Phase 2 and push (tier=light memo).
+    — **Why:** phase discipline.
+    — **Done when:** commit pushed; Trace carries per-file grep results.
+    — **Consumers affected:** Phase 3
+
+### Phase 3: Verification + deliverables
+
+- [ ] **3.1** Full gate (ticket exit gate): AC1 sweep grep, AC3 end-to-end gate reads, full `bats tests/`, `node installer/build-registry.mjs` regen + `--check`.
+    — **Why:** AC4 + exit gate is full per tiered gating.
+    — **Done when:** sweep = 0 MCP-shaped hits; bats 0 failures; registry check clean; memo appended.
+    — **Consumers affected:** PR gate citation (Step 10a)
+- [ ] **3.2** Tick all ACs; write Deliverables (weight line, change list, residual list incl. the out-of-scope `Task tool` fallback found at `technical-design-specialist-subagent.md:137`); final commit.
+    — **Why:** AC2's hunk record + the generalizer output contract.
+    — **Done when:** zero unchecked AC boxes; deliverables complete.
+    — **Consumers affected:** PR body
+
+## Technical Notes
+
+- Server truth (verified 2026-11-29): installed package 1.6.4 README:603 "exposes a single tool — `codegraph_explore`"; :609 the other names "stay fully functional but **unlisted by default**"; re-enablement exists via `CODEGRAPH_MCP_TOOLS` but this deployment does not set it (this session's tool list shows exactly one codegraph tool).
+- Rewrite vocabulary: enumeration → "`codegraph_explore` (call paths + blast-radius inline)"; impact → "read explore's blast-radius section"; shell-level enumeration → the CLI (`codegraph callers|impact|files|node <arg>`). Every no-CodeGraph grep/glob fallback is preserved verbatim.
+- Out of scope, flagged: `technical-design-specialist-subagent.md:137` says "fall back to `explore` (Task tool)" — a capability-binding violation of the same "mechanism that doesn't exist" family, but not a codegraph tool name; recorded in Deliverables for the owner.
+- Guard pins: `tests/test_tiered_gating.bats` and `test_default_behavior.bats` pin gate *phrases* ("ticket exit gate", "is the per-phase default"), not codegraph tool names (grep-verified 0 test references) — internal wording changes cannot break them; full bats at 3.1 backstops.
+- Registry: agent body edits do not change frontmatter-derived fields, but the regen runs per the registry-drift learning; content drift must be timestamp-only.
+
+## Dependencies
+
+None (ticket B of the sequence; #710 merged as bd4472fc).
+
+## Risks & Mitigation
+
+| Risk | Mitigation |
+|------|------------|
+| Rewrite drops a gate's enumeration path (AC2) | Hunk-by-hunk Trace + AC3 end-to-end gate reads |
+| Inventory is stale by execution time (sites drift) | AC1's grep is the contract; per-file greps re-run at each step |
+| Blind sed mangles prose | Per-site judgment; no bulk replace; hunks reviewed |
+| Registry drifts | Regen + `--check` in 3.1, same commit discipline |
+
+## Deliverables (generalizer output contract)
+
+Filled at 3.2 — weight line, change list, residual list.
+
+## Trace
+
+Appended per gate, oldest last.
