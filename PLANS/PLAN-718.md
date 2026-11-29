@@ -6,11 +6,11 @@
 
 ## Acceptance Criteria
 
-- [ ] AC1 — the old ID `agent-introspection-debugging-skill` appears nowhere outside LEARNINGS/PLANS history.
-- [ ] AC2 — introspection body verbatim in `references/agent-introspection.md` behind a WHEN+WHAT load rule; survivor SKILL.md carries the triage decision; description ≤ 50 words with absorbed triggers.
-- [ ] AC3 — `agents/error-resolver-subagent.md` allowlists + prose point only at the survivor, read coherently.
-- [ ] AC4 — skill-profiles swap (lean 53), opencode.json allow dropped, registry regenerated (skills 83), README counts + category row updated, same commit.
-- [ ] AC5 — full `bats tests/` green.
+- [x] AC1 — the old ID `agent-introspection-debugging-skill` appears nowhere outside LEARNINGS/PLANS history.
+- [x] AC2 — introspection body verbatim in `references/agent-introspection.md` behind a WHEN+WHAT load rule; survivor SKILL.md carries the triage decision; description ≤ 50 words with absorbed triggers.
+- [x] AC3 — `agents/error-resolver-subagent.md` allowlists + prose point only at the survivor, read coherently.
+- [x] AC4 — skill-profiles swap (lean 53), opencode.json allow dropped, registry regenerated (skills 83), README counts + category row updated, same commit.
+- [x] AC5 — full `bats tests/` green.
 
 ## Dependency & Consumer Map
 
@@ -66,3 +66,4 @@ LOG 2.1 red-run investigation: first full run exited 1 (test name lost to tail t
 GATE 1.1 tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (AC1 grep clean incl. registry; JSON validity; registry --check skills=83; lean swap verified)
 
 GATE 845830a5 tier=full lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (exit gate; bats 750/750 definitive run; one prior unreproduced transient logged; delta to final SHA is PLAN prose only)
+LOG exit: AC boxes ticked post-gate (all five verified by the checks recorded above).
