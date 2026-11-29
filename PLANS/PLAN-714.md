@@ -29,14 +29,16 @@ _Grep-derived (CodeGraph init skipped: `.codegraph/` not ignored)._
 
 ### Phase 1: amplify-nextjs-deployment-skill
 
-- [ ] **1.1** Split per target structure: `references/critical-rules.md` (## The 7 Critical Rules), `templates/amplify.yml` (## Canonical amplify.yml Template — verbatim artifact), `references/deploy-trigger.md` (## GitHub Actions Deploy Trigger), `references/operations.md` (## Post-Deploy Verification + ## Rollback Strategy + ## Troubleshooting Matrix), `references/project-files.md` (## Key Files + ## Detection Commands); rewrite SKILL.md as router (What/When/Prerequisites/Detection one-liners + load table + Related Skills; descriptions untouched).
+- [x] **1.1** Split per target structure: `references/critical-rules.md` (## The 7 Critical Rules), `templates/amplify.yml` (## Canonical amplify.yml Template — verbatim artifact), `references/deploy-trigger.md` (## GitHub Actions Deploy Trigger), `references/operations.md` (## Post-Deploy Verification + ## Rollback Strategy + ## Troubleshooting Matrix), `references/project-files.md` (## Key Files + ## Detection Commands); rewrite SKILL.md as router (What/When/Prerequisites/Detection one-liners + load table + Related Skills; descriptions untouched).
     — **Why:** AC1/AC2 — the failure-path detail (verify/rollback/troubleshoot) loads only on a failed or verifying deploy.
     — **Done when:** SKILL.md ≤ 10,240 bytes; all six side files exist; per-file heading counts match source sections.
     — **Consumers affected:** nextjs-specialist-subagent, civiltekk-nextjs-skill
-- [ ] **1.2** Preservation audit (line-set diff vs origin/dev; re-homed wrapper lines listed in Trace) + Phase-1 commit.
+    — **Done:** split per target structure; router 3,309 bytes (was 15,191); 5 references + templates/amplify.yml; heading counts match; grep clean
+- [x] **1.2** Preservation audit (line-set diff vs origin/dev; re-homed wrapper lines listed in Trace) + Phase-1 commit.
     — **Why:** AC2.
     — **Done when:** zero unexplained missing lines; commit pushed with light-gate memo.
     — **Consumers affected:** Phase 6
+    — **Done:** audit clean — 191/193 verbatim + 2 re-homed wrappers + 1 restored rule; scoped checks green; fixes: one audit-caught restore (Critical env-grep rule)
 
 ### Phase 2: semantic-release-convention-skill
 
@@ -120,3 +122,6 @@ Filled at 6.2 — per-skill weight lines, change list, residual list.
 ## Trace
 
 Appended per gate, oldest last.
+LOG 1.2 audit: 193 base lines; 2 wrapper lines re-homed (section heading + lead, now the load-table row and Rules bullet); 1 near-loss caught by the audit itself (the post-fence **Critical:** env-grep rule) — restored verbatim into the router Rules.
+
+GATE 4cff1d7f tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (scoped: per-file greps, byte checks, line-set audit)

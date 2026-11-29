@@ -1,0 +1,25 @@
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - npm ci --cache .npm --prefer-offline
+        # Amplify SSR Lambda does NOT receive branch env vars at runtime.
+        # Next.js Turbopack inlines process.env.* at build time from .env.production.
+        # Write all server-side env vars so they get baked into the server bundle.
+        - env | grep -e DATABASE_URL -e NEON_DATABASE_URL -e S3_BUCKET_NAME -e CLOUDFRONT_DOMAIN -e NEXT_PUBLIC_ -e SES_ -e ADMIN_ -e AWS_REGION >> .env.production
+    build:
+      commands:
+        - npm run build
+    postBuild:
+      commands:
+        # Drop server-side source maps to reduce artifact size
+        - find .next -name '*.map' -type f -delete
+  artifacts:
+    baseDirectory: .next
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - .next/cache/**/*
+      - .npm/**/*
