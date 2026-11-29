@@ -2,7 +2,7 @@
   "_comment": "lean: primary-visible skills for --skill-profile lean. full is NOT duplicated - full = whatever ships in deploy/opencode.json permissions array as action:\"skill\" rules (single source). Every lean key must match a skill dir on disk (guarded by tests/skill_profiles.bats).",
   "lean": [
     "accessibility-a11y-skill",
-    "agent-introspection-debugging-skill",
+    "error-resolver-workflow-skill",
     "authentication-authorization-skill",
     "blast-radius-skill",
     "civiltekk-api-spec-skill",

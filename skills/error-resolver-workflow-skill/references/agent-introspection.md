@@ -1,12 +1,6 @@
----
-name: agent-introspection-debugging-skill
-description: Debug why agents or skills aren't working as expected with systematic diagnosis, configuration validation, and fix recommendations
-license: Apache-2.0
-compatibility: opencode
-metadata:
-  harness: "opencode"
-category: Agent Optimization
----
+# Agent/skill introspection — config-failure diagnosis
+
+> **Load rule:** read when the failing thing is the agent/harness/skill configuration — the code is fine but an agent, skill, or subagent misbehaves (not triggering, ignoring instructions, wrong permissions). Carries the systematic diagnosis method (symptom → cause → fix).
 
 ## What I do
 

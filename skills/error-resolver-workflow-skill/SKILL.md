@@ -1,12 +1,22 @@
 ---
 name: error-resolver-workflow-skill
-description: Diagnose and resolve errors, exceptions, and stack traces with intelligent analysis
+description: >-
+  Diagnose and resolve errors, exceptions, and stack traces — and debug why
+  agents, skills, or the harness misbehave (config validation, permissions,
+  fix recommendations). Triggers: error, stack trace, agent not working,
+  skill not triggering, agent ignoring instructions.
 license: Apache-2.0
 compatibility: opencode
 metadata:
   protocol: autoresearch-opt-in
 category: Framework
 ---
+
+## Triage first
+
+Before diagnosing, classify the failure:
+- **User-code error** (runtime, compilation, tests, stack traces) → follow this skill's workflow below.
+- **Agent/harness/skill-config failure** (agent not triggering, ignoring instructions, wrong permissions, skill misbehaving) → read `references/agent-introspection.md` and follow its diagnosis instead.
 
 ## What I do
 

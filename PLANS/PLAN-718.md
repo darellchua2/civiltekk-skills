@@ -25,14 +25,16 @@
 
 ### Phase 1: Move + transform + rewire
 
-- [ ] **1.1** Move: introspection SKILL.md body → `skills/error-resolver-workflow-skill/references/agent-introspection.md` (verbatim + WHEN+WHAT header); delete the old dir; survivor SKILL.md gains the triage decision (code error → workflow; agent/harness/skill config → the introspection route) and a description absorbing the triggers (≤50 words).
+- [x] **1.1** Move: introspection SKILL.md body → `skills/error-resolver-workflow-skill/references/agent-introspection.md` (verbatim + WHEN+WHAT header); delete the old dir; survivor SKILL.md gains the triage decision (code error → workflow; agent/harness/skill config → the introspection route) and a description absorbing the triggers (≤50 words).
     — **Why:** AC2 — the route and triage are the consolidation's substance.
     — **Done when:** old dir gone; route file exists with the verbatim body; description ≤ 50 words (script).
     — **Consumers affected:** 1.2 rewire
-- [ ] **1.2** Rewire: agent allowlist :43 → drop (survivor already allowed at :34) + prose re-point to the route file; skill-profiles swap introspection → error-resolver-workflow-skill; opencode.json:200 allow removed; README: counts 84→83 (all count literals), Agent Optimization row (6)→(5) minus the old name; registry regen (skills 83). ONE atomic commit.
+    — **Done:** references/agent-introspection.md (verbatim body + load rule); old dir deleted; triage section added; description 36 words (triggers absorbed)
+- [x] **1.2** Rewire: agent allowlist :43 → drop (survivor already allowed at :34) + prose re-point to the route file; skill-profiles swap introspection → error-resolver-workflow-skill; opencode.json:200 allow removed; README: counts 84→83 (all count literals), Agent Optimization row (6)→(5) minus the old name; registry regen (skills 83). ONE atomic commit.
     — **Why:** AC4 — roster change rule: registry + counts in the same commit.
     — **Done when:** AC1 grep clean; lean literal 53 holds; count-drift greps pass; commit pushed.
     — **Consumers affected:** installer users (breaking: removed ID → npx update reports orphan)
+    — **Done:** agent allow block dropped (survivor already allowed); skill-profiles swapped (lean 53); opencode.json allow block removed; README counts 84→83 ×5 + Agent Optimization row (6)→(5); registry regen skills=83; ONE atomic commit; fixes: none
 
 ### Phase 2: Verification
 
@@ -57,3 +59,5 @@
 ## Trace
 
 Appended per gate, oldest last.
+
+GATE 1.1 tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (AC1 grep clean incl. registry; JSON validity; registry --check skills=83; lean swap verified)

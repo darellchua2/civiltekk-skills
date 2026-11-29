@@ -39,9 +39,6 @@ permissions:
   - action: skill
     resource: continuous-learning-skill
     effect: allow
-  - action: skill
-    resource: agent-introspection-debugging-skill
-    effect: allow
 category: meta
 ---
 
