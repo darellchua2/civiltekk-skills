@@ -26,12 +26,12 @@
     — **Done when:** `grep -ci atlassian opencode.json` returns 0 and `providers`/`permissions` survive.
     — **Consumers affected:** OpenCode session bootstrap no longer starts the atlassian server (intended outcome of #709).
     — **Done:** root `mcp` key removed (sole server); providers/permissions intact; files: opencode.json; fixes: none
-- [ ] **1.2** Remove only the `mcp.servers.atlassian` entry from `deploy/opencode.json`, preserving the other nine servers (`codegraph`, `zai-web-reader`, `zai-web-search`, `next-devtools`, `markitdown`, `docling`, `chrome-devtools`, `playwright`, `nanobanana`)
+- [x] **1.2** Remove only the `mcp.servers.atlassian` entry from `deploy/opencode.json`, preserving the other nine servers (`codegraph`, `zai-web-reader`, `zai-web-search`, `next-devtools`, `markitdown`, `docling`, `chrome-devtools`, `playwright`, `nanobanana`)
     — **Why:** the deploy template's atlassian entry is `disabled: true` dead weight; the sibling servers are load-bearing for the deployed estate and must not move.
     — **Done when:** parsed JSON has 9 `mcp.servers` keys, none named `atlassian`, and all other top-level deploy keys are byte-identical.
     — **Consumers affected:** future `./deploy/setup.sh` runs stop writing the atlassian server into `~/.config/opencode/opencode.json` (existing user-level files keep whatever they have).
     — **Done:** deploy `mcp.servers.atlassian` removed; 9 sibling servers verified post-parse; files: deploy/opencode.json; fixes: none
-- [ ] **1.3** Remove the dead `"action": "atlassian*"` permission rule from `deploy/opencode.json`
+- [x] **1.3** Remove the dead `"action": "atlassian*"` permission rule from `deploy/opencode.json`
     — **Why:** the rule references a server that 1.2 just removed; keeping it would ship a permission rule for a nonexistent server.
     — **Done when:** `grep -c 'atlassian' deploy/opencode.json` returns 0 and the adjacent `codegraph*`/`markitdown*`/`docling*` rules are untouched.
     — **Consumers affected:** OpenCode permission engine loses a rule that could no longer match anything.
