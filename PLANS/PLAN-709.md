@@ -5,10 +5,10 @@
 **Base**: dev
 
 ## Acceptance Criteria
-- [ ] `atlassian` no longer appears in `opencode.json` or `deploy/opencode.json`
-- [ ] Both files parse as valid JSON; all other servers/providers/permissions untouched
-- [ ] User-level `~/.config/opencode/opencode.json` is NOT modified
-- [ ] Follow-up noted for `deploy/setup.sh:4989` help text (docs pass — out of scope here)
+- [x] `atlassian` no longer appears in `opencode.json` or `deploy/opencode.json`
+- [x] Both files parse as valid JSON; all other servers/providers/permissions untouched
+- [x] User-level `~/.config/opencode/opencode.json` is NOT modified
+- [x] Follow-up noted for `deploy/setup.sh:4989` help text (docs pass — out of scope here)
 
 ## Dependency & Consumer Map
 
@@ -38,11 +38,12 @@
     — **Done:** dead `atlassian*` rule removed; 86 remaining rules intact; files: deploy/opencode.json; fixes: none
 
 ### Phase 2: Verification & gate
-- [ ] **2.1** Validate both files parse and the diff touches only the two JSON files' atlassian blocks
+- [x] **2.1** Validate both files parse and the diff touches only the two JSON files' atlassian blocks
     — **Why:** covers ACs 1–3: JSON validity, zero atlassian references, and proof no file outside the worktree (incl. user-level config) was touched.
     — **Done when:** `node -e "JSON.parse(...)"` exits 0 for both files, `grep -ri atlassian opencode.json deploy/opencode.json` is empty, and `git diff origin/dev --name-only` lists only `opencode.json` + `deploy/opencode.json` + `PLANS/`.
     — **Consumers affected:** none beyond Phase 1.
-- [ ] **2.2** Run the exit gate (tier=full) and append its memo to `## Trace
+    — **Done:** both files parse, grep-atlassian 0/0, diff names only the two JSON files + PLANS/; files: none changed; fixes: none
+- [x] **2.2** Run the exit gate (tier=full) and append its memo to `## Trace
 
 LOG gate-scope: opencode.json/deploy-opencode.json are config-file critical-area anchors -> exit gate runs tier=full at step 2.2 on the identical implementation tree; phase evidence records then.
 LOG discovery: no lint/typecheck/build/unit targets for JSON config in repo manifests; lint axis substituted with node JSON.parse on both files (closest executable check).`
@@ -52,6 +53,7 @@ LOG discovery: no lint/typecheck/build/unit targets for JSON config in repo mani
 LOG gate-scope: opencode.json/deploy-opencode.json are config-file critical-area anchors -> exit gate runs tier=full at step 2.2 on the identical implementation tree; phase evidence records then.
 LOG discovery: no lint/typecheck/build/unit targets for JSON config in repo manifests; lint axis substituted with node JSON.parse on both files (closest executable check).` for the implementation commit.
     — **Consumers affected:** Step 10a PR creation (cites the memo).
+    — **Done:** exit gate green; memo appended below; files: PLANS/PLAN-709.md; fixes: none
 
 ## Technical Notes
 Ticket #709: root file carries atlassian (mcp-remote form, sole server); deploy template carries it `disabled: true` beside nine active servers plus a dead `atlassian*` permission rule. Out of scope per the ticket: `deploy/setup.sh:4989` auth help text and README MCP listings (follow-up docs pass). Related: #699 (disable unused MCP servers by default).
@@ -68,3 +70,5 @@ None — independent of the sibling cleanup tickets.
 
 LOG gate-scope: opencode.json/deploy-opencode.json are config-file critical-area anchors -> exit gate runs tier=full at step 2.2 on the identical implementation tree; phase evidence records then.
 LOG discovery: no lint/typecheck/build/unit targets for JSON config in repo manifests; lint axis substituted with node JSON.parse on both files (closest executable check).
+
+GATE 29478d97 tier=full lint=t typecheck=n.a build=- unit=- e2e=n.a
