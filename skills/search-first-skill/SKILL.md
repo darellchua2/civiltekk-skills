@@ -26,7 +26,7 @@ Define before searching: functionality, language/framework constraints, license 
 
 | Channel | Tools | Finds |
 |---------|-------|-------|
-| Local codebase | `codegraph_search`/`codegraph_explore`, `grep`, `glob` | Existing functions, patterns, configs — check first |
+| Local codebase | `codegraph_explore` (name queries), `grep`, `glob` | Existing functions, patterns, configs — check first |
 | Package registries | `webfetch` → npmjs.com, pypi.org, pkg.go.dev, crates.io, search.maven.org | Candidate packages |
 | Web/docs | `webfetch` (primary), `zai-web-reader` (fallback: large/complex pages) | Best practices, comparisons |
 | MCP + skills | MCP config, installed skills | Capability may already exist |

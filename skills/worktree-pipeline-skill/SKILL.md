@@ -508,7 +508,7 @@ Write `PLANS/PLAN-${KEY}.md` using this template:
 
 ## Dependency & Consumer Map
 
-_Before writing steps, list each touched file/module and who consumes it. Use `codegraph_callers` (code) or `tofu graph` + grep (IaC)._
+_Before writing steps, list each touched file/module and who consumes it. Use `codegraph_explore` (its call paths list consumers) or `tofu graph` + grep (IaC)._
 
 | Node (file/module) | Depends on (must precede) | Consumers (who depends on this) | Change risk |
 |---------------------|---------------------------|---------------------------------|-------------|

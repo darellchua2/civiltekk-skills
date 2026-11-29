@@ -80,7 +80,7 @@ You are a linting specialist. Analyze code quality and enforce best practices us
 
 ## CodeGraph Integration
 
-When `.codegraph/` exists, use `codegraph_files` for fast project structure detection instead of glob chains. Use `codegraph_search` to find linter-related symbols if needed. If `.codegraph/` does not exist, fall back to grep/glob/read normally.
+When `.codegraph/` exists, use `codegraph_explore` (file-grouped output) or the CLI `codegraph files` for fast project structure detection instead of glob chains. Use `codegraph_explore` name queries or the CLI `codegraph search <term>` to find linter-related symbols if needed. If `.codegraph/` does not exist, fall back to grep/glob/read normally.
 
 ## Built-in Subagent Delegation
 - Delegate to `explore` for language and config detection:

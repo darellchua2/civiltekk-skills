@@ -124,10 +124,10 @@ Run the gate defined in `reviewer-baseline-skill` §Mandatory Post-Review Learni
 
 When `.codegraph/` exists in the project, the skill's §2 tooling route and §5 gate run on CodeGraph tools:
 
-- **Dependency analysis**: `codegraph_callers`/`callees` map actual dependency graphs (not just imports)
+- **Dependency analysis**: `codegraph_explore` (call paths + relationship map inline) maps actual dependency graphs (not just imports)
 - **Layer boundaries**: `codegraph_explore` verifies dependency direction (domain -> infrastructure)
-- **Complexity hotspots**: `codegraph_impact` with depth=3 finds high-coupling modules
-- **Symbol relationships**: `codegraph_search` finds interface implementations and cross-module references
+- **Complexity hotspots**: `codegraph_explore`'s blast-radius section finds high-coupling modules
+- **Symbol relationships**: CLI `codegraph search <term>` finds interface implementations and cross-module references
 - **When delegating to `explore`**: request "use codegraph_explore for dependency analysis" in the prompt
 
 If `.codegraph/` does not exist, fall back to grep/glob/read per the skill's fallback route — the gate is still required, only the tooling changes.

@@ -155,9 +155,9 @@ When `.codegraph/` exists in the project, prioritize CodeGraph tools for test ta
 
 | CodeGraph Tool | Use For |
 |---|---|
-| `codegraph_search` | Find symbols by name to test |
-| `codegraph_callers` / `callees` | Identify edge-case call paths to cover |
-| `codegraph_impact` | Assess what tests to update when source changes |
+| CLI `codegraph search <term>` | Find symbols by name to test |
+| `codegraph_explore` (call paths) | Identify edge-case call paths to cover |
+| `codegraph_explore` (blast-radius section) | Assess what tests to update when source changes |
 
 If `.codegraph/` does not exist, fall back to grep/glob/read. Do NOT call `read_mcp_resource` — codegraph is tools-only (no resources); use the `codegraph_*` tools directly.
 

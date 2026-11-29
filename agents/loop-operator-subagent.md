@@ -171,10 +171,10 @@ After each iteration, update progress:
 ## CodeGraph Integration
 
 When `.codegraph/` exists in the project:
-- Use `codegraph_search` for symbol lookups instead of grep chains
-- Use `codegraph_files` for project structure instead of glob chains
-- Use `codegraph_impact` before making changes to understand dependencies
-- Use `codegraph_callers`/`callees` to trace code flow when debugging
+- Use `codegraph_explore` name queries (or the CLI `codegraph search <term>`) for symbol lookups instead of grep chains
+- Use the CLI `codegraph files` for project structure instead of glob chains
+- Use `codegraph_explore`'s blast-radius section before making changes to understand dependencies
+- Use `codegraph_explore` (call paths) to trace code flow when debugging
 
 If `.codegraph/` does not exist, fall back to grep/glob/read normally.
 

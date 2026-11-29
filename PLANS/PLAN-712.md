@@ -51,22 +51,26 @@ Inventory (occurrences): explorer-subagent 9 · technical-design-specialist 8 ·
 
 ### Phase 2: Remaining 20 files (mechanical rewrites)
 
-- [ ] **2.1** Rewrite the 12 agent files with ≥3 sites (explorer-subagent 9, testing 5, nextjs-specialist 5, loop-operator 4, autoresearch-code 4, tdd 3, opencode-tooling 3, error-resolver 3, documentation 3, coverage 3, cad-specialist 3, architecture-review-subagent 3): explore-primary or CLI-form wording per site, per-site judgment.
+- [x] **2.1** Rewrite the 12 agent files with ≥3 sites (explorer-subagent 9, testing 5, nextjs-specialist 5, loop-operator 4, autoresearch-code 4, tdd 3, opencode-tooling 3, error-resolver 3, documentation 3, coverage 3, cad-specialist 3, architecture-review-subagent 3): explore-primary or CLI-form wording per site, per-site judgment.
     — **Why:** AC1 — the bulk of the stale references.
     — **Done when:** per-file greps = 0; hunks recorded.
     — **Consumers affected:** those agents' runtime instructions
-- [ ] **2.2** Rewrite the 3 remaining low-count agent files (linting 2, autoresearch-ml 2, `agents/overlays/code-review-subagent.opencode.md` 1).
+    — **Done:** 12 agent files rewritten (47 sites) — explore-primary/blast-radius wording or CLI forms per site; per-file greps 0
+- [x] **2.2** Rewrite the 3 remaining low-count agent files (linting 2, autoresearch-ml 2, `agents/overlays/code-review-subagent.opencode.md` 1).
     — **Why:** AC1 — complete the agents tree.
     — **Done when:** per-file greps = 0; hunks recorded.
     — **Consumers affected:** those agents' runtime instructions
-- [ ] **2.3** Rewrite the 5 remaining skill files (`solution-docs-skill/references/routes/technical-design.md` 5, `opencode-repo-setup-skill/SKILL.md` 4, `worktree-pipeline-skill/SKILL.md` 1 — the PLAN-template `codegraph_callers` line, `search-first-skill/SKILL.md` 1, `autoresearch-skill/references/routes/code.md` 1).
+    — **Done:** linting 2, autoresearch-ml 2, opencode overlay 1 rewritten; greps 0
+- [x] **2.3** Rewrite the 5 remaining skill files (`solution-docs-skill/references/routes/technical-design.md` 5, `opencode-repo-setup-skill/SKILL.md` 4, `worktree-pipeline-skill/SKILL.md` 1 — the PLAN-template `codegraph_callers` line, `search-first-skill/SKILL.md` 1, `autoresearch-skill/references/routes/code.md` 1).
     — **Why:** AC1 — the worktree-pipeline site is the PLAN template itself; future PLANs inherit its wording.
     — **Done when:** per-file greps = 0; hunks recorded.
     — **Consumers affected:** solution-docs, opencode-repo-setup, future pipeline PLANs
-- [ ] **2.4** Commit Phase 2 and push (tier=light memo).
+    — **Done:** solution-docs route 4 sites, opencode-repo-setup 1 (server misdocumentation corrected: one MCP tool, CLI-only verbs), worktree-pipeline PLAN template 1, search-first 1, autoresearch code route 1; greps 0
+- [x] **2.4** Commit Phase 2 and push (tier=light memo).
     — **Why:** phase discipline.
     — **Done when:** commit pushed; Trace carries per-file grep results.
     — **Consumers affected:** Phase 3
+    — **Done:** scoped bats (tiered_gating, v2_pipeline_contract, autoresearch_protocol, default_behavior) green; commit pushed; fixes: none
 
 ### Phase 3: Verification + deliverables
 
@@ -108,6 +112,10 @@ Filled at 3.2 — weight line, change list, residual list.
 
 Appended per gate, oldest last.
 
+LOG 2.x hunks (AC2): 54 edits across 20 files, per-site judgment (no bulk replace); every fallback preserved; opencode-repo-setup:154 corrected from a five-tool MCP claim to the single-tool truth.
+
 LOG 1.x hunks (AC2): 21 edits across 5 files — every site kept its enumeration intent (explore-primary + inline call paths/blast-radius; CLI `codegraph search` for pattern lookup); all no-CodeGraph fallbacks untouched. Full diff = phase commit.
 
 GATE 84e51ebb tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (scoped: 4 named bats files, per-file greps 0)
+
+GATE 56073111 tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (scoped: 4 named bats files, whole-tree sweep 0)

@@ -58,16 +58,16 @@ When `.codegraph/` exists in the project, prioritize CodeGraph tools over grep/g
 |---|---|---|
 | `codegraph_explore` | Multi-file grep/glob chains | Deep multi-file exploration with source |
 | `codegraph_context` | Manual context building | Build relevant code context for a task |
-| `codegraph_search` | grep for symbol names | Find symbols by name (partial match) |
-| `codegraph_files` | glob for file structure | Get indexed file tree with metadata |
-| `codegraph_node` | Read full file for one symbol | Get symbol details (signature, docs, code) |
-| `codegraph_callers` / `callees` | Manual import tracking | Trace call flow in/out of a symbol |
-| `codegraph_impact` | File-by-file search | Assess change radius before edits |
+| `codegraph_explore` (name query) | grep for symbol names | Find symbols by name (partial match) |
+| CLI `codegraph files` | glob for file structure | Get indexed file tree with metadata |
+| `codegraph_explore <symbol>` | Read full file for one symbol | Get symbol details (signature, docs, code) |
+| `codegraph_explore` (call paths) | Manual import tracking | Trace call flow in/out of a symbol |
+| `codegraph_explore` (blast-radius section) | File-by-file search | Assess change radius before edits |
 
 **Tool selection by thoroughness:**
-- `quick`: `codegraph_search` + `codegraph_files` only
-- `medium`: add `codegraph_node` for key symbols
-- `very thorough`: add `codegraph_explore` and `codegraph_callers`/`callees`
+- `quick`: explore name queries + the CLI `codegraph files` only
+- `medium`: add `codegraph_explore <symbol>` for key symbols
+- `very thorough`: add per-symbol `codegraph_explore` (call paths + blast-radius)
 
 If `.codegraph/` does not exist, fall back to grep/glob/read normally.
 

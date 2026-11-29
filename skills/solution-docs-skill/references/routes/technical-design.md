@@ -336,14 +336,14 @@ docs/technical-design/TDD-draft-{kebab-slug}.md
 
 ## CodeGraph Integration (MANDATORY before finalizing architecture)
 
-**Before finalizing the Architecture section (Part 2), run `codegraph_impact` against the target codebase to validate assumptions about existing boundaries.** Design that contradicts the actual codebase structure will fight the code during implementation.
+**Before finalizing the Architecture section (Part 2), run `codegraph_explore` against the target codebase and read its blast-radius section to validate assumptions about existing boundaries.** Design that contradicts the actual codebase structure will fight the code during implementation.
 
 | When | Tool | Purpose |
 |------|------|---------|
 | Exploring existing architecture | `codegraph_explore` | Understand boundaries before proposing new structure |
-| Before finalizing architecture | `codegraph_impact` (depth 2–3) | Validate blast radius of the proposed design |
-| Verifying module boundaries | `codegraph_callers` / `codegraph_callees` | Confirm proposed dependencies respect actual graph |
-| Finding integration points | `codegraph_search` | Locate existing interfaces the design must connect to |
+| Before finalizing architecture | `codegraph_explore` (blast-radius section) | Validate blast radius of the proposed design |
+| Verifying module boundaries | `codegraph_explore` (call paths) | Confirm proposed dependencies respect actual graph |
+| Finding integration points | CLI `codegraph search <term>` | Locate existing interfaces the design must connect to |
 
 If `.codegraph/` does not exist, fall back to `explore` (Task tool) + grep/glob/read — the design must still be grounded in the actual codebase. Delegation binding (§Portability contract): OpenCode and Claude Code — Task tool; Other/none (no subagent tool) — explore inline with grep/glob/read.
 

@@ -85,9 +85,9 @@ When `.codegraph/` exists in the project, use CodeGraph to map code structure fo
 
 | CodeGraph Tool | Use For |
 |---|---|
-| `codegraph_files` | Enumerate source files for coverage targets |
-| `codegraph_search` | Find untested symbols by name |
-| `codegraph_callers` / `callees` | Trace dead code paths (no callers = potentially uncoverable) |
+| CLI `codegraph files` | Enumerate source files for coverage targets |
+| CLI `codegraph search <term>` | Find untested symbols by name |
+| `codegraph_explore` (call paths) | Trace dead code paths (no callers = potentially uncoverable) |
 
 If `.codegraph/` does not exist, fall back to grep/glob/read. Do NOT call `read_mcp_resource` — codegraph is tools-only (no resources); use the `codegraph_*` tools directly.
 

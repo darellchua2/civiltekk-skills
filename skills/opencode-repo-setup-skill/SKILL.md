@@ -151,7 +151,7 @@ npx @colbymchenry/codegraph uninit --force   # remove CodeGraph from the project
 ```
 
 - **Prereqs:** Node.js v18+, no API keys (100% local). 19+ languages (TS/JS/Python/Go/Rust/Java/C#/…).
-- **Post-setup:** the file watcher auto-syncs; MCP tools (`codegraph_search`, `codegraph_callers`/`callees`, `codegraph_impact`, `codegraph_files`, …) are available to all agents whenever `.codegraph/` exists. `codegraph_explore`/`codegraph_context` are for explore agents (flood primary context otherwise).
+- **Post-setup:** the file watcher auto-syncs; one MCP tool, `codegraph_explore`, is available to all agents whenever `.codegraph/` exists — one call returns the relevant symbols' verbatim source, call paths, and a blast-radius summary (the other codegraph verbs are CLI-only: `codegraph callers|impact|files|status`) (flood primary context otherwise).
 
 Troubleshooting:
 

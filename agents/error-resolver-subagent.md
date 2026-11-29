@@ -93,9 +93,9 @@ Screenshot analysis (native multimodal):
 ## CodeGraph Integration
 
 When `.codegraph/` exists, use CodeGraph tools for error tracing:
-- `codegraph_node` to inspect error-related symbol details (signatures, return types)
-- `codegraph_callers` to trace how an error propagates through the call stack
-- `codegraph_search` to find similar error patterns across the codebase
+- `codegraph_explore <symbol>` to inspect error-related symbol details (signatures, return types — verbatim source inline)
+- `codegraph_explore` (call paths) to trace how an error propagates through the call stack
+- the CLI `codegraph search <term>` to find similar error patterns across the codebase
 
 If `.codegraph/` does not exist, fall back to grep/glob/read normally.
 
