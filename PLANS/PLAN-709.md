@@ -86,3 +86,7 @@ LOG discovery: no lint/typecheck/build/unit targets for JSON config in repo mani
 GATE 29478d97 tier=full lint=t typecheck=n.a build=- unit=- e2e=n.a
 
 LOG arch-review (Step 7): Critical x3 — consistency gates keyed on atlassian (2 bats KeyErrors + README count 10 vs 9). Mode R relay round 1/2: user chose "Expand to keep CI green". Steps 1.4/1.5 added; setup.sh:4989 auth line stays in the docs pass (no gate asserts it).
+
+LOG discovery-correction: unit runner = bats over tests/*.bats (not manifest-declared); full suite run post-expansion: 750 ok / 0 not ok, exit 0 (TAP at run artifact).
+
+GATE 990d9443 tier=full lint=t typecheck=n.a build=- unit=t e2e=n.a

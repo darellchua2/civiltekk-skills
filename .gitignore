@@ -121,3 +121,4 @@ docs/OpenCode-Agent-Tooling-Research-2026-09-24.interactive.html
 !LEARNINGS/anti-patterns/moving-pinned-prose-breaks-whole-file-label-greps.md
 !LEARNINGS/anti-patterns/squash-merge-drops-pr-body-closes-keyword.md
 !LEARNINGS/anti-patterns/removing-provenance-strands-same-provenance-backrefs.md
+!LEARNINGS/anti-patterns/scoping-docs-sync-out-of-gated-consistency.md
