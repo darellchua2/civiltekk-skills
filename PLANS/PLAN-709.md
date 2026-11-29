@@ -90,3 +90,7 @@ LOG arch-review (Step 7): Critical x3 — consistency gates keyed on atlassian (
 LOG discovery-correction: unit runner = bats over tests/*.bats (not manifest-declared); full suite run post-expansion: 750 ok / 0 not ok, exit 0 (TAP at run artifact).
 
 GATE 990d9443 tier=full lint=t typecheck=n.a build=- unit=t e2e=n.a
+
+LOG rebase (10a): origin/dev moved (#715/#717) -> .gitignore negation conflict resolved (both lines kept), force-with-lease push 4ceddbd8; full gate re-run on rebased tree.
+
+GATE 13a706e1 tier=full lint=t typecheck=n.a build=- unit=t e2e=n.a
