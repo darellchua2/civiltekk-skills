@@ -36,7 +36,7 @@ permissions:
     resource: unslop-skill
     effect: allow
   - action: skill
-    resource: horseshoe-paper-writing-skill
+    resource: research-paper-generation-skill
     effect: allow
 category: docs
 ---

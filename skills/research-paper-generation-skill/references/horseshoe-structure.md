@@ -1,9 +1,8 @@
+# Route: horseshoe structure — mirrored Intro/Conclusion for journal submission
+
+> **Load rule:** read when structuring a paper for journal submission (trigger: horseshoe paper, journal paper draft, structure a paper). Carries the Horseshoe Diagram Method, the pairing-table workflow, and pointers into `templates/horseshoe/` (10 section templates + pairing table), the reference manuscript assets, and the reference-DOCX build script.
+
 ---
-name: horseshoe-paper-writing-skill
-description: "Submission-ready engineering papers via the Horseshoe Diagram Method — mirrored Intro/Conclusion, Methods/Results bridge, journal conventions. Triggers: horseshoe paper, journal paper draft."
-license: Apache-2.0
-compatibility: opencode
-category: Academic & Research Writing
 ---
 
 ## What I do
@@ -32,7 +31,7 @@ Abstract → Introduction → (Literature Review) → Methods → Results → Di
 
 ## 4. Mirror audit (mandatory before done)
 
-Two-column pairing table (`section-templates/pairing-table.md`): Intro element ↔ Conclusion partner ↔ Bridge evidence § ↔ ✓. Rules: (1) every numbered contribution has a Conclusion partner — add one or delete the contribution; (2) no orphan RQs; (3) NO new content in Conclusion (new claim/dataset/citation = violation — move to bridge); (4) Abstract mentions every contribution; (5) Practical Applications cites the single best headline number. Run before submission, after EVERY revision, and during review-response (new analysis → bridge AND the relevant arm).
+Two-column pairing table (`templates/horseshoe/pairing-table.md`): Intro element ↔ Conclusion partner ↔ Bridge evidence § ↔ ✓. Rules: (1) every numbered contribution has a Conclusion partner — add one or delete the contribution; (2) no orphan RQs; (3) NO new content in Conclusion (new claim/dataset/citation = violation — move to bridge); (4) Abstract mentions every contribution; (5) Practical Applications cites the single best headline number. Run before submission, after EVERY revision, and during review-response (new analysis → bridge AND the relevant arm).
 
 ## 5. Evidence rules (condensed)
 
