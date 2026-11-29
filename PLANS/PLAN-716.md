@@ -27,14 +27,16 @@ _Grep-derived; anchor-citer grep returned zero external § citations into either
 
 ### Phase 1: opencode-repo-setup-skill
 
-- [ ] **1.1** Split: `references/step-2-ask.md` (## Step 2 — Ask), `references/step-3-write.md` (## Step 3 — Write), `references/step-4-init.md` (## Step 4 — Init), `references/step-5-report.md` (## Step 5 — Report), `references/rule-blocks.md` (## Rule blocks), `references/atlassian-caveats.md` (## Atlassian caveats); router keeps What/When/Step 1/Governance + step-index load table (read the file for the current step; Atlassian file only when that pack is being enabled).
+- [x] **1.1** Split: `references/step-2-ask.md` (## Step 2 — Ask), `references/step-3-write.md` (## Step 3 — Write), `references/step-4-init.md` (## Step 4 — Init), `references/step-5-report.md` (## Step 5 — Report), `references/rule-blocks.md` (## Rule blocks), `references/atlassian-caveats.md` (## Atlassian caveats); router keeps What/When/Step 1/Governance + step-index load table (read the file for the current step; Atlassian file only when that pack is being enabled).
     — **Why:** AC1 — a setup run executes one step at a time; the Atlassian file is already self-titled "read before enabling".
     — **Done when:** SKILL.md ≤ 10,240; six side files exist; description byte-identical.
     — **Consumers affected:** name-level citers (unaffected)
-- [ ] **1.2** Preservation audit + Phase-1 commit.
+    — **Done:** six step/rule/atlassian files split; router 5,161 bytes (was 16,017); Step 1 detection + Governance kept; description byte-identical
+- [x] **1.2** Preservation audit + Phase-1 commit.
     — **Why:** AC3.
     — **Done when:** 0 unexplained missing lines; commit pushed with light-gate memo.
     — **Consumers affected:** Phase 3
+    — **Done:** audit 0 missing (125 base lines); commit pushed; fixes: none
 
 ### Phase 2: architecture-review-skill
 
@@ -84,3 +86,5 @@ Filled at 3.2.
 ## Trace
 
 Appended per gate, oldest last.
+
+GATE 1.1 tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (audit 0 missing; byte check; scoped: name-level pins untouched)
