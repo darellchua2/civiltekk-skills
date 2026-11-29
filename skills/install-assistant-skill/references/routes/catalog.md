@@ -57,7 +57,7 @@ guaranteed wherever the installer runs.
 
 - MCP server enablement → the `mcp` route of this router (different config
   surface; installer `--list mcps` is read-only triage, not enabling).
-- Authoring a new skill/agent → `civiltekk-opencode-creation-skill`; search
+- Authoring a new skill/agent → `opencode-skills-maintainer-skill` (create route); search
   the catalog first (this route, `find`) so nothing is authored twice.
 - Harness detection / cross-harness parity setup →
   `civiltekk-coding-harness-setup-skill`; `--target` here only picks the

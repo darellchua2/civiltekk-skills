@@ -1,6 +1,10 @@
 ---
 name: opencode-skills-maintainer-skill
-description: Scan, validate, and audit OpenCode skills — consistency, redundancy, modularization, subagent suitability, duplication matrix, and token usage optimization
+description: >-
+  Author, audit, and generalize OpenCode agents and skills in one lifecycle —
+  create per the frontmatter contract, validate and scan for bloat, redundancy
+  and token cost, then generalize beyond origin. Triggers: create skill,
+  author agent, audit skills, generalize skill, de-specify skill.
 license: Apache-2.0
 compatibility: opencode
 metadata:
@@ -22,6 +26,14 @@ Audit the skill library: structure validation, bloat/regrowth detection, redunda
 - Checking which subagents can legitimately load which skills (#60)
 - Scoring skill-pair overlap and hunting token waste
 
+## Routes (lifecycle)
+
+| Route | When | Read |
+|-------|------|------|
+| create | authoring or editing an agent/skill | `references/creation.md` + the variant side file it names |
+| audit | validating/scanning existing skills | this file's passes below |
+| generalize | de-specifying or splitting a skill beyond its origin | `references/generalize.md` |
+
 ## Validation (one pass)
 
 ```bash
@@ -36,7 +48,7 @@ done
 node installer/build-registry.mjs --check  # from repo root
 ```
 
-## Bloat check (lean standard — from `civiltekk-opencode-creation-skill`)
+## Bloat check (lean standard — defined by the create route)
 
 A skill encodes only house-specific content; model-known textbook/vendor docs are bloat. Flag:
 

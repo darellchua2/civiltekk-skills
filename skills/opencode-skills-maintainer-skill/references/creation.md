@@ -1,17 +1,7 @@
----
-name: civiltekk-opencode-creation-skill
-description: >-
-  Generate OpenCode agents and skills following official documentation best
-  practices — frontmatter contract, lean content standard, permissions,
-  placement, validation. Triggers: create/generate/edit an agent or skill,
-  new subagent, new skill, author agent, author skill. Not for installer
-  tier/model resolution.
-license: Apache-2.0
-compatibility: opencode
-metadata:
-  harness: "opencode"
-category: OpenCode Meta
----
+# Route: create — author OpenCode agents and skills
+
+> **Load rule:** read when creating or editing an agent/skill (trigger: create/generate/edit an agent or skill, new subagent, author agent/skill). Carries the frontmatter contract, lean content standard, and placement rules; the variant side files carry per-key detail.
+
 
 Consolidates opencode-agent-creation-skill + opencode-skill-creation-skill (#603).
 
@@ -26,15 +16,15 @@ documentation standards each variant file carries:
    `skills/<name>/SKILL.md` → skill). Ambiguous ("create an artifact/tool")
    → ask once — one ask per run, then proceed on the answer.
 2. **Route to the artifact variant** (§Routes).
-3. **Load the variant values file** (`references/agent.md` /
-   `references/skill.md`) and author or edit per its contract.
+3. **Load the variant values file** (`references/authoring-agent.md` /
+   `references/authoring-skill.md`) and author or edit per its contract.
 
 ## Side files (load rules)
 
 | Read | When | Use |
 |------|------|-----|
-| `references/agent.md` | variant is `agent` | required/config frontmatter keys and per-key rules, tier-aware model guidance, temperature/steps tables, permission patterns, body (system-prompt) structure, project vs global scope, name validation, examples, verification commands |
-| `references/skill.md` | variant is `skill` | skill frontmatter contract, lean content standard + line budgets, content structure, skill permissions (v2), portability rules, file safety, verification |
+| `references/authoring-agent.md` | variant is `agent` | required/config frontmatter keys and per-key rules, tier-aware model guidance, temperature/steps tables, permission patterns, body (system-prompt) structure, project vs global scope, name validation, examples, verification commands |
+| `references/authoring-skill.md` | variant is `skill` | skill frontmatter contract, lean content standard + line budgets, content structure, skill permissions (v2), portability rules, file safety, verification |
 
 Side files carry VALUES only; this file carries the METHOD. An artifact type
 outside agent/skill (plugin, MCP config, `opencode.json`, …) is not this
@@ -77,3 +67,4 @@ improvising a variant.
 > OpenCode — `question` tool. Claude Code — `AskUserQuestion`. Other/none —
 > batch the same questions in a plain reply; proceed per the headless rule
 > above if no answer comes.
+

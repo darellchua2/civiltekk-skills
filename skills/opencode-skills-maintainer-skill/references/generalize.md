@@ -1,18 +1,7 @@
----
-name: skill-generalizer
-description: >-
-  Generalize a skill beyond its origin: strip names, parameterize case-local
-  constants, move domain-locked values to opt-in side files, split oversized
-  bodies into load-rule'd routers, enforce ≤50-word descriptions. Use for
-  generalize skill, de-specify skill, make skill generic, skill audit for
-  specificity, skill consistency review, split region-specific rules into
-  reference files.
-license: Apache-2.0
-compatibility: opencode
-metadata:
-  harness: "opencode"
-category: OpenCode Meta
----
+# Route: generalize — de-specify a skill beyond its origin
+
+> **Load rule:** read when generalizing/de-specifying a skill, splitting an oversized body into a load-rule'd router, or auditing specificity. Carries the 9-detector decision-tree method and verification gate.
+
 
 # Skill generalizer
 
@@ -201,3 +190,4 @@ flowchart TD
   phrases; a concise description nothing matches is a lost skill. (pass 9)
 - Renaming the skill or its directory as part of generalizing — identity is separate
   from specificity; changing the id breaks every reference to the skill.
+

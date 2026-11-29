@@ -167,11 +167,6 @@
     },
     {
       "action": "skill",
-      "resource": "civiltekk-opencode-creation-skill",
-      "effect": "allow"
-    },
-    {
-      "action": "skill",
       "resource": "opencode-repo-setup-skill",
       "effect": "allow"
     },
@@ -188,11 +183,6 @@
     {
       "action": "skill",
       "resource": "opencode-v2-migration-skill",
-      "effect": "allow"
-    },
-    {
-      "action": "skill",
-      "resource": "skill-generalizer",
       "effect": "allow"
     },
     {
