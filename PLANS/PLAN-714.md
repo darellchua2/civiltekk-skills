@@ -152,3 +152,6 @@ LOG 1.2 correction: the audit above initially reported 3 missing lines — the C
 LOG 1.2 final audit verdict: three audit runs — (1) raw-line audit, which caught the Critical-rule near-loss; (2) normalization run VOID (frontmatter cut at the first `---` thematic break, truncating the have-side); (3) fixed run, final verdict: 191 base lines, 2 re-homed wrappers, 0 unexplained. Preservation rests on run 3; the intermediate "corrected run: 2 expected" line above was premature and is superseded by this verdict.
 
 GATE 6c7085c3 tier=full lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (exit gate; bats 750/750; delta to final SHA is this PLAN prose only)
+
+GATE de6180b9 tier=full lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (re-gate on the review-fixed tree; final pushed SHA)
+LOG Step 9 review: 0 Critical / 0 Major / 1 Minor — duplicated "## Error Handling" heading in the construction-bd router (literal + intro-carried), fixed; load-table paths verified, no-preload check clean, frontmatter byte-identical. Direct-caller coverage: 26 name-level citers resolve. PLAN atomicity not re-checked (Step 7).

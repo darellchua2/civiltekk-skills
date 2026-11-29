@@ -23,8 +23,6 @@ category: Startup/Business
 
 ## Error Handling
 
-## Error Handling
-
 ### General Error Recovery
 
 - Always preserve original technical documents
