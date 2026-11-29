@@ -6,7 +6,7 @@
     ]
   },
   "requiresSkills": {
-    "plan-execution-inline-skill": [
+    "plan-execution-skill": [
       "testing-inline-skill",
       "linting-inline-skill",
       "civiltekk-documentation-inline-skill",

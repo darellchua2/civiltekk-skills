@@ -41,6 +41,7 @@
     — **Done when:** bats 0 failures; memo appended.
     — **Consumers affected:** PR citation
     — **Done:** full bats 750/750 exit 0 (persisted log); AC re-greps clean; route-table paths verified; fixes: none
+    — **Done:** full bats 750/750 exit 0 (persisted log); AC re-greps clean; route-table paths verified; fixes: none
 
 ## Technical Notes
 
@@ -58,6 +59,8 @@
 ## Trace
 
 Appended per gate, oldest last.
+GATE undefined tier=full lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (exit gate; bats 750/750; delta to final SHA is PLAN prose only)
+
 GATE bb991885 tier=full lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (exit gate; bats 750/750; delta to final SHA is PLAN prose only)
 
 

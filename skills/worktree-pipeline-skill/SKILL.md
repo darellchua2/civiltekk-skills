@@ -17,7 +17,7 @@ category: Git/Workflow
 I run the **full ticket-to-merged-PR pipeline**, one ticket at a time, each in
 its own **git worktree** so the main working tree stays free. I am the
 orchestrator: heavy knowledge lives in the skills/subagents I drive
-(`ticketing-skill` for new tickets, `plan-execution-inline-skill` by
+(`ticketing-skill` for new tickets, `plan-execution-skill` --inline by
 default (`plan-execution-skill` --gate on explicit subagent opt-in) for
 execution, skill `civiltekk-pr-workflow-skill` create route by default
 (`pr-workflow-subagent` on the opt-in subagent arm) for the PR) — I own
@@ -94,7 +94,7 @@ Usage: `/run-worktree-pipeline [--dry-run] [base-branch] <ticket-refs...>`
   - Other/none: inline always
 - **Dependency preflight (per-skill installs, resolved per arm)**: the
   inline arm (the default) hard-requires skill
-  `plan-execution-inline-skill` (Step 8) + skill `code-review-inline-skill`
+  `plan-execution-skill` (Step 8, any mode) + skill `code-review-inline-skill`
   (Step 9 — the wrapper resolves the deployed `agents/code-review-subagent.md`
   checklist itself) + skill `civiltekk-pr-workflow-skill` (Step 10, create
   route), resolved by the skill loader. The
@@ -240,7 +240,7 @@ Usage: `/run-worktree-pipeline [--dry-run] [base-branch] <ticket-refs...>`
    mismatch (nothing measurable exists yet). Apply findings to the
    PLAN; re-review only when findings were structural. Zero selected
    reviewers → skip delegation entirely.
-8. **Execute**: run `plan-execution-inline-skill` with
+8. **Execute**: run `plan-execution-skill --inline` with
    `PLANS/PLAN-${KEY}.md` **inside the worktree** — always pass the explicit
    PLAN path, never rely on branch-name auto-detect (opt-in subagent arm:
    `plan-execution-skill` --gate with the same explicit path). Plan review

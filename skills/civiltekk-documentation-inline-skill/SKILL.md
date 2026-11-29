@@ -4,7 +4,7 @@ description: >-
   In-session documentation delegate — docstrings and docs for new/changed
   symbols only, generating language-specific docstrings for C#, Java,
   Python, and TypeScript (PEP 257, Javadoc, JSDoc, XML). Triggers: inline
-  docs, docstrings in-session, plan-execution-inline-skill documentation
+  docs, docstrings in-session, plan-execution-skill --inline documentation
   step, generate docstrings, convert docstring styles, doc-coverage CI.
 license: Apache-2.0
 compatibility: opencode

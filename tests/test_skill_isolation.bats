@@ -20,7 +20,7 @@
 # grilling + the specs skill (HANDOFF4). (The #437 pptx and #602 autoresearch
 # pairs retired by consolidation — #680 and #688.)
 # Any other edge must be declared the same way or duplicated.
-HANDOFF1_OWNER="plan-execution-inline-skill"
+HANDOFF1_OWNER="plan-execution-skill"
 HANDOFF1_TARGETS="testing-inline-skill linting-inline-skill civiltekk-documentation-inline-skill responsive-audit-inline-skill"
 HANDOFF2_OWNER="code-review-inline-skill"
 HANDOFF2_TARGETS="reviewer-baseline-skill language-review-checklists-skill"

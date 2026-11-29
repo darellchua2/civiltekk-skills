@@ -1,18 +1,6 @@
----
-name: plan-execution-inline-skill
-description: >-
-  Execute PLAN.md phase-by-phase fully in-session — zero worker subagents.
-  Same --gate loop as plan-execution-skill (tiered verification gate,
-  fix-on-fail, per-phase commit+push) with testing, linting, docs, and
-  responsive audit routed to the inline skills. Triggers: run plan inline,
-  inline plan execution, implement PLAN-*.md without subagents.
-license: Apache-2.0
-compatibility: opencode
-metadata:
-  harness: "opencode"
-  mirrors: plan-execution-skill
-category: Git/Workflow
----
+# Mode `--inline` — fully in-session, zero worker subagents
+
+> **Load rule:** invoke with `--inline` (triggers: run plan inline, implement PLAN-*.md without subagents). The gate loop runs in this session; testing/linting/docs/responsive-audit route to the inline delegate skills. Carries the complete inline loop verbatim (the former standalone inline executor skill).
 
 ## What I do
 
