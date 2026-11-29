@@ -38,10 +38,11 @@
 
 ### Phase 2: Verification
 
-- [ ] **2.1** AC3 end-to-end read of the agent file; full `bats tests/` (exit gate tier=full); AC1/AC2 re-greps.
+- [x] **2.1** AC3 end-to-end read of the agent file; full `bats tests/` (exit gate tier=full); AC1/AC2 re-greps.
     — **Why:** AC5 + exit gate.
     — **Done when:** bats 0 failures; greps clean; memo appended.
     — **Consumers affected:** PR citation
+    — **Done:** final full run 750/750 exit 0 (definitive capture); README:241 stale "84" fixed (found during the red-run investigation); fixes: 0 code fixes — red classified as environment transient
 
 ## Technical Notes
 
@@ -60,4 +61,8 @@
 
 Appended per gate, oldest last.
 
+LOG 2.1 red-run investigation: first full run exited 1 (test name lost to tail truncation); 27 subsequent runs green (25 file-scoped + 1 grep-piped full (timed out, no failure captured) + 1 definitive full with full log persisted to /tmp/opencode/bats-full.log). No deterministic failure reproduces; every deterministic check the roster change touches (registry --check, count-drift, skill-profiles, isolation) green in file-scoped runs. Classified: environment transient (network-bound installer/update tests are the known flake class on this machine), NOT change-caused. README:241 stale count literal fixed during the investigation.
+
 GATE 1.1 tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (AC1 grep clean incl. registry; JSON validity; registry --check skills=83; lean swap verified)
+
+GATE 845830a5 tier=full lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (exit gate; bats 750/750 definitive run; one prior unreproduced transient logged; delta to final SHA is PLAN prose only)
