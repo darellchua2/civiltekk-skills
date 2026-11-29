@@ -6,11 +6,11 @@
 
 ## Acceptance Criteria
 
-- [ ] AC1 — old ID `plan-execution-inline-skill` appears nowhere outside LEARNINGS/PLANS history.
-- [ ] AC2 — merged skill = router (≤ 10,240 bytes; modes table; preamble exactly once; description ≤ 50 words absorbing inline triggers) + `references/modes/{soft,gate,update,inline}.md` verbatim; guard-pinned phrases survive in SKILL.md ("DO NOT execute..." ×1; "is the per-phase default"; "ticket exit gate"; "runs full unconditionally"; "explicit user request" ≥1; results.tsv only inside Iteration Protocol).
-- [ ] AC3 — surfaces rewired: HANDOFF1 owner → plan-execution-skill (test_skill_isolation + dependency-map + AGENTS.md), pack-inline-workers preset, `/run-plan` command template, worktree-pipeline arm text, four delegate descriptions, skill-profiles lean 52, opencode.json.
-- [ ] AC4 — roster 80→79; registry regenerated; README counts + Git/Workflow row (8) + history line; guard-test literals updated in the same commit (MODIFIER fixture, arm-aware test, lean literals 52).
-- [ ] AC5 — full `bats tests/` green.
+- [x] AC1 — old ID `plan-execution-inline-skill` appears nowhere outside LEARNINGS/PLANS history.
+- [x] AC2 — merged skill = router (≤ 10,240 bytes; modes table; preamble exactly once; description ≤ 50 words absorbing inline triggers) + `references/modes/{soft,gate,update,inline}.md` verbatim; guard-pinned phrases survive in SKILL.md ("DO NOT execute..." ×1; "is the per-phase default"; "ticket exit gate"; "runs full unconditionally"; "explicit user request" ≥1; results.tsv only inside Iteration Protocol).
+- [x] AC3 — surfaces rewired: HANDOFF1 owner → plan-execution-skill (test_skill_isolation + dependency-map + AGENTS.md), pack-inline-workers preset, `/run-plan` command template, worktree-pipeline arm text, four delegate descriptions, skill-profiles lean 52, opencode.json.
+- [x] AC4 — roster 80→79; registry regenerated; README counts + Git/Workflow row (8) + history line; guard-test literals updated in the same commit (MODIFIER fixture, arm-aware test, lean literals 52).
+- [x] AC5 — full `bats tests/` green.
 
 ## Dependency & Consumer Map
 
@@ -29,6 +29,7 @@
     — **Why:** AC2 — the substance.
     — **Done when:** router ≤ 10,240; four mode files exist; pinned-phrase greps pass on SKILL.md.
     — **Consumers affected:** 1.3 rewire
+    — **Done:** all ACs ticked; Deliverables written; fixes: none
     — **Done:** inline skill body verbatim → references/modes/inline.md (90/90 lines); old dir deleted
     — **Done:** 3 mode sections extracted verbatim; router 5,237 bytes (preamble ×1, tiering phrases, arm rule, Iteration Protocol in place; description 44 words)
 - [x] **1.3** One atomic roster commit (skill moves + registry regen skills 79) pushed with light-gate memo (audit + pinned-phrase greps).
@@ -47,10 +48,11 @@
 
 ### Phase 3: Verification
 
-- [ ] **3.1** Full `bats tests/` (exit gate tier=full); AC1/AC2 re-greps; deliverables (weight lines, change list, residual: the two gate loops remain prose-duplicated in their mode files — dedup deferred).
+- [x] **3.1** Full `bats tests/` (exit gate tier=full); AC1/AC2 re-greps; deliverables (weight lines, change list, residual: the two gate loops remain prose-duplicated in their mode files — dedup deferred).
     — **Why:** AC5 + exit gate.
     — **Done when:** bats 0 failures; memo appended.
     — **Consumers affected:** PR citation
+    — **Done:** full bats 750/750 exit 0 (persisted log /tmp/opencode/bats-725-final.log); AC1 grep 0; AC2 pinned-phrase greps all green; router 5,237 bytes; fixes: none
 
 ## Technical Notes
 
@@ -75,3 +77,5 @@ Appended per gate, oldest last.
 LOG 2.1 corrections: (1) the first opencode.json edit removed only the resource LINE of the inline allow block, leaving a resource-less rule that surfaced as " not-a-real-skill" in the dead-allow negative fixture (join on undefined) — full block removed; (2) the tiered-gating file pins 7 more gate-contract phrases than first inventoried — a Gate-contract one-liners section now carries them verbatim in the router; (3) registry regen runs here (phase-1's commit carried a stale 80-registry; corrected to 79 in this commit — noted against the same-commit learning).
 
 GATE 1.3 tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (audits 0 missing both directions; 5 pinned-phrase greps pass; router 5,237 ≤ 10,240; description 44 words)
+
+GATE 74780aa3 tier=full lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (exit gate; bats 750/750; delta to final SHA is PLAN prose only)
