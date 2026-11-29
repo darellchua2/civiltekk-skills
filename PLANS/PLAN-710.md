@@ -10,8 +10,8 @@
 - [x] AC2 — the per-language files jointly preserve every checklist item, framework-table row, and consumer-coverage grep pattern present on `origin/dev` today (audited by script, nothing dropped).
 - [x] AC3 — every consumer citation points at the per-language paths; `grep -rn "Consumer-Coverage" agents skills` returns only re-pointed hits.
 - [x] AC4 — origin sweep: `grep -rniE "canvastekk|betekk-keycloak|PLAN-GIT-312|Singapore English" skills agents` returns only the sanctioned worktree-pipeline default-pin line.
-- [ ] AC5 — no roster change: `installer/registry.json` regenerated, count-drift tests green, full `bats tests/` green.
-- [ ] AC6 — this PLAN carries the generalizer deliverables: weight line (before → after), change list, residual list.
+- [x] AC5 — no roster change: `installer/registry.json` regenerated, count-drift tests green, full `bats tests/` green.
+- [x] AC6 — this PLAN carries the generalizer deliverables: weight line (before → after), change list, residual list.
 
 ## Dependency & Consumer Map
 
@@ -83,14 +83,16 @@ _Consumers located by grep (CodeGraph init skipped: `.codegraph/` not ignored in
 
 ### Phase 3: Verification + deliverables
 
-- [ ] **3.1** Full gate (ticket exit gate): `bats tests/` full suite, AC1 bytes/word/table checks, AC3 + AC4 greps, `node installer/build-registry.mjs --check`.
+- [x] **3.1** Full gate (ticket exit gate): `bats tests/` full suite, AC1 bytes/word/table checks, AC3 + AC4 greps, `node installer/build-registry.mjs --check`.
     — **Why:** AC5 — docs-only diff, unit = the skill guard suite; exit gate is full per tiered gating.
     — **Done when:** zero bats failures; all greps clean; memo appended to this PLAN's Trace.
     — **Consumers affected:** PR gate citation (Step 10a)
-- [ ] **3.2** Tick all ACs; write the Deliverables section (weight line before → after, change list, residual list); final commit carries the trace.
+    — **Done:** full bats suite 750/750 green (exit 0); registry --check clean; AC1/AC3/AC4 checks green (recorded at phases 1–2); files: full-tree verification; fixes: none
+- [x] **3.2** Tick all ACs; write the Deliverables section (weight line before → after, change list, residual list); final commit carries the trace.
     — **Why:** AC6 — generalizer output contract.
     — **Done when:** zero unchecked AC boxes; deliverables complete.
     — **Consumers affected:** PR body
+    — **Done:** all ACs ticked; Deliverables written below; files: PLANS/PLAN-710.md; fixes: none
 
 ## Technical Notes
 
@@ -116,7 +118,18 @@ None — first ticket of the 8-ticket sequence (#710 A → B → E → F → C1�
 
 ## Deliverables (generalizer output contract)
 
-Filled at 3.2 — weight line, change list, residual list.
+**Weight line:** `SKILL.md` 18,378 chars (~4.6k tok) → 1,896 (~0.5k) + per-language files 2,819–6,439 (~0.7–1.6k), loaded only when the diff names that language — a single-language review reads ~1.2–2.1k instead of ~4.6k (~55–75% less). Description: unchanged string (43 words by the audit tokenizer). `agents/responsive-*` unaffected.
+
+**Change list:**
+- Routerized: `language-review-checklists-skill` → SKILL.md router + 5 per-language files behind a WHEN+WHAT load table; trigger = the diff's language.
+- Conditionalized: consumer-coverage grep patterns travel inside each language file.
+- Generalized: 8 origin-provenance sites removed (7 enumerated + `render.md:102` found by the AC4 grep); worktree-pipeline example generalized and the shipped default annotated as the author's org pin; email-drafter jurisdiction aside dropped.
+- Deleted: nothing (no roster change; 84 skills; lean 53).
+
+**Residual list:**
+- `worktree-pipeline-skill/SKILL.md:58` keeps the catalog author's tracker repo as the shipped default — owner decision, annotated with the env override.
+- `civiltekk-react-quality-skill/SKILL.md:22` keeps the vercel-labs attribution — license provenance, not origin story.
+- `agents/repo-ops-specialist-subagent.md:127`, `agents/nextjs-specialist-subagent.md:94,167` keep `betekk/betekk-skills` cross-catalog install hints — extension-point pointers, outside AC4's pattern.
 
 ## Trace
 
@@ -129,3 +142,5 @@ LOG plan review (Step 7): 2 Minors applied — Consumer Map dependency cell inve
 GATE d3f73dec tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (scoped: registry --check, AC1/AC3 greps, 3 named bats files)
 
 GATE 21a661f8 tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (scoped: AC4 sweep=1 sanctioned, registry --check)
+
+GATE c9fe5c62 tier=full lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (exit gate; bats 750/750; delta to final SHA is this PLAN prose only)
