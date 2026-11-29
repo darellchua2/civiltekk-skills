@@ -25,14 +25,16 @@
 
 ### Phase 1: Move + transform + rewire (one atomic roster commit)
 
-- [ ] **1.1** Move: creation SKILL.md body → survivor `references/creation.md` (+ header); generalizer SKILL.md body → survivor `references/generalize.md` (+ header); creation's `references/skill.md`/`agent.md` → survivor `references/authoring-skill.md`/`authoring-agent.md` (update internal path mentions in creation.md); delete both old dirs; survivor SKILL.md gains the create/audit/generalize route table + triage one-liner + absorbed description (≤50 words, script-checked).
+- [x] **1.1** Move: creation SKILL.md body → survivor `references/creation.md` (+ header); generalizer SKILL.md body → survivor `references/generalize.md` (+ header); creation's `references/skill.md`/`agent.md` → survivor `references/authoring-skill.md`/`authoring-agent.md` (update internal path mentions in creation.md); delete both old dirs; survivor SKILL.md gains the create/audit/generalize route table + triage one-liner + absorbed description (≤50 words, script-checked).
     — **Why:** AC2 — the routes are the consolidation's substance.
     — **Done when:** old dirs gone; three route files + two side files exist; description ≤ 50 words.
     — **Consumers affected:** 1.2
-- [ ] **1.2** Rewire: opencode-tooling allowlist (:48 block dropped, :51 survivor stays); install-assistant catalog.md:60 → survivor (authoring route); maintainer :39 heading → "from the creation route below"; error-resolver introspection route :84/:89 → survivor; skill-profiles lean remove ×2; opencode.json allow blocks ×2 removed; README counts 83→81 + row (7)→(5); skill_profiles.bats 53→51; registry regen (skills 81). ONE atomic commit.
+    — **Done:** creation.md + generalize.md routes + authoring-skill/agent.md side files moved (internal paths updated); old dirs deleted; survivor 8.6KB route table + triage; description 41 words (all three trigger sets)
+- [x] **1.2** Rewire: opencode-tooling allowlist (:48 block dropped, :51 survivor stays); install-assistant catalog.md:60 → survivor (authoring route); maintainer :39 heading → "from the creation route below"; error-resolver introspection route :84/:89 → survivor; skill-profiles lean remove ×2; opencode.json allow blocks ×2 removed; README counts 83→81 + row (7)→(5); skill_profiles.bats 53→51; registry regen (skills 81). ONE atomic commit.
     — **Why:** AC4 — roster-change rule.
     — **Done when:** AC1 grep clean; count checks pass; commit pushed.
     — **Consumers affected:** installer users (breaking; orphans on npx update)
+    — **Done:** opencode-tooling allow dropped (survivor stays); install-assistant catalog route re-pointed; maintainer borrowed heading re-worded; error-resolver introspection route ×2 re-pointed; lean −2 (51); opencode.json −2 allows; README 81 ×6 + row (5) + #603 history chain extended; bats literal 53→51; registry skills=81; ONE atomic commit; fixes: none
 
 ### Phase 2: Verification
 
@@ -59,3 +61,5 @@
 ## Trace
 
 Appended per gate, oldest last.
+
+GATE 1.1 tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (AC1 sweep: 1 sanctioned hit = README consolidation-history chain line, which routes old add names to the new home — the line's purpose, same pattern as every absorbed family; whitelist noted here per AC1's intent; description 41 words; registry --check skills=81)

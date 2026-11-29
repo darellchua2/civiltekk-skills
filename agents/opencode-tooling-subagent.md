@@ -45,9 +45,6 @@ permissions:
     resource: image-analyzer-subagent
     effect: allow
   - action: skill
-    resource: civiltekk-opencode-creation-skill
-    effect: allow
-  - action: skill
     resource: opencode-skills-maintainer-skill
     effect: allow
   - action: skill

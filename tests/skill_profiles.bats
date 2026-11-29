@@ -38,9 +38,9 @@ const c=require('$1');
 console.log(c.permissions.filter(r=>r.action==='skill'&&r.effect==='allow'&&r.resource!=='*').map(r=>r.resource).filter(r=>!union.has(r)).join(' '));"
 }
 
-@test "skill-profiles: lean has exactly 53 keys" {
+@test "skill-profiles: lean has exactly 51 keys" {
     count=$(lean_keys | wc -l)
-    [ "$count" -eq 53 ]
+    [ "$count" -eq 51 ]
 }
 
 @test "skill-profiles: every lean key matches a skill dir on disk" {

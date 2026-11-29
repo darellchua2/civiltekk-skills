@@ -81,12 +81,12 @@ Config first (most common), permissions second (quick win), behavior last. One c
 
 - `civiltekk-context-optimization-skill` — context bloat is a diagnosis outcome
 - `opencode-skills-maintainer-skill` — post-fix format validation
-- `civiltekk-opencode-creation-skill` — agent/skill authoring rules referenced when fixing
+- `opencode-skills-maintainer-skill` (create route) — agent/skill authoring rules referenced when fixing
 - `continuous-learning-skill` — store diagnosed anti-patterns
 
 ## References
 
-- `civiltekk-opencode-creation-skill` — agent and skill authoring best practices
+- `opencode-skills-maintainer-skill` (create route) — agent and skill authoring best practices
 - `opencode-skills-maintainer-skill` — skill format validation
 - `continuous-learning-skill` — debugging-pattern storage
 
