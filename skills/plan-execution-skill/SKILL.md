@@ -21,7 +21,7 @@ I execute PLAN.md files phase-by-phase in one of three modes. Pick the mode from
 **Sibling routing (arm selection):** this skill is the OPT-IN executor — it
 runs only on explicit user request + OpenCode harness + its deps resolving
 (the subagent arm of `/run-plan` and worktree-pipeline Step 8); otherwise
-`plan-execution-inline-skill` executes the same plan inline (same gate
+Mode `--inline` executes the same plan inline (same gate
 contract).
 
 ## Modes
@@ -59,6 +59,15 @@ All modes parse the same structure:
 - Subagent delegation (worker subagents) runs only on explicit user request with deps resolving; `--inline` is the default arm.
 - Never push red code; PLAN ticks and gate memos ride the phase's atomic commit.
 
+
+
+## Gate contract (one-liners)
+
+
+- Memo line format: `GATE <short-sha> tier=light|full lint=t typecheck=t build=t|- unit=t|-|n.a e2e=t|-|n.a` — appended to the PLAN's Trace per phase, derived from `verification-loop-skill` §The gate contract.
+- A phase advances only when its applicable gate tier is green.
+- The **final** pushed SHA of the run must carry a green `tier=full` memo; intermediate phase pushes carry their tier memo as phase evidence.
+- On full-gate escalation, append a LOG line naming the anchor to the Trace.
 
 ## Integration
 

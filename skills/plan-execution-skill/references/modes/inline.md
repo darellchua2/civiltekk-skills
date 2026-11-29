@@ -1,6 +1,6 @@
 # Mode `--inline` — fully in-session, zero worker subagents
 
-> **Load rule:** invoke with `--inline` (triggers: run plan inline, implement PLAN-*.md without subagents). The gate loop runs in this session; testing/linting/docs/responsive-audit route to the inline delegate skills. Carries the complete inline loop verbatim (former plan-execution-inline-skill).
+> **Load rule:** invoke with `--inline` (triggers: run plan inline, implement PLAN-*.md without subagents). The gate loop runs in this session; testing/linting/docs/responsive-audit route to the inline delegate skills. Carries the complete inline loop verbatim (the former standalone inline executor skill).
 
 ## What I do
 

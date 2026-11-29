@@ -39,10 +39,11 @@
 
 ### Phase 2: Rewire every surface (one atomic commit)
 
-- [ ] **2.1** Rewire: HANDOFF1 owner (guard + dependency-map) → plan-execution-skill; pack-inline-workers (comment/description/list); `/run-plan` template → `plan-execution-skill --inline`; worktree-pipeline arm text; 4 delegate descriptions → "--inline <step>"; skill-profiles lean swap out (52); opencode.json allow block removed; AGENTS.md HANDOFF paragraph; README counts 80→79 + row (8) + history chain; guard-test updates (MODIFIER, arm-aware test, lean literals 52) — ONE atomic commit.
+- [x] **2.1** Rewire: HANDOFF1 owner (guard + dependency-map) → plan-execution-skill; pack-inline-workers (comment/description/list); `/run-plan` template → `plan-execution-skill --inline`; worktree-pipeline arm text; 4 delegate descriptions → "--inline <step>"; skill-profiles lean swap out (52); opencode.json allow block removed; AGENTS.md HANDOFF paragraph; README counts 80→79 + row (8) + history chain; guard-test updates (MODIFIER, arm-aware test, lean literals 52) — ONE atomic commit.
     — **Why:** AC3/AC4 — roster-change rule.
     — **Done when:** AC1 grep clean; scoped test files (skill_isolation, requires_skills, v2_pipeline, code_review_inline, requirements_inline, tiered_gating, count_drift, skill_profiles) green; commit pushed.
     — **Consumers affected:** Phase 3
+    — **Done:** 16 surfaces rewired (HANDOFF1 guard+dependency-map+AGENTS.md, pack-inline-workers, /run-plan template, worktree-pipeline ×3, 4 delegate descriptions, PE modes pointer, inline.md provenance wording, skill-profiles lean 50, opencode.json); guard-test updates (MODIFIER, arm-aware test, lean literals 50); scoped suites 151 ok; fixes: 2 sweep defects caught (resource-less allow block left by a line-only removal — found via the dead-allow join; 4 exact-string misses from unicode over-escaping), both fixed
 
 ### Phase 3: Verification
 
@@ -70,5 +71,7 @@
 ## Trace
 
 Appended per gate, oldest last.
+
+LOG 2.1 corrections: (1) the first opencode.json edit removed only the resource LINE of the inline allow block, leaving a resource-less rule that surfaced as " not-a-real-skill" in the dead-allow negative fixture (join on undefined) — full block removed; (2) the tiered-gating file pins 7 more gate-contract phrases than first inventoried — a Gate-contract one-liners section now carries them verbatim in the router; (3) registry regen runs here (phase-1's commit carried a stale 80-registry; corrected to 79 in this commit — noted against the same-commit learning).
 
 GATE 1.3 tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (audits 0 missing both directions; 5 pinned-phrase greps pass; router 5,237 ≤ 10,240; description 44 words)

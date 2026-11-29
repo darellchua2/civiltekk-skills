@@ -5,7 +5,7 @@ description: >-
   playwright-responsive-audit-skill inline loop (detect → fix → re-verify) for
   current-diff frontend changes. Decision tree with skip rules, scope bounds,
   enforcement deltas, and output contract. Triggers: inline responsive audit,
-  viewport check in-session, plan-execution-inline-skill responsive step.
+  viewport check in-session, plan-execution-skill --inline responsive step.
 license: Apache-2.0
 compatibility: opencode
 metadata:

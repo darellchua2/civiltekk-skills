@@ -13,7 +13,7 @@ INIT="node ${REPO}/installer/init.mjs"
 DEPMAP="${REPO}/installer/dependency-map.json"
 GUARD="${REPO}/tests/test_skill_isolation.bats"
 
-MODIFIER="plan-execution-inline-skill"
+MODIFIER="plan-execution-skill"
 SLIDE="testing-inline-skill"
 
 setup() {

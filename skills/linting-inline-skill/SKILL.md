@@ -5,7 +5,7 @@ description: >-
   touched files only, applies gate semantics from verification-loop-skill, and
   fixes or reports findings inline. Decision tree with skip rules, scope bounds,
   enforcement deltas, and output contract. Triggers: inline lint, lint
-  in-session, plan-execution-inline-skill linting step.
+  in-session, plan-execution-skill --inline linting step.
 license: Apache-2.0
 compatibility: opencode
 metadata:

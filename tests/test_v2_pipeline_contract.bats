@@ -46,7 +46,7 @@ plan_template() {
 
 @test "plan: routes inline by default with subagent opt-in" {
   run plan_template
-  [[ "$output" == *"plan-execution-inline-skill"* ]]
+  [[ "$output" == *"--inline"* ]]
   [[ "$output" == *"plan-execution-skill"* ]]
   [[ "$output" == *"explicit user request"* ]]
 }
@@ -79,7 +79,7 @@ plan_template() {
 }
 
 @test "pipeline: preflight is arm-aware (both executor skills named)" {
-  run grep -c "plan-execution-inline-skill" skills/worktree-pipeline-skill/SKILL.md
+  run grep -c "plan-execution-skill --inline" skills/worktree-pipeline-skill/SKILL.md
   [ "$status" -eq 0 ]
   [ "$output" -ge 1 ]
   run grep -c "resolved per arm" skills/worktree-pipeline-skill/SKILL.md
@@ -87,10 +87,7 @@ plan_template() {
   [ "$output" -ge 1 ]
 }
 
-@test "arm rule: sibling executors carry routing one-liners (skill-layer pins)" {
-  run grep -c "explicit user request" skills/plan-execution-inline-skill/SKILL.md
-  [ "$status" -eq 0 ]
-  [ "$output" -ge 1 ]
+@test "arm rule: the executor carries the routing one-liner (skill-layer pin)" {
   run grep -c "explicit user request" skills/plan-execution-skill/SKILL.md
   [ "$status" -eq 0 ]
   [ "$output" -ge 1 ]

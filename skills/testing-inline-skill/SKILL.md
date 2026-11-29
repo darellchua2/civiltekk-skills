@@ -5,7 +5,7 @@ description: >-
   language/framework test discovery, scoped test writing for current-diff files,
   execution and failure triage. Decision tree with skip rules, scope bounds,
   enforcement deltas, and output contract. Triggers: inline testing, write
-  tests in-session, plan-execution-inline-skill testing step.
+  tests in-session, plan-execution-skill --inline testing step.
 license: Apache-2.0
 compatibility: opencode
 metadata:
