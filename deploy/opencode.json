@@ -197,11 +197,6 @@
     },
     {
       "action": "skill",
-      "resource": "agent-introspection-debugging-skill",
-      "effect": "allow"
-    },
-    {
-      "action": "skill",
       "resource": "civiltekk-context-optimization-skill",
       "effect": "allow"
     },
