@@ -1,0 +1,122 @@
+# PLAN: Batch 2a — trigger routers for five monolith skills
+
+**Branch**: feat/714
+**Issue**: https://github.com/darellchua2/civiltekk-skills/issues/714
+**Base**: dev
+
+## Acceptance Criteria
+
+- [ ] AC1 — each of the five SKILL.md bodies ≤ 10,240 bytes with a WHEN+WHAT load table and no preload instruction; descriptions byte-identical to origin/dev.
+- [ ] AC2 — per-skill preservation audits: every base-version rule/checklist/table row/template line appears in the new tree (script audit; wrapper/re-homed lines listed explicitly in Trace).
+- [ ] AC3 — zero stale section anchors: external citations of these five skills are name-level only (grep-verified at authoring: nextjs-specialist + civiltekk-nextjs → amplify; pr-workflow/ticketing/git-commits → semantic-release; logging↔docker, aws-iac-safety, opentofu, database-migration → docker; solution-docs technical-design route + code-review allowlist → logging; startup-docs + startup-founder → construction-bd). Content moves must not break any of them.
+- [ ] AC4 — no roster change (84 skills); `installer/registry.json` regenerated (timestamp-only drift); full `bats tests/` green.
+- [ ] AC5 — per-skill weight lines, change list, residual list in this PLAN.
+
+## Dependency & Consumer Map
+
+_Grep-derived (CodeGraph init skipped: `.codegraph/` not ignored)._
+
+| Node (file/module) | Depends on (must precede) | Consumers (who depends on this) | Change risk |
+|---------------------|---------------------------|---------------------------------|-------------|
+| `skills/amplify-nextjs-deployment-skill/**` | 1.1 split before 1.2 router | `civiltekk-nextjs-skill/SKILL.md:109` (name), `agents/nextjs-specialist-subagent.md:49` (allowlist) | med |
+| `skills/semantic-release-convention-skill/**` | 2.1 before 2.2 | `civiltekk-pr-workflow-skill` (:81, create.md:19, merge.md:38), `ticketing-skill` (:32, :123, github.md:128, README:53), `civiltekk-git-commits-skill:9` — all name-level | med |
+| `skills/docker-containerization-skill/**` | 3.1 before 3.2 | `logging-observability:37`, `aws-iac-safety:29`, `civiltekk-opentofu:90`, `database-migration:40` (names), `agents/opentofu-explorer-subagent.md:39` (allowlist) | med |
+| `skills/logging-observability-skill/**` | 4.1 before 4.2 | `solution-docs technical-design route:270` (name), `agents/code-review-subagent.md:86` (allowlist) | med |
+| `skills/construction-bd-skill/**` | 5.1 before 5.2 | `civiltekk-startup-docs-skill:51` (name), `agents/startup-founder-subagent.md:37` (allowlist) | med |
+| `installer/registry.json` | every skill edit | installer, count-drift tests | med |
+
+## Implementation Phases
+
+### Phase 1: amplify-nextjs-deployment-skill
+
+- [ ] **1.1** Split per target structure: `references/critical-rules.md` (## The 7 Critical Rules), `templates/amplify.yml` (## Canonical amplify.yml Template — verbatim artifact), `references/deploy-trigger.md` (## GitHub Actions Deploy Trigger), `references/operations.md` (## Post-Deploy Verification + ## Rollback Strategy + ## Troubleshooting Matrix), `references/project-files.md` (## Key Files + ## Detection Commands); rewrite SKILL.md as router (What/When/Prerequisites/Detection one-liners + load table + Related Skills; descriptions untouched).
+    — **Why:** AC1/AC2 — the failure-path detail (verify/rollback/troubleshoot) loads only on a failed or verifying deploy.
+    — **Done when:** SKILL.md ≤ 10,240 bytes; all six side files exist; per-file heading counts match source sections.
+    — **Consumers affected:** nextjs-specialist-subagent, civiltekk-nextjs-skill
+- [ ] **1.2** Preservation audit (line-set diff vs origin/dev; re-homed wrapper lines listed in Trace) + Phase-1 commit.
+    — **Why:** AC2.
+    — **Done when:** zero unexplained missing lines; commit pushed with light-gate memo.
+    — **Consumers affected:** Phase 6
+
+### Phase 2: semantic-release-convention-skill
+
+- [ ] **2.1** Split: `references/conventions.md` (## 1 Commit Message Convention + ## 2 PR Title Convention + ## 3 PR Label Rules), `references/release-pipeline.md` (## 4 Merge Strategy + ## 5 Release Tag Convention + ## 6 GitHub Actions Requirements); router keeps What/When/Governed Skills/Consumed By/Quick Reference/References + load table.
+    — **Why:** AC1 — message/label authoring (the hot path) loads ~2 sections, not six.
+    — **Done when:** SKILL.md ≤ 10,240; two side files exist; heading counts match.
+    — **Consumers affected:** pr-workflow, ticketing, git-commits (name-level only)
+- [ ] **2.2** Preservation audit + Phase-2 commit.
+    — **Why:** AC2.
+    — **Done when:** zero unexplained missing lines; commit pushed.
+    — **Consumers affected:** Phase 6
+
+### Phase 3: docker-containerization-skill
+
+- [ ] **3.1** Split: `references/build.md` (## Step 1 Dockerfile Templates + ## Step 2 Image Size + ## Step 4 Layer Caching + ## Build ARG Centralization), `references/run.md` (## Step 3 Compose + ## Step 5 Health Checks + ## Step 7 Graceful Shutdown), `references/operations.md` (## Step 6 Security Scanning + ## Deployment Rollback Strategy); router keeps What/When/Related + task load table.
+    — **Why:** AC1 — a build task loads build sections only.
+    — **Done when:** SKILL.md ≤ 10,240; three side files exist; heading counts match.
+    — **Consumers affected:** opentofu-explorer-subagent, four name-level citers
+- [ ] **3.2** Preservation audit + Phase-3 commit.
+    — **Why:** AC2.
+    — **Done when:** zero unexplained missing lines; commit pushed.
+    — **Consumers affected:** Phase 6
+
+### Phase 4: logging-observability-skill
+
+- [ ] **4.1** Split: `references/instrumentation.md` (## Step 1 Structured Logging + ## Step 2 Log Levels + ## Step 3 Correlation IDs), `references/platforms.md` (## Step 4 OpenTelemetry + ## Step 5 Sentry), `references/stack-setup.md` (## Step 6 Observability Stack Setup); router keeps What/When/Related + load table.
+    — **Why:** AC1 — instrumenting a Winston app loads Step 1–3 only.
+    — **Done when:** SKILL.md ≤ 10,240; three side files exist; heading counts match.
+    — **Consumers affected:** code-review-subagent allowlist, solution-docs route
+- [ ] **4.2** Preservation audit + Phase-4 commit.
+    — **Why:** AC2.
+    — **Done when:** zero unexplained missing lines; commit pushed.
+    — **Consumers affected:** Phase 6
+
+### Phase 5: construction-bd-skill
+
+- [ ] **5.1** Split: `references/proposal.md` (## Proposal Summarization Workflow), `references/quotation.md` (## Quotation Preparation Workflow incl. pricing standards), `references/terminology.md` (## Construction Industry Terminology), `references/atlassian.md` (## Atlassian Integration Workflow), `references/documents.md` (## Document Generation Specifications), `references/market-rates.md` (## Web Search Usage for Market Rates); router keeps identity + task load table + one-liners from ## Error Handling and ## Best Practices (detail stays verbatim inside the route files it applies to — split error-handling subsections into their matching route files, general recovery stays in the router).
+    — **Why:** AC1 — a quotation task loads quotation + terminology, not proposal/JIRA/docs.
+    — **Done when:** SKILL.md ≤ 10,240; six side files exist; heading counts match (error-handling subsections accounted).
+    — **Consumers affected:** startup-founder-subagent, civiltekk-startup-docs-skill
+- [ ] **5.2** Preservation audit + Phase-5 commit.
+    — **Why:** AC2.
+    — **Done when:** zero unexplained missing lines; commit pushed.
+    — **Consumers affected:** Phase 6
+
+### Phase 6: Cross-skill verification + deliverables
+
+- [ ] **6.1** AC3 citation sweep (the five names' citers still resolve — name-level, so content moves must not break them; grep each), AC1 re-checks on all five routers, `node installer/build-registry.mjs` regen + `--check` (timestamp-only drift), full `bats tests/` (ticket exit gate, tier=full).
+    — **Why:** AC3/AC4 — exit gate is full.
+    — **Done when:** sweeps clean; bats 0 failures; memo appended.
+    — **Consumers affected:** PR citation (Step 10a)
+- [ ] **6.2** Tick all ACs; write Deliverables (per-skill weight lines, change list, residual list incl. the construction-bd tracker/terminology findings flagged for the owner); final commit.
+    — **Why:** AC5.
+    — **Done when:** zero unchecked AC boxes.
+    — **Consumers affected:** PR body
+
+## Technical Notes
+
+- Descriptions stay byte-identical → registry rows, README category lines, and `deploy/skill-profiles.json` membership untouched; the regen is still run per the registry-drift learning.
+- Splitter discipline from #711: extract by H2 ranges programmatically, verbatim moves, per-file WHEN+WHAT header (`> **Load rule:** read when …`), re-homed wrapper lines whitelisted in the audit.
+- construction-bd error-handling has per-subsystem subsections (Web Search / JIRA / Confluence / Document Generation / General) — subsections travel with their route file; "General Error Recovery" stays in the router.
+- The construction-bd US-terminology (OSHA, Prevailing Wage) and JIRA `Project: BD` findings are NOT in scope; they ride the residual list for the owner (survey finding; routerization is structure-only).
+
+## Dependencies
+
+None (ticket E; sequence #710→#712→#714; C1–C4 follow).
+
+## Risks & Mitigation
+
+| Risk | Mitigation |
+|------|------------|
+| Split drops content across five skills | Verbatim H2-range extraction + per-skill line-set audits before each commit |
+| Load tables point at wrong paths | Per-file existence + heading-count checks in each split step |
+| Registry drift | Regen + `--check` at 6.1, same-commit discipline |
+| construction-bd error-handling split loses the general path | "General Error Recovery" explicitly kept in the router (5.1) |
+
+## Deliverables (generalizer output contract)
+
+Filled at 6.2 — per-skill weight lines, change list, residual list.
+
+## Trace
+
+Appended per gate, oldest last.
