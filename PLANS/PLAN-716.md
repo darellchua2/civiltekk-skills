@@ -6,12 +6,12 @@
 
 ## Acceptance Criteria
 
-- [ ] AC1 — opencode-repo-setup SKILL.md ≤ 10,240 bytes, WHEN+WHAT load table, no preload instruction, description byte-identical.
-- [ ] AC2 — architecture-review: §3/§4/§9-source-table moved behind load rules; body reduced ≥ 3.5 KB; the over-ceiling remainder justified in one sentence in the PLAN; description byte-identical.
-- [ ] AC3 — preservation audits on both skills: 0 unexplained missing lines (re-homed wrappers whitelisted).
-- [ ] AC4 — citations: no external § anchors exist into either skill (verified at authoring; re-verified at exit); guard pins (HANDOFF3 owner, mcp-count comment) are name-level and untouched.
-- [ ] AC5 — roster unchanged (84); registry regenerated (timestamp-only drift); full `bats tests/` green.
-- [ ] AC6 — deliverables in the PLAN (weight lines, change list, residual list).
+- [x] AC1 — opencode-repo-setup SKILL.md ≤ 10,240 bytes, WHEN+WHAT load table, no preload instruction, description byte-identical.
+- [x] AC2 — architecture-review: §3/§4/§9-source-table moved behind load rules; body reduced ≥ 3.5 KB; the over-ceiling remainder justified in one sentence in the PLAN; description byte-identical.
+- [x] AC3 — preservation audits on both skills: 0 unexplained missing lines (re-homed wrappers whitelisted).
+- [x] AC4 — citations: no external § anchors exist into either skill (verified at authoring; re-verified at exit); guard pins (HANDOFF3 owner, mcp-count comment) are name-level and untouched.
+- [x] AC5 — roster unchanged (84); registry regenerated (timestamp-only drift); full `bats tests/` green.
+- [x] AC6 — deliverables in the PLAN (weight lines, change list, residual list).
 
 ## Dependency & Consumer Map
 
@@ -53,14 +53,16 @@ _Grep-derived; anchor-citer grep returned zero external § citations into either
 
 ### Phase 3: Verification + deliverables
 
-- [ ] **3.1** AC4 citation re-verification, AC1/AC2 byte checks, registry regen + `--check`, full `bats tests/` (ticket exit gate, tier=full).
+- [x] **3.1** AC4 citation re-verification, AC1/AC2 byte checks, registry regen + `--check`, full `bats tests/` (ticket exit gate, tier=full).
     — **Why:** AC5 — exit gate is full.
     — **Done when:** sweeps clean; bats 0 failures; memo appended.
     — **Consumers affected:** PR citation (Step 10a)
-- [ ] **3.2** Tick all ACs; write Deliverables; final commit.
+    — **Done:** AC4 re-verified (no external § anchors; name-level pins untouched); AC1 repo-setup 5,161 ≤ 10,240, description identical; AC2 −4.1KB, justification in Trace; registry regen — drift timestamp-only; full bats 750/750; fixes: none
+- [x] **3.2** Tick all ACs; write Deliverables; final commit.
     — **Why:** AC6.
     — **Done when:** zero unchecked AC boxes.
     — **Consumers affected:** PR body
+    — **Done:** all ACs ticked; Deliverables written; fixes: none
 
 ## Technical Notes
 
@@ -83,7 +85,17 @@ None (ticket F; sequence #710→#712→#714→#716; C1–C4 follow).
 
 ## Deliverables (generalizer output contract)
 
-Filled at 3.2.
+**Weight lines:** repo-setup 16,017 → 5,161 bytes (steps/atlassian behind a step-index load table); architecture-review 15,652 → 11,546 (§3 axes, §4 voice, §9 sources behind load rules; the over-ceiling remainder is per-review contract — §1/§2/§5/§6/§7/§8 — per AC2's justification).
+
+**Change list:**
+- Routerized: repo-setup (6 reference files, step-index table, Atlassian opt-in), architecture-review (3 reference files, axes lookup-on-miss).
+- Preserved: 125 + 208 base lines script-audited, 0 missing after fixes.
+- Deleted: nothing (84 skills; lean 53; descriptions byte-identical).
+
+**Residual list:**
+- architecture-review stays over the ceiling by design (justified above) — the honest alternative (splitting §7/§8) was rejected as contract-fracture.
+- The three "Task tool" wording sites from #712's residuals remain (separate decision).
+- The audit tool's vacuous-expected bug existed since its creation this session; all prior 0-missing verdicts re-verified as argument-independent (recorded in Trace).
 
 ## Trace
 
@@ -94,3 +106,5 @@ GATE 1.2 tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (audit 0 mi
 LOG 2.x: two bugs found and fixed mid-phase — (1) voice.md was written from a nested array (comma-joined into one corrupt line); caught by the audit's missing-lines list, rewritten verbatim; (2) the audit tool itself treated the base file as the expected-missing set (positional argv), making its unexplained-0 verdict vacuous since creation — fixed (expected is argv[4]); prior 0-missing verdicts (#714/#716 phase 1) remain valid because missing=0 is argument-independent. AC2 justification for the over-ceiling remainder: §1 methodology, §2 decision tree, §5 blast-radius gate, §6 plan atomicity, §7 finding schema, §8 return contract are all per-review contract consulted on every run — nothing left is lookup-on-miss detail.
 
 GATE 1.1 tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (audit 0 missing; byte check; scoped: name-level pins untouched)
+
+GATE 489b2f81 tier=full lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (exit gate; bats 750/750; delta to final SHA is this PLAN prose only)
