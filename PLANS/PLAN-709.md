@@ -17,6 +17,8 @@
 | `opencode.json` (root) | — | OpenCode session bootstrap (external runtime; no in-repo consumers) | low |
 | `deploy/opencode.json` → `mcp.servers.atlassian` | — | **`deploy/setup.sh`** (copies this template verbatim to `~/.config/opencode/`; prints MCP auth help text at line 4989), README MCP listings (drift risk, docs pass) | medium — cross-module consumer in-repo |
 | `deploy/opencode.json` → `permissions[].atlassian*` rule | server entry must go first (or together) | OpenCode permission engine (rule becomes dead once the server is gone) | low |
+| `tests/test_mcp_count_consistency.bats` | 1.2/1.1 (assertions read the configs) | CI gate — count/listing consistency enforced here, not in prose | high (was asserted-as-docs at authoring; corrected by arch review) |
+| `README.md` MCP section (count 10, opt-in list, enablement example) | 1.2 (count derives from config) | CI gate via `mcp_count_opencode_json_is_consistent_across_docs` | high (same correction) |
 
 ## Implementation Phases
 
@@ -36,6 +38,16 @@
     — **Done when:** `grep -c 'atlassian' deploy/opencode.json` returns 0 and the adjacent `codegraph*`/`markitdown*`/`docling*` rules are untouched.
     — **Consumers affected:** OpenCode permission engine loses a rule that could no longer match anything.
     — **Done:** dead `atlassian*` rule removed; 86 remaining rules intact; files: deploy/opencode.json; fixes: none
+- [x] **1.4** Replace the two atlassian bats assertions with removed-server assertions and update the file's atlassian commentary
+    — **Why:** `mcp_count_atlassian_is_opt_in` and `mcp_count_root_atlassian_is_disabled_by_default` KeyError once the entries are gone; the file's own alpha-vantage precedent shows the removal-assertion pattern.
+    — **Done when:** `bats tests/test_mcp_count_consistency.bats` is green with the new absence assertions in place.
+    — **Consumers affected:** CI consistency gate keeps enforcing the estate after the removal.
+    — **Done:** two absence assertions replace the opt-in ones (alpha-vantage precedent); consistency file 8/8 green; files: tests/test_mcp_count_consistency.bats; fixes: none
+- [x] **1.5** Update the README MCP section: count 10→9, opt-in list drops atlassian (7→6), enablement example swaps to the markitdown full entry
+    — **Why:** `mcp_count_opencode_json_is_consistent_across_docs` asserts README's "ships N" == computed config count; the list/example would teach a removed server.
+    — **Done when:** README contains "ships 9 MCP server entries", no atlassian in the opt-in list, and the example uses markitdown.
+    — **Consumers affected:** readers of the deploy docs; CI count gate.
+    — **Done:** README ships-9 + 6-item opt-in list + markitdown example, 0 atlassian refs; files: README.md; fixes: none
 
 ### Phase 2: Verification & gate
 - [x] **2.1** Validate both files parse and the diff touches only the two JSON files' atlassian blocks
@@ -72,3 +84,5 @@ LOG gate-scope: opencode.json/deploy-opencode.json are config-file critical-area
 LOG discovery: no lint/typecheck/build/unit targets for JSON config in repo manifests; lint axis substituted with node JSON.parse on both files (closest executable check).
 
 GATE 29478d97 tier=full lint=t typecheck=n.a build=- unit=- e2e=n.a
+
+LOG arch-review (Step 7): Critical x3 — consistency gates keyed on atlassian (2 bats KeyErrors + README count 10 vs 9). Mode R relay round 1/2: user chose "Expand to keep CI green". Steps 1.4/1.5 added; setup.sh:4989 auth line stays in the docs pass (no gate asserts it).
