@@ -55,7 +55,8 @@ Usage: `/run-worktree-pipeline [--dry-run] [base-branch] <ticket-refs...>`
 - **`tracker#N` / `repo/tracker#N` tracker-repo refs**: the ticket lives in
   the org's issue-tracker GitHub repo — `$TRACKER_REPO`, resolved from the
   `WORKTREE_PIPELINE_TRACKER_REPO` env override (`owner/name`), default
-  `betekk/canvastekk-tracker`. `tracker#N` works the **session repo**
+  `betekk/canvastekk-tracker` (the catalog author's org tracker — set the
+  override to your org's tracker repo). `tracker#N` works the **session repo**
   (branch `feat/N`, KEY `N`); `repo/tracker#N` works the sibling
   `../<repo>` checkout (same resolution and abort rules as `repo/KEY`).
   Ticket fetch/transition/close run against `$TRACKER_REPO`
@@ -63,7 +64,7 @@ Usage: `/run-worktree-pipeline [--dry-run] [base-branch] <ticket-refs...>`
   branch, validation, worktree root, PR gh context, merged-ticket check —
   resolves per the **work repo**, exactly as `#N`/`repo/KEY` do. The
   normalized `$TICKET_ID` is the fully-qualified `<owner/name>#N`
-  (e.g. `betekk/canvastekk-tracker#3982`) so the PR body's
+  (e.g. `<owner>/<tracker-repo>#3982`) so the PR body's
   `Closes <TICKET_ID>` resolves cross-repo in the work repo.
 - Zero ticket refs → print usage and stop.
 - The base-branch sets **both** where feat branches are cut from AND the PR

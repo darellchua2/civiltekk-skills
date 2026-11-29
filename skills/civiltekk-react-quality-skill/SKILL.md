@@ -19,7 +19,7 @@ category: Framework-Specific
 
 Consolidates react-best-practices-skill + react-hooks-antipatterns-skill + react-render-antipatterns-skill + typescript-dry-principle-skill (#603).
 
-<!-- Provenance: perf route (#546) — source-inspired by vercel-labs/agent-skills (react-best-practices branch), Vercel Engineering — license: none found (verified 2026-09-24 via GitHub API). Rules paraphrased in original words; code snippets are minimal self-written idioms. No verbatim upstream text copied. Structure: upstream's split rules directory deliberately flattened into the single references/perf/react-performance-guidelines.md file. hooks/render/ts-dry routes — canvastekk-frontend-nextjs LEARNINGS; hooks + render split from react-nextjs-antipatterns-skill (PLAN-GIT-312). -->
+<!-- Provenance: perf route (#546) — source-inspired by vercel-labs/agent-skills (react-best-practices branch), Vercel Engineering — license: none found (verified 2026-09-24 via GitHub API). Rules paraphrased in original words; code snippets are minimal self-written idioms. No verbatim upstream text copied. Structure: upstream's split rules directory deliberately flattened into the single references/perf/react-performance-guidelines.md file. -->
 
 ## What I do
 

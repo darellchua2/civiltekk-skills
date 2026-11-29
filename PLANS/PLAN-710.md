@@ -9,7 +9,7 @@
 - [x] AC1 — router shape: `skills/language-review-checklists-skill/SKILL.md` ≤ 10,240 bytes; description ≤ 50 words with all five language trigger phrases preserved; a `Read | When | Use` load table with WHEN+WHAT per language file; no preload instruction.
 - [x] AC2 — the per-language files jointly preserve every checklist item, framework-table row, and consumer-coverage grep pattern present on `origin/dev` today (audited by script, nothing dropped).
 - [x] AC3 — every consumer citation points at the per-language paths; `grep -rn "Consumer-Coverage" agents skills` returns only re-pointed hits.
-- [ ] AC4 — origin sweep: `grep -rniE "canvastekk|betekk-keycloak|PLAN-GIT-312|Singapore English" skills agents` returns only the sanctioned worktree-pipeline default-pin line.
+- [x] AC4 — origin sweep: `grep -rniE "canvastekk|betekk-keycloak|PLAN-GIT-312|Singapore English" skills agents` returns only the sanctioned worktree-pipeline default-pin line.
 - [ ] AC5 — no roster change: `installer/registry.json` regenerated, count-drift tests green, full `bats tests/` green.
 - [ ] AC6 — this PLAN carries the generalizer deliverables: weight line (before → after), change list, residual list.
 
@@ -60,22 +60,26 @@ _Consumers located by grep (CodeGraph init skipped: `.codegraph/` not ignored in
 
 ### Phase 2: Origin sweep
 
-- [ ] **2.1** Delete the 7 provenance sites (subtractive only, rules stay): `skills/civiltekk-react-quality-skill/SKILL.md:22`, `skills/civiltekk-react-quality-skill/references/hooks.md:4`, `skills/civiltekk-react-quality-skill/references/render.md:4`, `skills/civiltekk-nextjs-skill/references/threejs.md:23`, `skills/civiltekk-python-backend-skill/references/fastapi-orm.md:5`, `skills/aws-iac-safety-skill/SKILL.md:11`, `skills/authentication-authorization-skill/SKILL.md:25`.
+- [x] **2.1** Delete the 7 provenance sites (subtractive only, rules stay): `skills/civiltekk-react-quality-skill/SKILL.md:22`, `skills/civiltekk-react-quality-skill/references/hooks.md:4`, `skills/civiltekk-react-quality-skill/references/render.md:4`, `skills/civiltekk-nextjs-skill/references/threejs.md:23`, `skills/civiltekk-python-backend-skill/references/fastapi-orm.md:5`, `skills/aws-iac-safety-skill/SKILL.md:11`, `skills/authentication-authorization-skill/SKILL.md:25`.
     — **Why:** AC4 — ported content must name no origin project (#707 rule); these predate that gate.
     — **Done when:** `git diff --stat` for the six files shows deletions only; the sweep grep hits none of them.
     — **Consumers affected:** AC4 verdict
-- [ ] **2.2** `skills/worktree-pipeline-skill/SKILL.md`: line 66 example becomes `<owner>/<tracker-repo>#N`; line 58 keeps the shipped default but gains a one-line annotation (catalog author's org pin; override via `WORKTREE_PIPELINE_TRACKER_REPO`).
+    — **Done:** 8 sites cleared — the 7 listed plus render.md:102, which the AC4 grep itself surfaced; deletions and parenthetical removals only; the vercel-labs attribution comment kept (license provenance); files: the 6 sweep files; fixes: none
+- [x] **2.2** `skills/worktree-pipeline-skill/SKILL.md`: line 66 example becomes `<owner>/<tracker-repo>#N`; line 58 keeps the shipped default but gains a one-line annotation (catalog author's org pin; override via `WORKTREE_PIPELINE_TRACKER_REPO`).
     — **Why:** AC4 + approved decision — a stranger's `tracker#N` must not resolve to a private repo unexplained; behavior is unchanged.
     — **Done when:** `grep -c 'betekk/canvastekk-tracker' skills/worktree-pipeline-skill/SKILL.md` equals 1 (the annotated default).
     — **Consumers affected:** Step 1 argument parsing docs; no behavior change
-- [ ] **2.3** `skills/email-drafter-skill/SKILL.md:49`: drop the "(Singapore English included)" parenthetical, keep the rule.
+    — **Done:** example generalized to <owner>/<tracker-repo>#3982; shipped default kept and annotated as the catalog author's org pin; pin count = 1; files: skills/worktree-pipeline-skill/SKILL.md; fixes: none
+- [x] **2.3** `skills/email-drafter-skill/SKILL.md:49`: drop the "(Singapore English included)" parenthetical, keep the rule.
     — **Why:** AC4 — jurisdiction aside names an origin the reader never named.
     — **Done when:** `grep -rn "Singapore" skills` returns zero hits.
     — **Consumers affected:** none
-- [ ] **2.4** Run the AC4 sweep grep and commit Phase 2.
+    — **Done:** parenthetical dropped, rule kept; grep Singapore = 0; files: skills/email-drafter-skill/SKILL.md; fixes: none
+- [x] **2.4** Run the AC4 sweep grep and commit Phase 2.
     — **Why:** phase gate before verification.
     — **Done when:** sweep returns only the sanctioned default-pin line; phase commit pushed.
     — **Consumers affected:** Phase 3
+    — **Done:** sweep returns exactly 1 sanctioned hit (the annotated default); registry --check clean; fixes: none
 
 ### Phase 3: Verification + deliverables
 
@@ -118,6 +122,10 @@ Filled at 3.2 — weight line, change list, residual list.
 
 Appended per gate, oldest last.
 
+LOG 2.1: site list deviation — an 8th origin site (render.md:102, PLAN-GIT-312 redistribution note) was found by the AC4 grep and cleared; the grep, not the site list, is the AC contract.
+
 LOG plan review (Step 7): 2 Minors applied — Consumer Map dependency cell inverted (fixed); AC3 pass predicate pinned in Technical Notes. Requirements gate: skip (all ACs measurable). Reviewers: architecture only, no frontend signal.
 
 GATE d3f73dec tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (scoped: registry --check, AC1/AC3 greps, 3 named bats files)
+
+GATE 21a661f8 tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (scoped: AC4 sweep=1 sanctioned, registry --check)

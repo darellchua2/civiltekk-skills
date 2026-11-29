@@ -46,7 +46,7 @@ Write emails the recipient reads once and knows what to do. The test: a busy per
 ## Tone
 
 - Match the room: client-facing means "Dear [Name]" and "Best regards"; internal means shorter lines and "Thanks". Follow the thread's existing register unless asked to change it.
-- Regional business English is fine (Singapore English included); prefer "please" over "kindly".
+- Regional business English is fine; prefer "please" over "kindly".
 - Confidence without hype. Statuses come in three honest flavors: "Complete", "Complete, pending [validation / client input]", "In progress, target [date]". Never upgrade a pending item in prose, and never bury a caveat under a bold claim.
 - Delays get one plain line, not a narrative of excuses.
 

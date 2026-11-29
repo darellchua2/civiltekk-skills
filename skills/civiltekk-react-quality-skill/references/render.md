@@ -1,8 +1,6 @@
 # Route `render-antipatterns` — React render anti-patterns
 
 Values for `civiltekk-react-quality-skill` route `render-antipatterns`.
-Provenance: canvastekk-frontend-nextjs LEARNINGS; split from
-react-nextjs-antipatterns-skill (PLAN-GIT-312).
 
 ## A. JSX Render Pitfalls
 
@@ -101,7 +99,7 @@ CSS custom properties only — no hardcoded colors, automatic light/dark mode.
 
 ## D. Next.js Runtime Patterns
 
-Patterns specific to Next.js that affect render-time behavior. Redistributed from the original `react-nextjs-antipatterns-skill` (PLAN-GIT-312).
+Patterns specific to Next.js that affect render-time behavior.
 
 ### D1. `revalidatepath-inside-generic-try-catch` — Swallowed Redirects
 

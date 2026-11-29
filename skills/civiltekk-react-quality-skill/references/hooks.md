@@ -1,8 +1,6 @@
 # Route `hooks-antipatterns` — React hooks anti-patterns
 
 Values for `civiltekk-react-quality-skill` route `hooks-antipatterns`.
-Provenance: canvastekk-frontend-nextjs LEARNINGS; split from
-react-nextjs-antipatterns-skill (PLAN-GIT-312).
 
 ## A. State & Ref Pitfalls
 
