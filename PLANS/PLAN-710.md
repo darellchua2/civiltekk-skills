@@ -6,9 +6,9 @@
 
 ## Acceptance Criteria
 
-- [ ] AC1 — router shape: `skills/language-review-checklists-skill/SKILL.md` ≤ 10,240 bytes; description ≤ 50 words with all five language trigger phrases preserved; a `Read | When | Use` load table with WHEN+WHAT per language file; no preload instruction.
-- [ ] AC2 — the per-language files jointly preserve every checklist item, framework-table row, and consumer-coverage grep pattern present on `origin/dev` today (audited by script, nothing dropped).
-- [ ] AC3 — every consumer citation points at the per-language paths; `grep -rn "Consumer-Coverage" agents skills` returns only re-pointed hits.
+- [x] AC1 — router shape: `skills/language-review-checklists-skill/SKILL.md` ≤ 10,240 bytes; description ≤ 50 words with all five language trigger phrases preserved; a `Read | When | Use` load table with WHEN+WHAT per language file; no preload instruction.
+- [x] AC2 — the per-language files jointly preserve every checklist item, framework-table row, and consumer-coverage grep pattern present on `origin/dev` today (audited by script, nothing dropped).
+- [x] AC3 — every consumer citation points at the per-language paths; `grep -rn "Consumer-Coverage" agents skills` returns only re-pointed hits.
 - [ ] AC4 — origin sweep: `grep -rniE "canvastekk|betekk-keycloak|PLAN-GIT-312|Singapore English" skills agents` returns only the sanctioned worktree-pipeline default-pin line.
 - [ ] AC5 — no roster change: `installer/registry.json` regenerated, count-drift tests green, full `bats tests/` green.
 - [ ] AC6 — this PLAN carries the generalizer deliverables: weight line (before → after), change list, residual list.
@@ -20,7 +20,7 @@ _Consumers located by grep (CodeGraph init skipped: `.codegraph/` not ignored in
 | Node (file/module) | Depends on (must precede) | Consumers (who depends on this) | Change risk |
 |---------------------|---------------------------|---------------------------------|-------------|
 | `skills/language-review-checklists-skill/SKILL.md` (router rewrite) | 1.1 file split | `agents/language-reviewer-subagent.md` (:43 allow, :86, :113), `agents/code-review-subagent.md` (:68 allow, :254), name-level guard pins (`tests/test_code_review_inline_skill.bats:44`, `tests/test_skill_isolation.bats:26`), `installer/registry.json` | med |
-| `skills/language-review-checklists-skill/references/<language>.md` (new ×5) | router load table | same consumers, via load rules | low |
+| `skills/language-review-checklists-skill/references/<language>.md` (new ×5) | — (created by 1.1; the router's load table cites them) | same consumers, via load rules | low |
 | `skills/civiltekk-react-quality-skill/SKILL.md` + `references/hooks.md` + `references/render.md` (provenance lines) | — | skill-level name citations only; the provenance lines themselves are uncited | low |
 | `skills/civiltekk-nextjs-skill/references/threejs.md`, `skills/civiltekk-python-backend-skill/references/fastapi-orm.md` (provenance lines) | — | same | low |
 | `skills/aws-iac-safety-skill/SKILL.md`, `skills/authentication-authorization-skill/SKILL.md` (provenance comment / inline aside) | — | same | low |
@@ -32,26 +32,31 @@ _Consumers located by grep (CodeGraph init skipped: `.codegraph/` not ignored in
 
 ### Phase 1: Checklists router
 
-- [ ] **1.1** Split the five language sections verbatim from `skills/language-review-checklists-skill/SKILL.md` into `references/python.md`, `references/typescript-javascript.md`, `references/go.md`, `references/rust.md`, `references/java.md` — each file keeps its section text unedited and opens with a one-line WHEN+WHAT header (read when the diff names this language; carry its checklist, framework tables, and its share of the consumer-coverage grep patterns).
+- [x] **1.1** Split the five language sections verbatim from `skills/language-review-checklists-skill/SKILL.md` into `references/python.md`, `references/typescript-javascript.md`, `references/go.md`, `references/rust.md`, `references/java.md` — each file keeps its section text unedited and opens with a one-line WHEN+WHAT header (read when the diff names this language; carry its checklist, framework tables, and its share of the consumer-coverage grep patterns).
     — **Why:** AC1/AC2 — the router needs side files before it can point at them; verbatim moves make AC2 provable.
     — **Done when:** five files exist; `grep -c '^###\? '` counts per file match the source sections' heading counts.
     — **Consumers affected:** 1.2 (router load table), 1.4 (agents)
-- [ ] **1.2** Rewrite `SKILL.md` as a router: keep identity and description (≤50 words, all five trigger phrases + "Loaded by reviewer subagents"), a one-screen "What I do", a `Read | When | Use` load table (one row per language: read when the diff names that language), the no-CodeGraph consumer-coverage rule as a one-liner pointing at the per-language files, and no preload instruction.
+    — **Done:** five references/<language>.md files created by verbatim extraction; heading counts h2=1/h3=2 each; files: skills/language-review-checklists-skill/references/{python,typescript-javascript,go,rust,java}.md; fixes: none (one rerun: created the missing references/ dir)
+- [x] **1.2** Rewrite `SKILL.md` as a router: keep identity and description (≤50 words, all five trigger phrases + "Loaded by reviewer subagents"), a one-screen "What I do", a `Read | When | Use` load table (one row per language: read when the diff names that language), the no-CodeGraph consumer-coverage rule as a one-liner pointing at the per-language files, and no preload instruction.
     — **Why:** AC1 — the trigger-based loading mechanism the survey recommends.
     — **Done when:** `wc -c` ≤ 10,240; description word count ≤ 50 (script); load table has 5 language rows.
     — **Consumers affected:** 1.4 (agents), installer registry
-- [ ] **1.3** Preservation audit (AC2): extract every checklist bullet and framework-table row from the base version (`git show origin/dev:skills/language-review-checklists-skill/SKILL.md`) and diff against the union of the new files; fix any gap before proceeding.
+    — **Done:** SKILL.md rewritten as router — 1,896 bytes, 43-word description (string unchanged), 5-row load table, no preload; files: skills/language-review-checklists-skill/SKILL.md; fixes: none
+- [x] **1.3** Preservation audit (AC2): extract every checklist bullet and framework-table row from the base version (`git show origin/dev:skills/language-review-checklists-skill/SKILL.md`) and diff against the union of the new files; fix any gap before proceeding.
     — **Why:** AC2 — the split must not silently drop review coverage.
     — **Done when:** zero base-version items missing from the new tree; result recorded in this PLAN's Trace.
     — **Consumers affected:** AC2 verdict
-- [ ] **1.4** Re-point consumer citations: `agents/language-reviewer-subagent.md:86` ("apply that language's checklist section" → read the per-language file for the diff's language(s)) and `:113` (§Consumer-Coverage → the per-language paths); check `agents/code-review-subagent.md:254` wording; `grep -rn "Consumer-Coverage" agents skills` for any other citer.
+    — **Done:** 292/292 base body lines preserved; only the 2 re-homed coverage-wrapper lines absent (documented in Trace); files: audit vs origin/dev; fixes: none
+- [x] **1.4** Re-point consumer citations: `agents/language-reviewer-subagent.md:86` ("apply that language's checklist section" → read the per-language file for the diff's language(s)) and `:113` (§Consumer-Coverage → the per-language paths); check `agents/code-review-subagent.md:254` wording; `grep -rn "Consumer-Coverage" agents skills` for any other citer.
     — **Why:** AC3 — stale section anchors would send reviewers to removed text.
     — **Done when:** the grep returns only re-pointed hits.
     — **Consumers affected:** code-review/language-reviewer subagents
-- [ ] **1.5** Regenerate `installer/registry.json` (`node installer/build-registry.mjs`) and commit Phase 1 (skills + agents + registry in one commit).
+    — **Done:** 3 citations re-pointed (language-reviewer-subagent :86 and :113, code-review-subagent :254); stale anchors 0; files: agents/language-reviewer-subagent.md, agents/code-review-subagent.md; fixes: none
+- [x] **1.5** Regenerate `installer/registry.json` (`node installer/build-registry.mjs`) and commit Phase 1 (skills + agents + registry in one commit).
     — **Why:** AC5 — the registry drifts on ANY skills/ edit (LEARNINGS: registry-drifts-on-prose-edits).
     — **Done when:** `node installer/build-registry.mjs --check` clean; phase commit pushed.
     — **Consumers affected:** installer, count-drift tests
+    — **Done:** registry regenerated (agents=34, skills=84, no drift), --check clean; scoped bats (code_review_inline, skill_isolation, count_drift) green; files: installer/registry.json; fixes: none
 
 ### Phase 2: Origin sweep
 
@@ -90,6 +95,7 @@ _Consumers located by grep (CodeGraph init skipped: `.codegraph/` not ignored in
 - `tests/test_count_drift.bats` enforces disk↔registry↔README agreement — the registry regen (1.5) must ride the same commit as the skill edits.
 - The checklists description string is unchanged, so README category rows and `deploy/skill-profiles.json` (lean member) need no edits.
 - Section § anchors: `language-review-checklists-skill` has no cross-skill § citations today (grep-verified); the "Consumer-Coverage Grep Patterns" section name is cited from `agents/language-reviewer-subagent.md:113` only.
+- AC3 predicate (plan review, 2026-11-29): "only re-pointed hits" means zero stale section-anchor citations in `agents/` and zero hits in `skills/` outside the new per-language files' own descriptive headers — the phrase describing moved content inside its new home is content, not a citation.
 
 ## Dependencies
 
@@ -111,3 +117,7 @@ Filled at 3.2 — weight line, change list, residual list.
 ## Trace
 
 Appended per gate, oldest last.
+
+LOG plan review (Step 7): 2 Minors applied — Consumer Map dependency cell inverted (fixed); AC3 pass predicate pinned in Technical Notes. Requirements gate: skip (all ACs measurable). Reviewers: architecture only, no frontend signal.
+
+GATE d3f73dec tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (scoped: registry --check, AC1/AC3 greps, 3 named bats files)

@@ -251,7 +251,7 @@ When the codebase is primarily a single language, delegate to the language-speci
 
 **Delegation criteria**: If >60% of review files are a single language (or any language the specialist covers), delegate to `language-reviewer-subagent`. For codebases in languages it does not cover, handle files directly.
 
-**How to delegate**: invoke `language-reviewer-subagent` through your harness's delegation mechanism (see the harness overlay; if no delegation tool exists, perform the language-specific checklist yourself — `language-review-checklists-skill` carries the per-language tables). Pass the file list, review context, and severity rubric in the delegation prompt.
+**How to delegate**: invoke `language-reviewer-subagent` through your harness's delegation mechanism (see the harness overlay; if no delegation tool exists, perform the language-specific checklist yourself — `language-review-checklists-skill` carries the per-language tables in `references/<language>.md`). Pass the file list, review context, and severity rubric in the delegation prompt.
 
 ## Built-in Subagent Delegation
 
