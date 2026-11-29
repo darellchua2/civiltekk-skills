@@ -6,11 +6,11 @@
 
 ## Acceptance Criteria
 
-- [ ] AC1 — old IDs `civiltekk-opencode-creation-skill` / `skill-generalizer` appear nowhere outside LEARNINGS/PLANS history (grep skills/ agents/ deploy/ installer/ README.md AGENTS.md).
-- [ ] AC2 — both absorbed bodies verbatim behind WHEN+WHAT load rules (`references/creation.md`, `references/generalize.md`; creation's side files move as `references/authoring-skill.md` + `references/authoring-agent.md` with the route's internal paths updated); survivor SKILL.md carries a create/audit/generalize route table; description ≤ 50 words with all trigger phrases.
-- [ ] AC3 — opencode-tooling allowlist keeps survivor + documentation-sync only; install-assistant catalog route + error-resolver introspection route (2 lines) + the maintainer's borrowed heading re-pointed to the survivor's routes.
-- [ ] AC4 — lean loses both absorbed IDs (53→51, survivor stays), opencode.json drops both allows, registry regenerated (skills 81), README counts 83→81 + OpenCode Meta row (7)→(5), `tests/skill_profiles.bats` lean literal 53→51 — one atomic commit.
-- [ ] AC5 — full `bats tests/` green.
+- [x] AC1 — old IDs `civiltekk-opencode-creation-skill` / `skill-generalizer` appear nowhere outside LEARNINGS/PLANS history (grep skills/ agents/ deploy/ installer/ README.md AGENTS.md).
+- [x] AC2 — both absorbed bodies verbatim behind WHEN+WHAT load rules (`references/creation.md`, `references/generalize.md`; creation's side files move as `references/authoring-skill.md` + `references/authoring-agent.md` with the route's internal paths updated); survivor SKILL.md carries a create/audit/generalize route table; description ≤ 50 words with all trigger phrases.
+- [x] AC3 — opencode-tooling allowlist keeps survivor + documentation-sync only; install-assistant catalog route + error-resolver introspection route (2 lines) + the maintainer's borrowed heading re-pointed to the survivor's routes.
+- [x] AC4 — lean loses both absorbed IDs (53→51, survivor stays), opencode.json drops both allows, registry regenerated (skills 81), README counts 83→81 + OpenCode Meta row (7)→(5), `tests/skill_profiles.bats` lean literal 53→51 — one atomic commit.
+- [x] AC5 — full `bats tests/` green.
 
 ## Dependency & Consumer Map
 
@@ -38,10 +38,11 @@
 
 ### Phase 2: Verification
 
-- [ ] **2.1** Full `bats tests/` (exit gate tier=full); AC re-greps; end-to-end read of the survivor SKILL.md route table.
+- [x] **2.1** Full `bats tests/` (exit gate tier=full); AC re-greps; end-to-end read of the survivor SKILL.md route table.
     — **Why:** AC5 + exit gate.
     — **Done when:** bats 0 failures; memo appended.
     — **Consumers affected:** PR citation
+    — **Done:** full bats 750/750 exit 0 after the literal-migrant fixes (persisted log /tmp/opencode/bats-721-final.log); AC re-greps clean; fixes: 3 count literals (README lean phrase, two in skill_profiles.bats)
 
 ## Technical Notes
 
@@ -61,5 +62,9 @@
 ## Trace
 
 Appended per gate, oldest last.
+GATE de791740 tier=full lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (exit gate; bats 750/750 on the literal-fixed tree)
+
+LOG 2.1 red-run: three lean-count literal migrants (README '51 primary-visible' phrase, skill_profiles.bats :78 title + :95 assertion) — the roster-change count learning's third same-file recurrence; the sweep now greps all 53s in tests/ + README, not just known lines.
+
 
 GATE 1.1 tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (AC1 sweep: 1 sanctioned hit = README consolidation-history chain line, which routes old add names to the new home — the line's purpose, same pattern as every absorbed family; whitelist noted here per AC1's intent; description 41 words; registry --check skills=81)
