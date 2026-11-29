@@ -1,14 +1,22 @@
 ---
 name: research-paper-generation-skill
 description: >-
-  Generate submission-ready research papers from codebase and verified
-  experimental data — three framing strategies, reference validation, pandoc
-  DOCX conversion. Triggers: research paper, academic paper, write paper, paper
-  draft, journal submission, conference paper.
+  Generate and structure submission-ready research papers — framing
+  strategies from codebase and verified experimental data, reference
+  validation, pandoc DOCX conversion, and the Horseshoe method for journal
+  conventions. Triggers: research paper, paper draft, journal submission,
+  horseshoe paper.
 license: Apache-2.0
 compatibility: opencode
 category: Academic & Research Writing
 ---
+
+## Routes
+
+| Route | When | Read |
+|-------|------|------|
+| generate | drafting the paper from codebase/experimental data | this file's workflow below |
+| structure | structuring or structure-checking for journal submission | `references/horseshoe-structure.md` |
 
 ## What I do
 
@@ -47,4 +55,4 @@ Folder: `papers/v<N>-<framing>/`.
 - DOCX: real structure — paragraphs, tables, embedded images, OMML equations
 - **Round-trip check**: DOCX → markdown via pypandoc; key percentages, headings, table contents match the source .md
 
-**Related:** `horseshoe-paper-writing-skill` (the writing method this pipeline drafts under) · the `docx` route of `office-document-router-skill` (conversion engine detail) · `zai-media-subagent` (OCR/transcription of source material).
+**Related:** `references/horseshoe-structure.md` (the structure route this pipeline drafts under) · the `docx` route of `office-document-router-skill` (conversion engine detail) · `zai-media-subagent` (OCR/transcription of source material).

@@ -137,11 +137,6 @@
     },
     {
       "action": "skill",
-      "resource": "horseshoe-paper-writing-skill",
-      "effect": "allow"
-    },
-    {
-      "action": "skill",
       "resource": "plan-execution-skill",
       "effect": "allow"
     },
