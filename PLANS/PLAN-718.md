@@ -67,3 +67,4 @@ GATE 1.1 tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (AC1 grep c
 
 GATE 845830a5 tier=full lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (exit gate; bats 750/750 definitive run; one prior unreproduced transient logged; delta to final SHA is PLAN prose only)
 LOG exit: AC boxes ticked post-gate (all five verified by the checks recorded above).
+LOG rebase: dev gained #719 (Atlassian MCP removal + consistency sync, parallel session) — feat/718 rebased onto 3946e900; single .gitignore conflict (both sides added a LEARNINGS negation) resolved as union; registry --check clean post-rebase. Full re-gate follows (SHA changed).
