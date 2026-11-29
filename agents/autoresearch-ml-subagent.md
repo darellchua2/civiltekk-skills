@@ -164,8 +164,8 @@ Per `autoresearch-skill/references/crash-recovery.md`:
 
 ## CodeGraph Integration
 
-When `.codegraph/` exists in the project, you MAY use `codegraph_search` /
-`codegraph_files` to understand `train.py` structure — but most of your work
+When `.codegraph/` exists in the project, you MAY use the CLI `codegraph search <term>` /
+`codegraph files` to understand `train.py` structure — but most of your work
 is editing one file, so CodeGraph is optional here.
 
 ## Return Contract

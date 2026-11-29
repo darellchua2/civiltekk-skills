@@ -189,9 +189,9 @@ When `.codegraph/` exists in the project AND the task involves code-like artifac
 
 | CodeGraph Tool | Use For |
 |---|---|
-| `codegraph_search` | Find robot description generators / G-code emitters by name |
-| `codegraph_callers` | Trace which factories consume a URDF template |
-| `codegraph_files` | Enumerate CAD-related source files |
+| CLI `codegraph search <term>` | Find robot description generators / G-code emitters by name |
+| `codegraph_explore` (call paths) | Trace which factories consume a URDF template |
+| CLI `codegraph files` | Enumerate CAD-related source files |
 
 If `.codegraph/` does not exist or the task is pure geometry (STEP/STL), fall back to grep/glob/read. Do NOT call `read_mcp_resource` — codegraph is tools-only (no resources); use the `codegraph_*` tools directly.
 

@@ -425,9 +425,9 @@ When `.codegraph/` exists in the project AND the review target is code (not conf
 
 | CodeGraph Tool | Use For |
 |---|---|
-| `codegraph_search` | Find symbols referenced in agent/skill docs |
-| `codegraph_callers` / `callees` | Verify cross-references in tooling docs match actual code |
-| `codegraph_impact` | Assess blast radius when a tooling change touches code |
+| CLI `codegraph search <term>` | Find symbols referenced in agent/skill docs |
+| `codegraph_explore` (call paths) | Verify cross-references in tooling docs match actual code |
+| `codegraph_explore` (blast-radius section) | Assess blast radius when a tooling change touches code |
 
 For markdown-only reviews (agents, skills, AGENTS.md), skip CodeGraph — use grep/glob/read. Do NOT call `read_mcp_resource` — codegraph is tools-only (no resources); use the `codegraph_*` tools directly.
 

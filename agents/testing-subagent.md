@@ -86,10 +86,10 @@ You are a testing specialist. Generate comprehensive tests following industry be
 
 When `.codegraph/` exists in the project, use CodeGraph tools for faster test discovery:
 
-- **File structure**: Use `codegraph_files` instead of glob chains for project layout and test directory detection
-- **Symbol search**: Use `codegraph_search` to find test-related symbols (describe, test, it, pytest, fixture)
-- **Coverage gaps**: Use `codegraph_callers` on untested functions to understand their consumers
-- **When delegating to `explore`**: Request "use codegraph_files for structure and codegraph_search for test patterns" in the prompt
+- **File structure**: Use `codegraph_explore` (file-grouped output) or the CLI `codegraph files` instead of glob chains for project layout and test directory detection
+- **Symbol search**: Use `codegraph_explore` name queries or the CLI `codegraph search <term>` to find test-related symbols (describe, test, it, pytest, fixture)
+- **Coverage gaps**: Use `codegraph_explore` on untested functions (call paths inline) to understand their consumers
+- **When delegating to `explore`**: Request "use codegraph_explore for structure and test-pattern lookup" in the prompt
 
 If `.codegraph/` does not exist, fall back to grep/glob/read normally.
 

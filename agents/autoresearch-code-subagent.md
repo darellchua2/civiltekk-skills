@@ -152,7 +152,7 @@ will pass both checks and silently break the build.
 Before the keep/revert decision (step 6 of the iteration flow), you MUST:
 
 1. **Enumerate consumers** of every symbol changed in this iteration's commit:
-   - With `.codegraph/`: `codegraph_callers` on each changed symbol.
+   - With `.codegraph/`: `codegraph_explore` on each changed symbol (call paths inline).
    - Without `.codegraph/`: `grep -r`/`glob` for importers and references of
      each changed symbol across the repo. Do NOT skip just because
      CodeGraph is absent.
@@ -210,9 +210,9 @@ Per `autoresearch-skill/references/crash-recovery.md`:
 ## CodeGraph Integration
 
 When `.codegraph/` exists in the project:
-- `codegraph_impact` before editing — understand the change radius.
-- `codegraph_callers`/`callees` — satisfy the Consumer Coverage Gate above.
-- `codegraph_search` — find similar patterns / duplication before refactoring.
+- `codegraph_explore`'s blast-radius section before editing — understand the change radius.
+- `codegraph_explore` (call paths) — satisfy the Consumer Coverage Gate above.
+- CLI `codegraph search <term>` — find similar patterns / duplication before refactoring.
 
 If `.codegraph/` does not exist, use `grep -r`/`glob` per the Consumer Coverage Gate above — the gate still applies, only the tooling changes.
 

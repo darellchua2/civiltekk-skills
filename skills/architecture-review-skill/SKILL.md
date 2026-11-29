@@ -113,9 +113,9 @@ top-down order and the baseline gate always decide.
    diff/commit range from the caller when available — review changes, not
    entire codebases.
 5. **Tooling route:**
-   - `.codegraph/` present → `codegraph_impact` (depth 2–3, transitive) +
-     `codegraph_callers` per changed symbol for the §5 gate; `codegraph_explore`
-     for dependency-direction checks (axis 2)
+   - `.codegraph/` present → `codegraph_explore` per changed symbol (transitive
+     call paths + the blast-radius section arrive inline) for the §5 gate and
+     the axis-2 dependency-direction checks
    - Absent → grep/glob for importers and references of every changed
      symbol/file. **Do NOT skip traversal just because CodeGraph is absent** —
      the gate is still required, only the tooling changes.
@@ -189,8 +189,9 @@ Keep `file:line` evidence precise; humanize the prose around it.
 map every changed symbol's consumers AND the transitive impact beyond the
 diff.
 
-- **Primary:** `codegraph_impact` on changed files (depth 2–3, transitive) +
-  `codegraph_callers` per changed symbol to enumerate downstream consumers.
+- **Primary:** `codegraph_explore` per changed symbol — its output carries the
+  relationship map, call paths, and blast-radius section inline, enumerating
+  downstream consumers transitively.
 - **Evidence ladder:** apply `blast-radius-skill`. Tiers 1–3 first (read-only
   proof); tier 4 (execute) only for the single load-bearing safety fact the
   change depends on. Mark any fact stopped below tier 4 explicitly as

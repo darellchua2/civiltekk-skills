@@ -170,8 +170,8 @@ Delegate to `image-analyzer-subagent` only when the primary session explicitly a
 
 **Blocking gate, not optional.** Before recommending any structural change (component refactor, design-token rename, layout restructure, CSS class rename), you MUST enumerate the consumers of the affected symbol and verify none are broken. Mirrors the Direct-Caller Verification gate in `code-review-subagent.md`.
 
-- **Impact (mandatory)**: Run `codegraph_impact` on files you propose to restructure. If `.codegraph/` is absent, do NOT skip — use `grep -r`/`glob` to find every file that references the changed component, class, or token.
-- **Consumer enumeration (mandatory)**: For every component, layout, theme token, or CSS class you propose to change, enumerate its consumers via `codegraph_callers`. If `.codegraph/` is absent, use these UI-specific grep/glob patterns:
+- **Impact (mandatory)**: Run `codegraph_explore` on files you propose to restructure and read its blast-radius section. If `.codegraph/` is absent, do NOT skip — use `grep -r`/`glob` to find every file that references the changed component, class, or token.
+- **Consumer enumeration (mandatory)**: For every component, layout, theme token, or CSS class you propose to change, enumerate its consumers via `codegraph_explore` (call paths inline). If `.codegraph/` is absent, use these UI-specific grep/glob patterns:
   - Component name references: `grep -rn '<ComponentName' --include="*.tsx" --include="*.jsx" --include="*.html"`
   - CSS class usage: `grep -rn 'className="[^"]*\\<className>"' --include="*.tsx" --include="*.jsx" --include="*.html"`
   - Design-token imports: `grep -rn 'from.*tokens\|from.*theme\|var(--<token>)' --include="*.ts" --include="*.tsx" --include="*.css"`
@@ -181,9 +181,9 @@ Delegate to `image-analyzer-subagent` only when the primary session explicitly a
 ## CodeGraph Integration
 
 When `.codegraph/` exists in the target project:
-- **Before suggesting structural changes**: run `codegraph_impact` on any component you propose to restructure — understand the change radius first
-- **Component lookup**: use `codegraph_search` to find peer components that should match a design pattern (e.g., all buttons, all CTAs) and check consistency
-- **Symbol dependencies**: use `codegraph_callers`/`callees` when proposing changes to a shared layout or theme component
+- **Before suggesting structural changes**: run `codegraph_explore` (blast-radius section) on any component you propose to restructure — understand the change radius first
+- **Component lookup**: use the CLI `codegraph search <term>` to find peer components that should match a design pattern (e.g., all buttons, all CTAs) and check consistency
+- **Symbol dependencies**: use `codegraph_explore` (call paths inline) when proposing changes to a shared layout or theme component
 
 If `.codegraph/` does not exist, use the grep/glob patterns in the Mandatory Consumer Coverage Gate above — the gate still applies, only the tooling changes.
 

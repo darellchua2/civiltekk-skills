@@ -109,14 +109,14 @@ For Python reviews, load `civiltekk-python-backend-skill` by route: packaging/co
 
 **Blocking gate.** Before approving any changed symbol, enumerate its direct consumers and verify none are broken.
 
-- **Primary**: `codegraph_callers` on every changed public/exported symbol.
+- **Primary**: `codegraph_explore` on every changed public/exported symbol (the call paths — its callers — arrive inline).
 - **Fallback (no `.codegraph/`)**: the per-language grep patterns in `language-review-checklists-skill`'s `references/<language>.md` (consumer-coverage section of the diff's language). Do NOT skip traversal because CodeGraph is absent.
 - **Transitive impact is not yours** — that belongs to `architecture-review-subagent`; report uninspected transitive consumers only when found incidentally.
 - **Gate rule**: uninspected direct consumers → report under Critical/Major. **Return `Status: partial` if direct-consumer coverage is incomplete; only `success` when all consumers of all changed symbols are inspected.**
 
 ## CodeGraph Integration
 
-When `.codegraph/` exists: `codegraph_impact` on changed files for radius, `codegraph_callers`/`callees` to verify changed symbols/interfaces/exports, `codegraph_search` for duplicate implementations.
+When `.codegraph/` exists: `codegraph_explore` on changed files (blast-radius section for radius, call paths to verify changed symbols/interfaces/exports); the CLI `codegraph search <term>` for duplicate implementations.
 
 ## Output Format
 
