@@ -199,7 +199,7 @@ See `AGENTS.md` § Subagent Model Tiering for the full table.
 <details>
 <summary><strong>MCP servers, provider packs, and skill profiles</strong></summary>
 
-The configuration ships 10 MCP server entries. **3 are enabled by default:**
+The configuration ships 9 MCP server entries. **3 are enabled by default:**
 
 | Server | Type | Purpose |
 |--------|------|---------|
@@ -207,12 +207,12 @@ The configuration ships 10 MCP server entries. **3 are enabled by default:**
 | `zai-web-reader` | remote | Web page content extraction |
 | `zai-web-search` | remote | Web search with cited results |
 
-The remaining 7 ship `disabled: true` and are opt-in: `atlassian` (JIRA/Confluence OAuth), `next-devtools` (Next.js DevTools), `markitdown` (document-to-Markdown, plugins off), `docling` (layout-aware extraction, ~3-4 GB), `chrome-devtools` (live Chrome automation, telemetry pre-disabled), `playwright` (logged-in web automation via accessibility snapshots), `nanobanana` (Google Nano Banana image generation; `GEMINI_API_KEY`). The last three are also available as provider packs (below).
+The remaining 6 ship `disabled: true` and are opt-in: `next-devtools` (Next.js DevTools), `markitdown` (document-to-Markdown, plugins off), `docling` (layout-aware extraction, ~3-4 GB), `chrome-devtools` (live Chrome automation, telemetry pre-disabled), `playwright` (logged-in web automation via accessibility snapshots), `nanobanana` (Google Nano Banana image generation; `GEMINI_API_KEY`). The last three are also available as provider packs (below).
 
 To enable one for a single project, add it to the project's `opencode.json` as a **full entry** (v2 replaces `mcp.servers.<name>` atomically — a bare `{"disabled": false}` stub is inert):
 
 ```json
-{ "mcp": { "servers": { "atlassian": { "type": "local", "command": ["npx", "-y", "mcp-remote", "https://mcp.atlassian.com/v1/mcp"], "disabled": false } } } }
+{ "mcp": { "servers": { "markitdown": { "type": "local", "command": ["markitdown-mcp"], "environment": { "MARKITDOWN_ENABLE_PLUGINS": "false" }, "disabled": false } } } }
 ```
 
 Globally: set `"disabled": false` in `~/.config/opencode/opencode.json`, or use a provider pack. The `opencode-repo-setup-skill` automates per-project enablement interactively. The `install-assistant-skill` (route `mcp`) is the guided front door: it inventories your servers, prechecks keys/browsers, and walks global `--enable-pack` or per-project enablement.

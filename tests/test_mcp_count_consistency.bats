@@ -22,6 +22,8 @@
 # vision tier is the default and only path; agents embed an inline
 # direct-API fallback recipe). setup.sh banner "(N)" counts non-pack
 # servers (auto-start + atlassian) = 4.
+# UPDATE (#709): atlassian removed entirely from root + deploy configs;
+# total count is now 9, auto-start stays 3 (banner derives from config).
 
 CONFIG="deploy/opencode.json"
 
@@ -52,13 +54,15 @@ actual_mcp_count() {
   python3 -c "import json; d=json.load(open('${CONFIG}')); assert 'markitdown' in d['mcp']['servers'], 'markitdown missing'; assert d['mcp']['servers']['markitdown']['disabled'] is True, 'markitdown must be opt-in'"
 }
 
-@test "mcp_count_atlassian_is_opt_in" {
-  # PLAN-GIT-333 Phase 6 — atlassian must be per-project opt-in
-  python3 -c "import json; d=json.load(open('${CONFIG}')); assert d['mcp']['servers']['atlassian']['disabled'] is True, 'atlassian must be opt-in'"
+@test "mcp_count_atlassian_removed" {
+  # #709 — atlassian removed entirely (root + deploy configs; was opt-in per
+  # PLAN-GIT-333 Phase 6 until removal). Same pattern as alpha-vantage.
+  python3 -c "import json; d=json.load(open('${CONFIG}')); assert 'atlassian' not in d['mcp']['servers'], 'atlassian must stay removed'"
 }
 
-@test "mcp_count_root_atlassian_is_disabled_by_default" {
-  python3 -c "import json; d=json.load(open('opencode.json')); assert d['mcp']['servers']['atlassian']['disabled'] is True, 'repo-local atlassian must be disabled by default'"
+@test "mcp_count_root_atlassian_removed" {
+  # #709 — root opencode.json carries no mcp block at all
+  python3 -c "import json; d=json.load(open('opencode.json')); assert 'atlassian' not in d.get('mcp', {}).get('servers', {}), 'root atlassian must stay removed'"
 }
 
 @test "mcp_count_alpha_vantage_removed" {
@@ -82,7 +86,7 @@ actual_mcp_count() {
 
 @test "mcp_count_auto_start_is_three" {
   # Three auto-start servers: codegraph, zai-web-reader, zai-web-search (GIT-336).
-  # atlassian is opt-in (Phase 6); zai-vision-mcp removed (GIT-364);
+  # atlassian removed (#709); zai-vision-mcp removed (GIT-364);
   # zai-zread / mermaid remain removed.
   auto_count=$(python3 -c "import json; d=json.load(open('${CONFIG}')); print(sum(1 for v in d['mcp']['servers'].values() if v.get('disabled') is False))")
   echo "Auto-start (disabled: false) MCP count: ${auto_count}" >&3
