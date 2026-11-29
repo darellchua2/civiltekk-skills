@@ -1,19 +1,5 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "servers": {
-      "atlassian": {
-        "type": "local",
-        "command": [
-          "npx",
-          "-y",
-          "mcp-remote",
-          "https://mcp.atlassian.com/v1/mcp"
-        ],
-        "disabled": true
-      }
-    }
-  },
   "providers": {
     "zai-coding-plan": {
       "models": {

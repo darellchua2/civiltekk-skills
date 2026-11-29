@@ -21,27 +21,36 @@
 ## Implementation Phases
 
 ### Phase 1: Config cleanup
-- [ ] **1.1** Remove the `mcp` key (containing only `servers.atlassian`) from the root `opencode.json`, preserving `providers` and `permissions`
+- [x] **1.1** Remove the `mcp` key (containing only `servers.atlassian`) from the root `opencode.json`, preserving `providers` and `permissions`
     — **Why:** atlassian is the root file's sole MCP server; collapsing the parent key avoids empty-object residue.
     — **Done when:** `grep -ci atlassian opencode.json` returns 0 and `providers`/`permissions` survive.
     — **Consumers affected:** OpenCode session bootstrap no longer starts the atlassian server (intended outcome of #709).
+    — **Done:** root `mcp` key removed (sole server); providers/permissions intact; files: opencode.json; fixes: none
 - [ ] **1.2** Remove only the `mcp.servers.atlassian` entry from `deploy/opencode.json`, preserving the other nine servers (`codegraph`, `zai-web-reader`, `zai-web-search`, `next-devtools`, `markitdown`, `docling`, `chrome-devtools`, `playwright`, `nanobanana`)
     — **Why:** the deploy template's atlassian entry is `disabled: true` dead weight; the sibling servers are load-bearing for the deployed estate and must not move.
     — **Done when:** parsed JSON has 9 `mcp.servers` keys, none named `atlassian`, and all other top-level deploy keys are byte-identical.
     — **Consumers affected:** future `./deploy/setup.sh` runs stop writing the atlassian server into `~/.config/opencode/opencode.json` (existing user-level files keep whatever they have).
+    — **Done:** deploy `mcp.servers.atlassian` removed; 9 sibling servers verified post-parse; files: deploy/opencode.json; fixes: none
 - [ ] **1.3** Remove the dead `"action": "atlassian*"` permission rule from `deploy/opencode.json`
     — **Why:** the rule references a server that 1.2 just removed; keeping it would ship a permission rule for a nonexistent server.
     — **Done when:** `grep -c 'atlassian' deploy/opencode.json` returns 0 and the adjacent `codegraph*`/`markitdown*`/`docling*` rules are untouched.
     — **Consumers affected:** OpenCode permission engine loses a rule that could no longer match anything.
+    — **Done:** dead `atlassian*` rule removed; 86 remaining rules intact; files: deploy/opencode.json; fixes: none
 
 ### Phase 2: Verification & gate
 - [ ] **2.1** Validate both files parse and the diff touches only the two JSON files' atlassian blocks
     — **Why:** covers ACs 1–3: JSON validity, zero atlassian references, and proof no file outside the worktree (incl. user-level config) was touched.
     — **Done when:** `node -e "JSON.parse(...)"` exits 0 for both files, `grep -ri atlassian opencode.json deploy/opencode.json` is empty, and `git diff origin/dev --name-only` lists only `opencode.json` + `deploy/opencode.json` + `PLANS/`.
     — **Consumers affected:** none beyond Phase 1.
-- [ ] **2.2** Run the exit gate (tier=full) and append its memo to `## Trace`
+- [ ] **2.2** Run the exit gate (tier=full) and append its memo to `## Trace
+
+LOG gate-scope: opencode.json/deploy-opencode.json are config-file critical-area anchors -> exit gate runs tier=full at step 2.2 on the identical implementation tree; phase evidence records then.
+LOG discovery: no lint/typecheck/build/unit targets for JSON config in repo manifests; lint axis substituted with node JSON.parse on both files (closest executable check).`
     — **Why:** the pipeline's ticket exit gate is full-tier; Step 10a's PR body must cite the green memo line for the pushed SHA.
-    — **Done when:** a `GATE <short-sha> tier=full` line exists in `## Trace` for the implementation commit.
+    — **Done when:** a `GATE <short-sha> tier=full` line exists in `## Trace
+
+LOG gate-scope: opencode.json/deploy-opencode.json are config-file critical-area anchors -> exit gate runs tier=full at step 2.2 on the identical implementation tree; phase evidence records then.
+LOG discovery: no lint/typecheck/build/unit targets for JSON config in repo manifests; lint axis substituted with node JSON.parse on both files (closest executable check).` for the implementation commit.
     — **Consumers affected:** Step 10a PR creation (cites the memo).
 
 ## Technical Notes
@@ -56,3 +65,6 @@ None — independent of the sibling cleanup tickets.
 - setup.sh drift (counts/help text) → acknowledged follow-up (AC 4); not a gate for this PR.
 
 ## Trace
+
+LOG gate-scope: opencode.json/deploy-opencode.json are config-file critical-area anchors -> exit gate runs tier=full at step 2.2 on the identical implementation tree; phase evidence records then.
+LOG discovery: no lint/typecheck/build/unit targets for JSON config in repo manifests; lint axis substituted with node JSON.parse on both files (closest executable check).

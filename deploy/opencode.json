@@ -411,11 +411,6 @@
       "effect": "allow"
     },
     {
-      "action": "atlassian*",
-      "resource": "*",
-      "effect": "allow"
-    },
-    {
       "action": "markitdown*",
       "resource": "*",
       "effect": "deny"
@@ -610,16 +605,6 @@
           "--mcp"
         ],
         "disabled": false
-      },
-      "atlassian": {
-        "type": "local",
-        "command": [
-          "npx",
-          "-y",
-          "mcp-remote",
-          "https://mcp.atlassian.com/v1/mcp"
-        ],
-        "disabled": true
       },
       "zai-web-reader": {
         "type": "remote",
