@@ -125,3 +125,4 @@ Appended per gate, oldest last.
 LOG 1.2 audit: 193 base lines; 2 wrapper lines re-homed (section heading + lead, now the load-table row and Rules bullet); 1 near-loss caught by the audit itself (the post-fence **Critical:** env-grep rule) — restored verbatim into the router Rules.
 
 GATE 4cff1d7f tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (scoped: per-file greps, byte checks, line-set audit)
+LOG 1.2 correction: the audit above initially reported 3 missing lines — the Critical env-grep rule was bulleted on re-home (leading "- ") and the audit compared raw lines. Normalization fixed (leading list markers stripped both sides); corrected run: 2 expected wrapper lines only. The phase-1 commit message phrase "audit clean" refers to this corrected run.
