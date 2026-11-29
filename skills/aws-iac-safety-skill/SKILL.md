@@ -8,7 +8,6 @@ compatibility: opencode
 category: DevOps
 ---
 
-<!-- Provenance: canvastekk-devops + canvastekk-floor-flatness-app LEARNINGS. PLAN-GIT-312. Excludes: Lambda CNAME, GHA artifact mismatch, Lambda public auth, ECR lowercase, local TF state, no-rollback (all in other skills). -->
 
 ## What I do
 

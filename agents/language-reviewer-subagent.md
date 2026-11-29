@@ -83,7 +83,7 @@ Load `reviewer-baseline-skill` now (prompt defense, epistemic honesty, post-revi
 
 ## Language Detection & Scope
 
-Determine the review language from the task and codebase, then apply that language's checklist section in `language-review-checklists-skill` (the checklists, framework tables, and consumer-coverage grep patterns live there, not here):
+Determine the review language from the task and codebase, then read that language's checklist file in `language-review-checklists-skill` (`references/<language>.md` — the checklists, framework tables, and consumer-coverage grep patterns live there, not here):
 
 | Language | Detection Signals |
 |----------|-------------------|
@@ -110,7 +110,7 @@ For Python reviews, load `civiltekk-python-backend-skill` by route: packaging/co
 **Blocking gate.** Before approving any changed symbol, enumerate its direct consumers and verify none are broken.
 
 - **Primary**: `codegraph_callers` on every changed public/exported symbol.
-- **Fallback (no `.codegraph/`)**: the per-language grep patterns in `language-review-checklists-skill` §Consumer-Coverage Grep Patterns. Do NOT skip traversal because CodeGraph is absent.
+- **Fallback (no `.codegraph/`)**: the per-language grep patterns in `language-review-checklists-skill`'s `references/<language>.md` (consumer-coverage section of the diff's language). Do NOT skip traversal because CodeGraph is absent.
 - **Transitive impact is not yours** — that belongs to `architecture-review-subagent`; report uninspected transitive consumers only when found incidentally.
 - **Gate rule**: uninspected direct consumers → report under Critical/Major. **Return `Status: partial` if direct-consumer coverage is incomplete; only `success` when all consumers of all changed symbols are inspected.**
 
