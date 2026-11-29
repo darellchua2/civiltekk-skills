@@ -144,3 +144,7 @@ GATE d3f73dec tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (scope
 GATE 21a661f8 tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (scoped: AC4 sweep=1 sanctioned, registry --check)
 
 GATE c9fe5c62 tier=full lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (exit gate; bats 750/750; delta to final SHA is this PLAN prose only)
+
+LOG Step 9 review: 0 Critical / 0 Major / 1 Minor — dangling "(same provenance)" back-reference in threejs.md:23 (strand of the 2.1 provenance removal) fixed; direct-caller coverage complete; PLAN atomicity not re-checked here (Step 7 gate).
+
+GATE 73734194 tier=full lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (re-gate on the review-fixed tree; final pushed SHA)
