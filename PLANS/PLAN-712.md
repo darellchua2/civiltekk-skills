@@ -28,22 +28,26 @@ Inventory (occurrences): explorer-subagent 9 · technical-design-specialist 8 ·
 
 ### Phase 1: Reviewer gate texts (AC3 files)
 
-- [ ] **1.1** Rewrite `agents/code-review-subagent.md` (5 sites): the Direct-Caller Verification gate keeps primary = `codegraph_explore` per changed symbol (call paths + blast-radius arrive inline) and keeps its no-CodeGraph grep fallback intact.
+- [x] **1.1** Rewrite `agents/code-review-subagent.md` (5 sites): the Direct-Caller Verification gate keeps primary = `codegraph_explore` per changed symbol (call paths + blast-radius arrive inline) and keeps its no-CodeGraph grep fallback intact.
     — **Why:** AC2/AC3 — the blocking direct-consumer gate must survive with a servable primary tool.
     — **Done when:** file grep for unlisted `codegraph_*` names = 0; hunk recorded in Trace.
     — **Consumers affected:** code-review-subagent runtime; code-review-inline-skill
-- [ ] **1.2** Rewrite `skills/architecture-review-skill/SKILL.md` (4 sites; §2 step 5 tooling route + §5 primary): `codegraph_impact`/`codegraph_callers` → `codegraph_explore` (transitive call paths + blast-radius section inline; one call per changed symbol or area).
+    — **Done:** Direct-Caller gate: primary now codegraph_explore (call paths inline); CLI codegraph search for pattern detection; explore-per-symbol for symbol analysis; fallback untouched; 5 sites; grep 0
+- [x] **1.2** Rewrite `skills/architecture-review-skill/SKILL.md` (4 sites; §2 step 5 tooling route + §5 primary): `codegraph_impact`/`codegraph_callers` → `codegraph_explore` (transitive call paths + blast-radius section inline; one call per changed symbol or area).
     — **Why:** AC3 — the blast-radius gate's primary evidence source must be servable.
     — **Done when:** file grep = 0; §5 gate still names evidence tiers + fallback; hunk recorded.
     — **Consumers affected:** architecture-review-subagent, pipeline Step 7 inline arm
-- [ ] **1.3** Rewrite `agents/language-reviewer-subagent.md` (4 sites), `agents/uiux-reviewer-subagent.md` (5), `agents/technical-design-specialist-subagent.md` (8): same explore-primary rewrite per site; keep every no-CodeGraph grep/glob fallback; keep each gate's blocking semantics.
+    — **Done:** §2 route + §5 primary rewritten to explore-per-changed-symbol (transitive call paths + blast-radius inline); evidence tiers + fallback untouched; 4 sites; grep 0
+- [x] **1.3** Rewrite `agents/language-reviewer-subagent.md` (4 sites), `agents/uiux-reviewer-subagent.md` (5), `agents/technical-design-specialist-subagent.md` (8): same explore-primary rewrite per site; keep every no-CodeGraph grep/glob fallback; keep each gate's blocking semantics.
     — **Why:** AC3 — all five gate-bearing texts together.
     — **Done when:** per-file greps = 0; each gate read end-to-end retains primary + fallback; hunks recorded.
     — **Consumers affected:** the five reviewer/design agents
-- [ ] **1.4** Commit Phase 1 and push (agents + skills gate texts + this PLAN's ticks/Trace in one atomic commit).
+    — **Done:** language-reviewer 4, uiux-reviewer 5, technical-design 8 sites rewritten (explore-primary/blast-radius + CLI search); all no-CodeGraph fallbacks verbatim; per-file grep 0
+- [x] **1.4** Commit Phase 1 and push (agents + skills gate texts + this PLAN's ticks/Trace in one atomic commit).
     — **Why:** per-phase atomic commit discipline; PLAN updates ride phase commits.
     — **Done when:** commit pushed with its tier=light memo in Trace.
     — **Consumers affected:** Phase 2
+    — **Done:** scoped bats (skill_isolation, code_review_inline, tiered_gating, autoresearch_protocol) green; commit pushed; fixes: none
 
 ### Phase 2: Remaining 20 files (mechanical rewrites)
 
@@ -103,3 +107,7 @@ Filled at 3.2 — weight line, change list, residual list.
 ## Trace
 
 Appended per gate, oldest last.
+
+LOG 1.x hunks (AC2): 21 edits across 5 files — every site kept its enumeration intent (explore-primary + inline call paths/blast-radius; CLI `codegraph search` for pattern lookup); all no-CodeGraph fallbacks untouched. Full diff = phase commit.
+
+GATE 84e51ebb tier=light lint=- typecheck=n.a. build=n.a. unit=t e2e=n.a. (scoped: 4 named bats files, per-file greps 0)

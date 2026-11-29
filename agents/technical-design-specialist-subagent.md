@@ -128,13 +128,13 @@ If a critical decision genuinely cannot be made without the user (e.g., two equa
 When `.codegraph/` exists in the project, **use CodeGraph as the PRIMARY tool** for design exploration and validation — design decisions must be grounded in the actual codebase, not assumptions:
 
 - **Architecture exploration**: prefer `codegraph_explore` to understand existing structure, boundaries, and component relationships before proposing new architecture
-- **Change-radius analysis (BEFORE finalizing architecture)**: run `codegraph_impact` (depth 2–3) against the target codebase to validate assumptions about existing boundaries and surface blast radius of the proposed design
-- **Dependency tracing**: use `codegraph_callers` / `codegraph_callees` to verify that proposed module boundaries respect actual dependency graphs
-- **Symbol lookup**: use `codegraph_search` to find existing implementations/interfaces the design must integrate with
+- **Change-radius analysis (BEFORE finalizing architecture)**: run `codegraph_explore` against the target codebase and read its blast-radius section to validate assumptions about existing boundaries and surface blast radius of the proposed design
+- **Dependency tracing**: use `codegraph_explore` (call paths + relationship map inline) to verify that proposed module boundaries respect actual dependency graphs
+- **Symbol lookup**: use the CLI `codegraph search <term>` to find existing implementations/interfaces the design must integrate with
 
-> **Design validation gate**: before finalizing the architecture section, run `codegraph_impact` against the modules the design touches. If the impact radius contradicts the proposed boundaries, revise the design. This prevents designs that fight the existing codebase structure.
+> **Design validation gate**: before finalizing the architecture section, run `codegraph_explore` against the modules the design touches and read its blast-radius section. If the impact radius contradicts the proposed boundaries, revise the design. This prevents designs that fight the existing codebase structure.
 
-If `.codegraph/` does not exist, fall back to `explore` (Task tool) + grep/glob/read — the design must still be grounded in the actual codebase. When delegating to `explore`, request "use codegraph_explore/codegraph_impact for dependency and change-radius analysis" in the prompt.
+If `.codegraph/` does not exist, fall back to `explore` (Task tool) + grep/glob/read — the design must still be grounded in the actual codebase. When delegating to `explore`, request "use codegraph_explore for dependency and change-radius analysis (call paths + blast-radius section)" in the prompt.
 
 ## Delegation Instructions
 
@@ -160,7 +160,7 @@ When delegating to this subagent, provide:
 ### Step 2: CodeGraph Exploration (ground the design)
 1. Explore the existing architecture via `codegraph_explore` (or `explore` fallback)
 2. Map existing boundaries, dependencies, and integration points
-3. Run `codegraph_impact` on the modules the design will touch to surface blast radius
+3. Run `codegraph_explore` on the modules the design will touch — its blast-radius section surfaces the radius
 
 ### Step 3: Architecture Decisions (autonomous, recommendation-defaulting)
 For each major architecture decision:
@@ -174,7 +174,7 @@ Iterate through the TDD template (System Context → Architecture → Data Model
 
 ### Step 5: Validate Against SRS & CodeGraph
 1. Trace each functional requirement to a design element
-2. Re-run `codegraph_impact` to confirm the finalized architecture respects actual boundaries
+2. Re-run `codegraph_explore` on the finalized modules to confirm the architecture respects actual boundaries
 3. (Optional) delegate to `architecture-review-subagent` for a design review
 
 ### Step 6: Write Draft TDD & Render

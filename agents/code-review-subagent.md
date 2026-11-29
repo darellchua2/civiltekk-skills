@@ -222,9 +222,9 @@ Run the gate defined in `reviewer-baseline-skill` §Mandatory Post-Review Learni
 **Blocking gate, not optional.** Before reviewing any changed file, verify direct
 call-site correctness at diff scope:
 
-- **Direct-caller coverage (mandatory)**: for every changed symbol, enumerate its direct callers via `codegraph_callers` and verify none are broken by the change. A changed symbol whose callers were not inspected is an uninspected gap.
+- **Direct-caller coverage (mandatory)**: for every changed symbol, enumerate its direct callers via `codegraph_explore` (its output lists the call paths — who calls it — inline) and verify none are broken by the change. A changed symbol whose callers were not inspected is an uninspected gap.
 - **Fallback (no `.codegraph/`)**: grep/glob for importers and call sites of every changed symbol.
-- **Scope note**: transitive blast radius and `codegraph_impact` analysis belong to `architecture-review-subagent`. If you suspect impact beyond direct callers, say so under Issues — do not duplicate arch's traversal here.
+- **Scope note**: transitive blast radius and impact analysis (the blast-radius section of `codegraph_explore`) belong to `architecture-review-subagent`. If you suspect impact beyond direct callers, say so under Issues — do not duplicate arch's traversal here.
 - **PLAN files**: if the target includes a `PLANS/PLAN-*.md`, do not evaluate atomicity — that is architecture-review's gate; note "PLAN atomicity not checked here" under Issues so the primary adds an arch pass.
 - **Gate rule**: if any changed symbol has uninspected direct callers, report it under Critical/Major issues. Surface this in the Output Format's "Direct-caller coverage" line. **Return `Status: partial` if caller coverage is incomplete; only return `success` when all direct callers of all changed symbols are inspected.**
 
@@ -238,9 +238,9 @@ call-site correctness at diff scope:
 
 When `.codegraph/` exists in the project, use CodeGraph tools to satisfy the Direct-Caller Verification gate and structural review:
 
-- **Before/during review**: `codegraph_callers` on every changed symbol to verify direct callers aren't broken
-- **Pattern detection**: `codegraph_search` to find similar patterns across the codebase (duplication, inconsistent implementations)
-- **Symbol analysis**: `codegraph_node` to inspect symbol signatures and dependencies without reading full files
+- **Before/during review**: `codegraph_explore` on every changed symbol (call paths arrive inline) to verify direct callers aren't broken
+- **Pattern detection**: the CLI `codegraph search <term>` to find similar patterns across the codebase (duplication, inconsistent implementations)
+- **Symbol analysis**: `codegraph_explore <symbol>` — verbatim source plus callers and dependencies in one call, no full-file reads
 - **When delegating to `explore`**: Request "use codegraph_explore for structural analysis" in the prompt
 
 If `.codegraph/` does not exist, fall back to grep/glob/read — the Direct-Caller Verification gate still applies, only the tooling changes.
