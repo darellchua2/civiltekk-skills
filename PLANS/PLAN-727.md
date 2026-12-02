@@ -5,12 +5,12 @@
 **Base**: dev
 
 ## Acceptance Criteria
-- [ ] `grep ar-enable deploy/setup.sh` returns nothing (installer block removed from `setup_shell_vars`).
-- [ ] README.md no longer names `ar-enable` as an enable path for the iteration protocol.
-- [ ] `setup_shell_vars` still returns 0; no other setup.sh behavior changes (plan wiring, prompts, function boundaries intact).
-- [ ] `bash -n deploy/setup.sh` passes.
-- [ ] Scoped bats suites (deploy_delegate, parse_arguments, help parity, dry-run leaks, err-trap/nounset, cleanup_old_backups) pass.
-- [ ] `AUTORESEARCH_PROTOCOL=1` skill-side protocol untouched (out of scope — documented in the issue).
+- [x] `grep ar-enable deploy/setup.sh` returns nothing (installer block removed from `setup_shell_vars`).
+- [x] README.md no longer names `ar-enable` as an enable path for the iteration protocol.
+- [x] `setup_shell_vars` still returns 0; no other setup.sh behavior changes (plan wiring, prompts, function boundaries intact).
+- [x] `bash -n deploy/setup.sh` passes.
+- [x] Scoped bats suites (deploy_delegate, parse_arguments, help parity, dry-run leaks, err-trap/nounset, cleanup_old_backups) pass.
+- [x] `AUTORESEARCH_PROTOCOL=1` skill-side protocol untouched (out of scope — documented in the issue).
 
 ## Dependency & Consumer Map
 
@@ -58,3 +58,4 @@ None external. Single ticket, no blocked-by refs.
 
 ## Trace
 - GATE ef38677+worktree tier=light lint=n.a typecheck=n.a build=n.a unit=t e2e=n.a — scoped bats: deploy_delegate, parse_arguments, test_help_parity, test_dry_run_leaks, test_err_trap_nounset, cleanup_old_backups, test_headless_default, test_subcommands — 64/64 ok (bats 1.11.1, installed --no-save; no repo linter configured for bash, bash -n rides step 1.2)
+- GATE 1174a1a tier=full lint=n.a typecheck=n.a build=n.a unit=t e2e=n.a — full bats suite 750/750 ok + bash -n clean; ticket exit gate (e2e skipped: backend-only phase, no Playwright config; code review verdict: 0 findings, caller coverage complete)
