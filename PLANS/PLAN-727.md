@@ -24,14 +24,16 @@ No cross-module code consumers: the removed block is self-contained inside one f
 ## Implementation Phases
 
 ### Phase 1: Remove the ar-enable installer block from deploy/setup.sh
-- [ ] **1.1** Delete the ar-enable/ar-disable installer block inside `setup_shell_vars` (comment "Offer to install autoresearch protocol helpers" through the closing `fi` before `return 0`).
+- [x] **1.1** Delete the ar-enable/ar-disable installer block inside `setup_shell_vars` (comment "Offer to install autoresearch protocol helpers" through the closing `fi` before `return 0`).
     — **Why:** the feature does not belong in a configurator repo (#727) — setup.sh should not inject shell functions into users' rc files; `export AUTORESEARCH_PROTOCOL=1` remains the documented opt-in.
     — **Done when:** `grep -c ar-enable deploy/setup.sh` prints `0` and the `setup_shell_vars` function still ends with `return 0` followed by `}`.
     — **Consumers affected:** `run_plan` (behavior only — one fewer prompt path in the shell-vars step); none else.
-- [ ] **1.2** Syntax-check the edited script: `bash -n deploy/setup.sh`.
+    — **Done:** block (lines 4602-4636) removed; `grep -c ar-enable deploy/setup.sh` = 0; function tail `return 0` + `}` intact; files: deploy/setup.sh; fixes: none
+- [x] **1.2** Syntax-check the edited script: `bash -n deploy/setup.sh`.
     — **Why:** deleting a bracketed `if` block is the classic way to unbalance `if/fi`; the check proves the function body is still well-formed before any test runs.
     — **Done when:** `bash -n` exits 0 with no output.
     — **Consumers affected:** all setup.sh entry points.
+    — **Done:** `bash -n deploy/setup.sh` exit 0, silent; files: deploy/setup.sh; fixes: none
 
 ### Phase 2: Drop the ar-enable mention from README
 - [ ] **2.1** In README.md's iteration-protocol blurb (line ~355), change "enable via `AUTORESEARCH_PROTOCOL=1` or `ar-enable`" to "enable via `AUTORESEARCH_PROTOCOL=1`".
@@ -52,3 +54,6 @@ None external. Single ticket, no blocked-by refs.
 - **Unbalanced if/fi after deletion** → mitigated by step 1.2 (`bash -n`).
 - **Hidden test pin on the removed prompt** → mitigated: repo-wide grep found zero test references; scoped bats suites in the exit gate confirm.
 - **deploy_delegate.bats line-order pin drift** → low risk: the deletion removes lines inside a function body without moving any function declaration; the suite runs in the exit gate to confirm.
+
+## Trace
+- GATE ef38677+worktree tier=light lint=n.a typecheck=n.a build=n.a unit=t e2e=n.a — scoped bats: deploy_delegate, parse_arguments, test_help_parity, test_dry_run_leaks, test_err_trap_nounset, cleanup_old_backups, test_headless_default, test_subcommands — 64/64 ok (bats 1.11.1, installed --no-save; no repo linter configured for bash, bash -n rides step 1.2)
