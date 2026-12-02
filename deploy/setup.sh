@@ -4602,39 +4602,6 @@ setup_shell_vars() {
     # auth.json seeding moved to setup_provider_credentials (#471) — the
     # identity layer, coupled to provider selection, not shell-vars.
 
-    # Offer to install autoresearch protocol helpers (ar-enable / ar-disable)
-    # into existing bashrc / zshrc. Prompted — never silent.
-    if ! is_windows; then
-        local rc_files=()
-        [ -f "$HOME/.bashrc" ] && rc_files+=("$HOME/.bashrc")
-        [ -f "$HOME/.zshrc" ] && rc_files+=("$HOME/.zshrc")
-        if [ ${#rc_files[@]} -gt 0 ]; then
-            local already_present=true
-            for rc in "${rc_files[@]}"; do
-                grep -q 'ar-enable()' "$rc" 2>/dev/null || already_present=false
-            done
-            if [ "$already_present" = false ]; then
-                if prompt_yes_no "Install 'ar-enable' / 'ar-disable' helpers in your shell rc?" "n"; then
-                    for rc in "${rc_files[@]}"; do
-                        if ! grep -q 'ar-enable()' "$rc" 2>/dev/null; then
-                            create_backup "$rc"
-                            {
-                                echo ''
-                                echo '# autoresearch protocol helpers (added by opencode setup)'
-                                echo 'ar-enable()  { export AUTORESEARCH_PROTOCOL=1; echo "autoresearch protocol: ON"; }'
-                                echo 'ar-disable() { unset AUTORESEARCH_PROTOCOL;   echo "autoresearch protocol: OFF"; }'
-                            } >> "$rc"
-                            log_info "Added ar-enable/ar-disable to ${rc}"
-                        fi
-                    done
-                    log_success "autoresearch protocol helpers installed"
-                else
-                    log_info "Skipping autoresearch protocol helpers"
-                fi
-            fi
-        fi
-    fi
-
     return 0
 }
 
