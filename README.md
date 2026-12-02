@@ -352,7 +352,7 @@ Some subagents recognize natural-language triggers (e.g. "create pr", "pitch dec
 
 **Subagent nesting:** the shipped config (`deploy/opencode.json`) sets `subagent_depth: 3` (opencode default is 1) — required for the autoresearch delegation chains. Each level multiplies token cost; lower to 2 for tighter runs.
 
-**Iteration protocol (opt-in):** a 5-stage autoresearch loop (Understand → Hypothesize → Experiment → Evaluate → Log) that 29 skills can opt into — off by default; enable via `AUTORESEARCH_PROTOCOL=1` or `ar-enable`. Retrofitted skills emit mechanical `{"pass":bool,"score":N}` output and auto-revert failed experiments. Safety: `skills/autoresearch-core-skill/references/iteration-safety.md`.
+**Iteration protocol (opt-in):** a 5-stage autoresearch loop (Understand → Hypothesize → Experiment → Evaluate → Log) that 29 skills can opt into — off by default; enable via `AUTORESEARCH_PROTOCOL=1`. Retrofitted skills emit mechanical `{"pass":bool,"score":N}` output and auto-revert failed experiments. Safety: `skills/autoresearch-core-skill/references/iteration-safety.md`.
 </details>
 
 <details>

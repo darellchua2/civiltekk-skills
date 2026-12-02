@@ -36,10 +36,11 @@ No cross-module code consumers: the removed block is self-contained inside one f
     — **Done:** `bash -n deploy/setup.sh` exit 0, silent; files: deploy/setup.sh; fixes: none
 
 ### Phase 2: Drop the ar-enable mention from README
-- [ ] **2.1** In README.md's iteration-protocol blurb (line ~355), change "enable via `AUTORESEARCH_PROTOCOL=1` or `ar-enable`" to "enable via `AUTORESEARCH_PROTOCOL=1`".
+- [x] **2.1** In README.md's iteration-protocol blurb (line ~355), change "enable via `AUTORESEARCH_PROTOCOL=1` or `ar-enable`" to "enable via `AUTORESEARCH_PROTOCOL=1`".
     — **Why:** docs must not advertise an enable path the repo no longer installs; the env var remains the only (and sufficient) mechanism.
     — **Done when:** `grep -c ar-enable README.md` prints `0`.
     — **Consumers affected:** docs readers; no code.
+    — **Done:** phrase dropped, blurb otherwise preserved verbatim; `grep -c ar-enable README.md` = 0; files: README.md; fixes: none
 
 ## Technical Notes
 - Block location verified on `origin/dev` @ f720596: `deploy/setup.sh` lines 4602-4636, inside `setup_shell_vars`, entirely within the `if ! is_windows; then ... fi` arm.
