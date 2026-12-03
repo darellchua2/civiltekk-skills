@@ -124,3 +124,4 @@ docs/OpenCode-Agent-Tooling-Research-2026-09-24.interactive.html
 !LEARNINGS/anti-patterns/scoping-docs-sync-out-of-gated-consistency.md
 !LEARNINGS/anti-patterns/bats-suite-verdict-by-tail-loses-the-failure.md
 !LEARNINGS/solutions/worktree-gitdir-breaks-on-checkout-rename.md
+!LEARNINGS/anti-patterns/removed-taxonomy-table-orphans-inline-references.md
