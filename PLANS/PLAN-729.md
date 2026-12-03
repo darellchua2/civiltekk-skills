@@ -146,6 +146,8 @@ None (no blocked-by tickets).
 - **Flag/README drift** → help + README done-whens grep the exact flag spellings; ps1 parity pinned by the forwarding-table greps in 5.1.
 
 ## Trace
+GATE df4733e tier=full lint=t(bash -n) typecheck=n.a build=n.a unit=t(16/16 bats after rebase onto origin/dev 42277e8; 5/5 live smokes) e2e=n.a
+LOG rebase: origin/dev advanced (42277e8, #731); .gitignore EOF negation conflict resolved keep-both; full gate re-run green on df4733e per the stale-base re-gate rule
 GATE e31a5d1 tier=full lint=t(bash -n) typecheck=n.a build=n.a unit=t(16/16 bats, counts 5/5/6 unchanged; 5/5 live smokes incl. doctor/desktop-dry/skills-only-dry/-C/--update) e2e=n.a
 GATE d081b5f6 tier=light lint=t(bash -n) typecheck=n.a build=n.a unit=t(5.2 counts 0/0/0; setup_nodejs live present+absent; ps1_vars 6/6 + shim 5/5 via npx bats) e2e=n.a
 LOG 5.2 USER-DIRECTED scope change (2026-12-03): nvm install dependency removed entirely — the standalone install is node-agnostic; AC 7 (banner matches installed version) is satisfied by eliminating the mismatched lines rather than re-labeling them
