@@ -101,3 +101,5 @@ GATE dd853b3 tier=light lint=t(bash -n; shellcheck unavailable) typecheck=n.a bu
 GATE 3205830 tier=full lint=t(bash -n; shellcheck unavailable) typecheck=n.a build=n.a unit=t(full suite 751 ok / 6 not-ok, failure set identical to pristine dev@889f7c7 = #739 pre-existing; test_setup_flavor 7/7) e2e=n.a
 LOG review-fix 06f5e3e: doctor desktop role now resolves the PATH owner via readlink -f (uncommitted refinement caught by inline review — pushed tree had the stale string-equality form)
 GATE 06f5e3e tier=full lint=t(bash -n; shellcheck unavailable) typecheck=n.a build=n.a unit=t(full suite on FIXED tree: 751 ok / 6 not-ok identical to dev base = #739; test_setup_flavor 7/7) e2e=n.a
+LOG red-fix-1 2124a86: test_setup_flavor doctor test 6 gains the /opt/OpenCode presence skip-guard (CI machines lack the deb; caught reviewing the inherited-red CI run)
+GATE 2124a86 tier=full lint=t(bash -n) typecheck=n.a build=n.a unit=t(full suite: 751 ok / 6 not-ok identical to dev base = #739; test_setup_flavor 7/7) e2e=n.a
