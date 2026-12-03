@@ -5,12 +5,12 @@
 **Base**: dev
 
 ## Acceptance Criteria
-- [ ] `detect_opencode_flavor` reports `desktop` for `/opt/OpenCode/resources/opencode-cli`
-- [ ] `./deploy/setup.sh --doctor` lists the desktop-bundled CLI and never suggests removing it
-- [ ] `--update` / `-C` on a desktop flavor print the deb/install-desktop update path, never the npm registry check
-- [ ] `setup_opencode` skips install offers when a `desktop` flavor is detected
-- [ ] `deploy/setup.ps1` header mentions the desktop flavor; `setup.cmd` unchanged
-- [ ] bats green for touched areas (pre-existing dev red scoped to test_plan_executor/test_select_items/test_v2_cli_package per #739), with new coverage for the desktop classification
+- [x] `detect_opencode_flavor` reports `desktop` for `/opt/OpenCode/resources/opencode-cli`
+- [x] `./deploy/setup.sh --doctor` lists the desktop-bundled CLI and never suggests removing it
+- [x] `--update` / `-C` on a desktop flavor print the deb/install-desktop update path, never the npm registry check
+- [x] `setup_opencode` skips install offers when a `desktop` flavor is detected
+- [x] `deploy/setup.ps1` header mentions the desktop flavor; `setup.cmd` unchanged
+- [x] bats green for touched areas (pre-existing dev red scoped to test_plan_executor/test_select_items/test_v2_cli_package per #739), with new coverage for the desktop classification
 
 ## Dependency & Consumer Map
 
@@ -74,9 +74,10 @@ code review backstops unconditionally).
     — **Consumers affected:** bats suite
 
 ### Phase 5: verification gate
-- [ ] **5.1** Run the touched-area gate (`bash -n`, shellcheck when present, the new bats file plus neighbor setup bats files) and the full bats suite, triaging every failure against #739's pre-existing list
+- [x] **5.1** Run the touched-area gate (`bash -n`, shellcheck when present, the new bats file plus neighbor setup bats files) and the full bats suite, triaging every failure against #739's pre-existing list
     — **Why:** exit-gate evidence must distinguish new breakage from inherited dev red
     — **Done when:** zero new failures vs #739's list; gate memo lines appended to `## Trace`
+    — **Done:** full suite 751 ok / 6 not-ok — identical failure set on pristine dev@889f7c7 (test_plan_executor 1, test_select_items 1, test_v2_cli_package 4 = #739); zero new failures; bash -n green; files: none (verification); fixes: none
     — **Consumers affected:** PR creation (Step 10a gate citation)
 
 ## Technical Notes
@@ -97,3 +98,4 @@ GATE ede4434 tier=light lint=t typecheck=n.a build=n.a unit=t(probe) e2e=n.a
 GATE 71a711c tier=light lint=t(bash -n; shellcheck unavailable) typecheck=n.a build=n.a unit=t(3-function probe: skip+hint, update path, -C path) e2e=n.a
 GATE 6b27fec tier=light lint=t(bash -n; shellcheck unavailable) typecheck=n.a build=n.a unit=t(live sandbox doctor: desktop row, no rm lines, symlink hint) e2e=n.a
 GATE dd853b3 tier=light lint=t(bash -n; shellcheck unavailable) typecheck=n.a build=n.a unit=t(7/7 bats test_setup_flavor; doctor live probes case A owner-symlink / B no-PATH) e2e=n.a
+GATE 3205830 tier=full lint=t(bash -n; shellcheck unavailable) typecheck=n.a build=n.a unit=t(full suite 751 ok / 6 not-ok, failure set identical to pristine dev@889f7c7 = #739 pre-existing; test_setup_flavor 7/7) e2e=n.a
