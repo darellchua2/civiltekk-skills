@@ -68,3 +68,4 @@ None.
 - CI runner differences (no `/opt/OpenCode`, no `~/.opencode`) → fixtures scrub PATH and stub files are sandbox-local; flavor suite on #740 already skip-guards machine-specific tests.
 
 ## Trace
+GATE c36b41c tier=full lint=t(n.a — tests only; bash -n on sourced scripts inside tests) typecheck=n.a build=n.a unit=t(full suite 749 ok / 0 not-ok — first fully green run since #737) e2e=n.a
