@@ -32,10 +32,11 @@
 ## Implementation Phases
 
 ### Phase 1: Flavor detection foundation
-- [ ] **1.1** Add `detect_opencode_flavor()` to `deploy/setup.sh` in UTILITY FUNCTIONS immediately after `normalize_version()`. Resolves `command -v opencode`; empty → `OPENCODE_FLAVOR="none"`. Else `readlink -f` the resolved path and classify: contains `/node_modules/` or `/.nvm/` → `npm`; contains `/.opencode/` → `standalone`; contains `/Cellar/`, `/opt/homebrew`, or `/home/linuxbrew` → `brew`; anything else → `other`. Sets `OPENCODE_FLAVOR` + `OPENCODE_BIN_PATH`, echoes the flavor. On Windows shim layouts (`.exe`/`.cmd` under npm global bin) the path still contains `/node_modules/` after `readlink -f` when Git Bash resolves the chain — the string match must run on the FULLY RESOLVED path, falling back to the unresolved path when `readlink -f` fails.
+- [x] **1.1** Add `detect_opencode_flavor()` to `deploy/setup.sh` in UTILITY FUNCTIONS immediately after `normalize_version()`. Resolves `command -v opencode`; empty → `OPENCODE_FLAVOR="none"`. Else `readlink -f` the resolved path and classify: contains `/node_modules/` or `/.nvm/` → `npm`; contains `/.opencode/` → `standalone`; contains `/Cellar/`, `/opt/homebrew`, or `/home/linuxbrew` → `brew`; anything else → `other`. Sets `OPENCODE_FLAVOR` + `OPENCODE_BIN_PATH`, echoes the flavor. On Windows shim layouts (`.exe`/`.cmd` under npm global bin) the path still contains `/node_modules/` after `readlink -f` when Git Bash resolves the chain — the string match must run on the FULLY RESOLVED path, falling back to the unresolved path when `readlink -f` fails.
     — **Why:** every install/update/check branch in Phases 2–4 needs one classification source; scattering path checks per call site is the drift class the repo already fought (#466/#470 single-owner rules).
     — **Done when:** `grep -c "^detect_opencode_flavor()" deploy/setup.sh` prints 1 (prints 0 pre-edit) AND `bash -n deploy/setup.sh` exits 0.
     — **Consumers affected:** steps 2.1, 2.2, 2.3, 3.1, 4.1.
+    — **Done:** flavor helper added after normalize_version; classifies none/npm/standalone/brew/other on resolved path with readlink fallback; live-verified standalone+none. files: deploy/setup.sh; fixes: none
 
 ### Phase 2: Install/update/check paths become flavor-aware
 - [ ] **2.1** Rewrite `setup_opencode()`: first branch calls `detect_opencode_flavor` — `standalone`/`brew`/`other` → log flavor + `OPENCODE_BIN_PATH` + that flavor's update path, return 0 (npm is never touched); `npm` → existing body (v1-migration target switches from `npm install -g @opencode/cli@latest` to the curl installer, keeping the `opencode-ai` uninstall); `none` → prompt to install via `run_cmd "curl -fsSL https://opencode.ai/v2/install | bash"` (default y), on decline offer the existing npm prompt as fallback.
@@ -136,3 +137,4 @@ None (no blocked-by tickets).
 - **Flag/README drift** → help + README done-whens grep the exact flag spellings; ps1 parity pinned by the forwarding-table greps in 5.1.
 
 ## Trace
+GATE e5b3d6ce tier=light lint=t(bash -n; shellcheck unavailable) typecheck=n.a build=n.a unit=t(source+flavor probe, empty-HOME and live-standalone) e2e=n.a

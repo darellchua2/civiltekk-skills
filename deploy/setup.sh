@@ -1335,6 +1335,36 @@ normalize_version() {
     echo "$v"
 }
 
+# Classify the resolved `opencode` binary into an install flavor (#729).
+# Sets OPENCODE_FLAVOR (npm|standalone|brew|other|none) + OPENCODE_BIN_PATH
+# and echoes the flavor. One classification owner for setup_opencode /
+# update_opencode_cli / check_for_updates_only / opencode_doctor — scattered
+# path checks are how the 6-install pileup stayed invisible. String-matches
+# the FULLY RESOLVED path so Windows .exe/.cmd shims classify by their target
+# tree; falls back to the unresolved path when readlink -f fails (Git Bash
+# edge, missing binary).
+detect_opencode_flavor() {
+    OPENCODE_FLAVOR="none"
+    OPENCODE_BIN_PATH=""
+    local resolved real
+    resolved=$(command -v opencode 2>/dev/null || true)
+    [ -n "$resolved" ] || { echo "none"; return 0; }
+    real=$(readlink -f "$resolved" 2>/dev/null) || real="$resolved"
+    [ -n "$real" ] || real="$resolved"
+    OPENCODE_BIN_PATH="$real"
+    case "$real" in
+        */.opencode/*)
+            OPENCODE_FLAVOR="standalone" ;;
+        */Cellar/*|/opt/homebrew/*|/home/linuxbrew/*)
+            OPENCODE_FLAVOR="brew" ;;
+        */node_modules/*|*/.nvm/*)
+            OPENCODE_FLAVOR="npm" ;;
+        *)
+            OPENCODE_FLAVOR="other" ;;
+    esac
+    echo "$OPENCODE_FLAVOR"
+}
+
 # Prompt user with default
 prompt_user() {
     local prompt_message="$1"
