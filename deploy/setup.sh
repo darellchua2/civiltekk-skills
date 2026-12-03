@@ -48,8 +48,9 @@
 #
 # REQUIREMENTS (for full setup):
 #   - curl (for downloading)
-#   - Node.js v20+ and npm (for @opencode/cli and MCP servers)
-#   - nvm recommended (for Node.js version management on macOS/Linux)
+#   - Node.js v20+ and npm (for the installer CLI, model resolver, and MCP
+#     servers — opencode itself installs node-independent via the official
+#     installer)
 #   - ZAI_API_KEY (required for web-reader MCP server)
 #
 ################################################################################
@@ -340,6 +341,8 @@ VERBOSE=false
 SKIP_CONFIG_COPY=false
 UPDATE_ONLY=false
 PEONPING_ONLY=false       # --peonping (sound-notification installer only)
+INSTALL_DESKTOP=false     # --install-desktop (OpenCode Desktop installer, OS-gated)
+DOCTOR_ONLY=false         # --doctor (print-only opencode install inventory)
 PEONPING_ADDON=false      # peonping as an add-on step on a config-deploy base (#673)
 ENABLE_AUTO_UPDATE=false
 UPDATE_SCHEDULE="manual"
@@ -601,12 +604,11 @@ USAGE:
   Interactive (default)   Full setup with guided prompts       First-time setup
                            1. GitHub CLI check
                            2. Z.AI API key setup
-                          3. nvm installation/update
-                          4. Node.js v24 installation
-                          5. @opencode/cli installation
-                          6. opencode.json deployment
-                          7. skills/ deployment
-                          8. Environment variable persistence
+                          3. Node.js check (non-nvm hints)
+                          4. OpenCode install (standalone-first)
+                          5. opencode.json deployment
+                          6. skills/ deployment
+                          7. Environment variable persistence
 
   --quick                 Copy config files only                Already have
                           1. opencode.json → ~/.config/opencode/  dependencies installed
@@ -623,6 +625,10 @@ USAGE:
 
   --peonping              Install PeonPing sound notifications  Headless /
                           (menu option 5 as a flag)             scripted installs
+
+  --install-desktop       Install OpenCode Desktop (OS-gated:   Desktop + CLI
+                          Linux .deb/.rpm, macOS .dmg,          users
+                          Windows .exe; no AppImage)
 
   SUBCOMMANDS (aliases over the flags):
     install | update | rollback | peonping | plan | check-catalog
@@ -652,6 +658,8 @@ USAGE:
     -s, --skills-only     Skills-only deployment mode
     -u, --update          Update OpenCode CLI to latest version
     -P, --peonping        Install PeonPing sound notifications only
+    --install-desktop     Install OpenCode Desktop (OS-gated)
+    --doctor              Inventory opencode installs (print-only)
     --select              Pick deploy items interactively (per-item deploy)
     --list-items          Dump the deploy item catalog (skills/agents/…)
     --save-preset <name>  Save models.json + deploy-plan.json as a preset
@@ -829,7 +837,6 @@ $(print_skill_categories "${REPO_DIR}/skills")
     npm                   Comes with Node.js
 
   Recommended:
-    nvm                   Node Version Manager (macOS/Linux)
     git                   For version control integration
 
   API Keys (prompted during setup):
@@ -1011,6 +1018,14 @@ parse_arguments() {
                 fi
                 ENABLE_PACK="$2"
                 shift 2
+                ;;
+            --install-desktop)
+                INSTALL_DESKTOP=true
+                shift
+                ;;
+            --doctor)
+                DOCTOR_ONLY=true
+                shift
                 ;;
             --skill-profile)
                 if [ -n "$2" ] && { [ "$2" = "lean" ] || [ "$2" = "full" ]; }; then
@@ -1221,6 +1236,8 @@ validate_mode_conflicts() {
     [ "$CHECK_UPDATE_ONLY" = true ] && modes+=("--check-update")
     [ "$CHECK_CATALOG_ONLY" = true ] && modes+=("--check-catalog")
     [ "$PEONPING_ONLY" = true ] && modes+=("--peonping")
+    [ "$INSTALL_DESKTOP" = true ] && modes+=("--install-desktop")
+    [ "$DOCTOR_ONLY" = true ] && modes+=("--doctor")
     [ "$LIST_ITEMS" = true ] && modes+=("--list-items")
     [ -n "$SAVE_PRESET_NAME" ] && modes+=("--save-preset")
     # FROM_PLAN (#677) is a flag SOURCE, not a mode — it must not combine with
@@ -1261,6 +1278,8 @@ validate_mode_conflicts() {
         [ "$CHECK_UPDATE_ONLY" = true ] && packless+=("--check-update")
         [ "$CHECK_CATALOG_ONLY" = true ] && packless+=("--check-catalog")
         [ "$PEONPING_ONLY" = true ] && packless+=("--peonping")
+        [ "$INSTALL_DESKTOP" = true ] && packless+=("--install-desktop")
+        [ "$DOCTOR_ONLY" = true ] && packless+=("--doctor")
         if [ "${#packless[@]}" -gt 0 ]; then
             log_error "--enable-pack has no effect with ${packless[*]} (packs merge into the deployed config, which these modes never write). Drop --enable-pack or use a config-deploy mode."
             exit 1
@@ -1333,6 +1352,36 @@ normalize_version() {
     v=$(printf '%s' "${1:-}" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1) || v="unknown"
     [ -n "$v" ] || v="unknown"
     echo "$v"
+}
+
+# Classify the resolved `opencode` binary into an install flavor (#729).
+# Sets OPENCODE_FLAVOR (npm|standalone|brew|other|none) + OPENCODE_BIN_PATH
+# and echoes the flavor. One classification owner for setup_opencode /
+# update_opencode_cli / check_for_updates_only / opencode_doctor — scattered
+# path checks are how the 6-install pileup stayed invisible. String-matches
+# the FULLY RESOLVED path so Windows .exe/.cmd shims classify by their target
+# tree; falls back to the unresolved path when readlink -f fails (Git Bash
+# edge, missing binary).
+detect_opencode_flavor() {
+    OPENCODE_FLAVOR="none"
+    OPENCODE_BIN_PATH=""
+    local resolved real
+    resolved=$(command -v opencode 2>/dev/null || true)
+    [ -n "$resolved" ] || { echo "none"; return 0; }
+    real=$(readlink -f "$resolved" 2>/dev/null) || real="$resolved"
+    [ -n "$real" ] || real="$resolved"
+    OPENCODE_BIN_PATH="$real"
+    case "$real" in
+        */.opencode/*)
+            OPENCODE_FLAVOR="standalone" ;;
+        */Cellar/*|/opt/homebrew/*|/home/linuxbrew/*)
+            OPENCODE_FLAVOR="brew" ;;
+        */node_modules/*|*/.nvm/*)
+            OPENCODE_FLAVOR="npm" ;;
+        *)
+            OPENCODE_FLAVOR="other" ;;
+    esac
+    echo "$OPENCODE_FLAVOR"
 }
 
 # Prompt user with default
@@ -2468,160 +2517,81 @@ setup_peonping_hooks() {
     fi
 }
 
-# Setup nvm
-setup_nvm() {
-    echo ""
-    echo "=== Checking nvm (Node Version Manager) ==="
-
-    # Check if nvm is installed
-    if [ -d "$HOME/.nvm" ] || command_exists nvm; then
-        local installed_version
-        installed_version=$(nvm --version 2>/dev/null || echo "unknown")
-        log_info "nvm is already installed (v${installed_version})"
-
-        # Try to get latest version
-        local latest_version
-        if latest_version=$(curl -s https://api.github.com/repos/nvm-sh/nvm/releases/latest 2>/dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/' | sed 's/v//'); then
-            log_info "Latest version: v${latest_version}"
-
-            if [ "$installed_version" != "$latest_version" ]; then
-                echo ""
-                log_warn "A newer version of nvm is available!"
-
-                if prompt_yes_no "Would you like to update nvm to v${latest_version}?" "n"; then
-                    log_info "Updating nvm..."
-                    run_cmd "curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v${latest_version}/install.sh | bash"
-
-                    export NVM_DIR="$HOME/.nvm"
-                    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-
-                    log_success "nvm updated successfully"
-                else
-                    log_info "Skipping nvm update"
-                fi
-            else
-                log_success "nvm is already up to date"
-            fi
-        fi
-    else
-        log_info "nvm is not installed"
-
-        if prompt_yes_no "Install nvm?" "y"; then
-            local latest_version
-            latest_version=$(curl -s https://api.github.com/repos/nvm-sh/nvm/releases/latest 2>/dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/' | sed 's/v//' || echo "latest")
-
-            log_info "Installing nvm v${latest_version}..."
-            run_cmd "curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v${latest_version}/install.sh | bash"
-
-            export NVM_DIR="$HOME/.nvm"
-            [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-
-            if command_exists nvm; then
-                log_success "nvm installed successfully (v$(nvm --version))"
-            else
-                log_error "nvm installation failed"
-                return 1
-            fi
-        else
-            log_warn "Skipping nvm installation"
-            log_warn "Note: nvm is required for Node.js management. Continuing may fail."
-        fi
-    fi
-
-    return 0
-}
-
-# Setup Node.js
+# Setup Node.js — presence check + platform install hints (#729). The
+# standalone opencode install is node-version-independent (nvm is not part
+# of the flow); Node itself stays a prerequisite for the installer CLI and
+# model resolver, so setup verifies and points at the platform installer.
 setup_nodejs() {
     echo ""
-    echo "=== Installing Node.js v24 ==="
+    echo "=== Checking Node.js ==="
 
-    # Check platform and install accordingly
+    if command_exists node; then
+        log_success "Node.js is available ($(node --version))"
+        return 0
+    fi
+
+    log_warn "Node.js is not installed - required by the installer CLI and model resolver (not by opencode itself)"
     case "$DETECTED_OS" in
         Windows*|Windows-GitBash)
-            # Windows: Check if Node.js is already installed
-            if command_exists node; then
-                log_info "Node.js is already installed ($(node --version))"
-
-                if prompt_yes_no "Install a newer version of Node.js?" "n"; then
-                    log_info "To install/update Node.js on Windows:"
-                    echo "  1. Download from https://nodejs.org/"
-                    echo "  2. Use winget: winget install OpenJS.NodeJS.LTS"
-                    echo "  3. Use chocolatey: choco install nodejs"
-                    echo "  4. Follow the installer prompts"
-                fi
-            else
-                log_info "Node.js is not installed on Windows"
-                echo ""
-                echo "To install Node.js on Windows:"
-                echo "  Option 1: Download from https://nodejs.org/"
-                echo "  Option 2: Use winget (Windows 10+):"
-                echo "           winget install OpenJS.NodeJS.LTS"
-                echo "  Option 3: Use chocolatey:"
-                echo "           choco install nodejs"
-                echo ""
-
-                if prompt_yes_no "Would you like to install Node.js now?" "y"; then
-                    if command_exists winget; then
-                        log_info "Installing Node.js via winget..."
-                        run_cmd "winget install OpenJS.NodeJS.LTS"
-                    elif command_exists choco; then
-                        log_info "Installing Node.js via chocolatey..."
-                        run_cmd "choco install nodejs"
-                    else
-                        log_error "No package manager found (winget or chocolatey)"
-                        log_info "Please install Node.js manually from https://nodejs.org/"
-                    fi
-                fi
-            fi
+            echo "  Install Node.js 20+ with:"
+            echo "    winget install OpenJS.NodeJS.LTS"
+            echo "    -- or --"
+            echo "    choco install nodejs"
+            echo "    -- or --"
+            echo "    https://nodejs.org/"
             ;;
-
-        macOS|Linux*)
-            # Unix-like systems: Use nvm
-            # Ensure nvm is available
-            if ! command_exists nvm; then
-                log_error "nvm is not available. Cannot install Node.js."
-                return 1
-            fi
-
-            # Load nvm
-            export NVM_DIR="$HOME/.nvm"
-            [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-
-    if prompt_yes_no "Install/switch to Node.js v24?" "y"; then
-        log_info "Installing Node.js v24..."
-        run_cmd "nvm install 26"
-        run_cmd "nvm use 26"
-
-        if command_exists node; then
-            log_success "Node.js $(node --version) installed and active"
-        else
-            log_error "Node.js installation failed"
-            return 1
-        fi
-        else
-            log_info "Skipping Node.js v24 installation"
-        fi
-        ;;
+        macOS)
+            echo "  Install Node.js 20+ with:"
+            echo "    brew install node"
+            echo "    -- or --"
+            echo "    https://nodejs.org/"
+            ;;
+        Linux*)
+            echo "  Install Node.js 20+ with:"
+            case "$PACKAGE_MANAGER" in
+                apt:*)    echo "    sudo apt-get install nodejs npm   # or: https://nodejs.org/" ;;
+                dnf:*)    echo "    sudo dnf install nodejs   # or: https://nodejs.org/" ;;
+                pacman:*) echo "    sudo pacman -S nodejs npm   # or: https://nodejs.org/" ;;
+                apk:*)    echo "    sudo apk add nodejs npm   # or: https://nodejs.org/" ;;
+                *)        echo "    https://nodejs.org/" ;;
+            esac
+            ;;
+        *)
+            echo "  Install Node.js 20+ from https://nodejs.org/"
+            ;;
     esac
-
     return 0
 }
 
-# Setup OpenCode — installs the v2 CLI from the scoped npm package @opencode/cli
-# (the legacy opencode-ai package is the frozen v1 line; #499).
+# Setup OpenCode — flavor-aware (#729): never touches a non-npm install;
+# installs via the official curl installer when nothing exists (it
+# self-detects OS/arch/musl/baseline — better than npm on every platform);
+# npm remains the explicit fallback. The legacy opencode-ai package is the
+# frozen v1 line (#499); its migration targets the curl installer too.
 setup_opencode() {
     echo ""
     echo "=== Installing/Updating OpenCode ==="
 
-    # Ensure npm/node is available
+    detect_opencode_flavor
+    case "$OPENCODE_FLAVOR" in
+        standalone|brew|other)
+            log_success "OpenCode ${OPENCODE_FLAVOR} install detected at ${OPENCODE_BIN_PATH} — npm install skipped"
+            case "$OPENCODE_FLAVOR" in
+                standalone) log_info "Update it with: curl -fsSL https://opencode.ai/v2/install | bash" ;;
+                brew)       log_info "Update it with: brew upgrade" ;;
+                other)      log_info "Non-standard install location — update it via its own mechanism" ;;
+            esac
+            return 0
+            ;;
+    esac
+
+    # npm and none flavors manage installs through npm — npm is required here.
     if ! command_exists npm; then
         log_error "npm is not available. Cannot install @opencode/cli."
         return 1
     fi
 
-    # Check if already installed
-    if command_exists opencode; then
+    if [ "$OPENCODE_FLAVOR" = "npm" ]; then
         local current_version
         # Normalize to a bare semver — `opencode --version` prints "opencode v2.0.11".
         current_version=$(normalize_version "$(opencode --version 2>/dev/null)")
@@ -2629,18 +2599,17 @@ setup_opencode() {
         latest_version=$(npm view @opencode/cli version 2>/dev/null || echo "unknown")
 
         # v1 detection (#499): the v1 npm package opencode-ai is frozen at 1.x; v2
-        # ships as @opencode/cli. Per the v2 migrate-v1 docs, remove the
-        # package-managed v1 install BEFORE installing v2 — the two packages
-        # fight over the same `opencode` bin link.
+        # ships via the official installer. Remove the package-managed v1 install
+        # BEFORE installing v2 — the two fight over the same `opencode` bin link.
         case "$current_version" in
             1.*)
-                log_warn "OpenCode v1 detected (v${current_version}) — the v1 package opencode-ai is frozen; v2 ships as @opencode/cli"
-                if prompt_yes_no "Migrate v1 to v2 now? (npm uninstall -g opencode-ai, then npm install -g @opencode/cli@latest)" "y"; then
+                log_warn "OpenCode v1 detected (v${current_version}) — the v1 package opencode-ai is frozen; v2 ships via the official installer"
+                if prompt_yes_no "Migrate v1 to v2 now? (npm uninstall -g opencode-ai, then the official installer)" "y"; then
                     run_cmd npm uninstall -g opencode-ai
-                    run_cmd npm install -g @opencode/cli@latest
+                    run_cmd "curl -fsSL https://opencode.ai/v2/install | bash"
 
-                    if command_exists opencode; then
-                        log_success "OpenCode v2 installed ($(opencode --version 2>/dev/null))"
+                    if [ -x "${HOME}/.opencode/bin/opencode" ] || command_exists opencode; then
+                        log_success "OpenCode v2 installed ($(opencode --version 2>/dev/null || echo "see ~/.opencode/bin — open a new shell for PATH"))"
                     else
                         log_error "v1 to v2 migration failed"
                         return 1
@@ -2659,7 +2628,7 @@ setup_opencode() {
             echo ""
             log_warn "An update is available for @opencode/cli!"
 
-            if prompt_yes_no "Would you like to update to the latest version?" "y"; then
+            if prompt_yes_no "Would you like to update to the latest version? (or re-run the official installer later for a node-independent install)" "y"; then
                 log_info "Updating @opencode/cli..."
                 run_cmd "npm install -g @opencode/cli@latest"
 
@@ -2684,15 +2653,28 @@ setup_opencode() {
     else
         log_info "@opencode/cli is not installed"
 
-        if prompt_yes_no "Install OpenCode v2 now? (npm install -g @opencode/cli)" "y"; then
-            log_info "Installing @opencode/cli..."
-            run_cmd "npm install -g @opencode/cli"
+        if prompt_yes_no "Install OpenCode v2 now? (official installer: curl -fsSL https://opencode.ai/v2/install | bash)" "y"; then
+            log_info "Installing OpenCode v2 via the official installer..."
+            run_cmd "curl -fsSL https://opencode.ai/v2/install | bash"
 
-            if command_exists opencode; then
-                log_success "@opencode/cli installed successfully"
+            # Verify by file, not PATH: the installer appends ~/.opencode/bin to
+            # the shell rc, which the CURRENT shell does not re-read.
+            if [ -x "${HOME}/.opencode/bin/opencode" ]; then
+                log_success "OpenCode v2 installed to ${HOME}/.opencode/bin — open a new shell for PATH"
             else
-                log_error "@opencode/cli installation failed"
-                return 1
+                log_warn "Official installer did not produce ~/.opencode/bin/opencode"
+                if prompt_yes_no "Fall back to npm install -g @opencode/cli?" "n"; then
+                    run_cmd "npm install -g @opencode/cli"
+
+                    if command_exists opencode; then
+                        log_success "@opencode/cli installed successfully"
+                    else
+                        log_error "@opencode/cli installation failed"
+                        return 1
+                    fi
+                else
+                    log_warn "Skipping @opencode/cli installation"
+                fi
             fi
         else
             log_warn "Skipping @opencode/cli installation"
@@ -2702,11 +2684,34 @@ setup_opencode() {
     return 0
 }
 
-# Update OpenCode CLI only — targets the v2 package @opencode/cli (#499)
+# Update OpenCode CLI only — flavor-aware (#729): standalone re-runs the
+# official installer, brew prints the upgrade path, npm keeps the v2 npm
+# flow (#499).
 update_opencode_cli() {
     echo ""
     echo "=== Updating OpenCode CLI ==="
     echo ""
+
+    detect_opencode_flavor
+    case "$OPENCODE_FLAVOR" in
+        standalone)
+            log_info "OpenCode standalone install at ${OPENCODE_BIN_PATH} — updating via the official installer"
+            if [ "$AUTO_ACCEPT" = true ] || prompt_yes_no "Re-run the official installer to update now?" "y"; then
+                run_cmd "curl -fsSL https://opencode.ai/v2/install | bash"
+            else
+                log_info "Skipped — update anytime with: curl -fsSL https://opencode.ai/v2/install | bash"
+            fi
+            return 0
+            ;;
+        brew)
+            log_info "OpenCode brew install at ${OPENCODE_BIN_PATH} — update with: brew upgrade"
+            return 0
+            ;;
+        other)
+            log_info "OpenCode non-standard install at ${OPENCODE_BIN_PATH} — update it via its own mechanism"
+            return 0
+            ;;
+    esac
 
     # Ensure npm/node is available
     if ! command_exists npm; then
@@ -3858,6 +3863,9 @@ build_plan() {
     elif [ "$UPDATE_ONLY" = true ]; then
         PLAN_MODE="update"
         PLAN_STEPS+=("true|update-cli|Update opencode CLI|update_opencode_cli")
+    elif [ "$DOCTOR_ONLY" = true ]; then
+        PLAN_MODE="doctor"
+        PLAN_STEPS+=("false|doctor|Inventory opencode installs|opencode_doctor")
     elif [ "$CHECK_UPDATE_ONLY" = true ]; then
         PLAN_MODE="check-update"
         PLAN_STEPS+=("true|deps|Dependency check|check_dependencies_strict")
@@ -3887,6 +3895,9 @@ build_plan() {
         PLAN_MODE="peonping"
         PLAN_STEPS+=("true|deps|Dependency check|check_dependencies_strict")
         PLAN_STEPS+=("false|peonping|Install PeonPing sound notifications|setup_peonping")
+    elif [ "$INSTALL_DESKTOP" = true ]; then
+        PLAN_MODE="desktop"
+        PLAN_STEPS+=("false|desktop|Install OpenCode Desktop|install_opencode_desktop")
     elif [ "$SKILLS_ONLY" = true ]; then
         PLAN_MODE="skills-only"
         PLAN_STEPS+=("false|runtime-context|Print runtime context|detect_runtime_context")
@@ -3918,7 +3929,6 @@ build_plan() {
         if [ "$QUICK_SETUP" = false ]; then
             PLAN_STEPS+=("false|gh-cli|Set up GitHub CLI|setup_github_cli")
             PLAN_STEPS+=("false|zai-key|Configure Z.AI API key|setup_zai_api_key")
-            PLAN_STEPS+=("false|nvm|Set up nvm|setup_nvm")
             PLAN_STEPS+=("false|nodejs|Set up Node.js|setup_nodejs")
             PLAN_STEPS+=("false|opencode-install|Install opencode CLI|setup_opencode")
         fi
@@ -4016,6 +4026,261 @@ update_manifest() {
     if [ "$rc" -ne 0 ]; then
         # #379 contract: pre-#379 installs warn-and-continue (non-critical).
         log_warn "manifest update skipped (exit ${rc}) — pre-#379 installs: one full ./deploy/setup.sh run adopts the manifest"
+    fi
+    return 0
+}
+
+# Install OpenCode Desktop (#729) — OS-gated: every platform has a different
+# install command, so DETECTED_OS/PACKAGE_MANAGER choose the path BEFORE any
+# command runs. Linux ships .deb/.rpm only (no AppImage per #729); package
+# managers without either get the download URL + a manual hint. sudo is
+# probed non-interactively — a password-gated sudo prints the exact command
+# instead of failing the mode (non-critical step, peonping semantics).
+# Downloads target a dedicated tmp dir; every download/mutation sits behind
+# an explicit DRY_RUN gate (download_file has none of its own — mirrors
+# install_pack_runtime).
+install_opencode_desktop() {
+    echo ""
+    log_info "Installing OpenCode Desktop (OS-gated)..."
+
+    local arch pkg_arch
+    arch=$(uname -m)
+    case "$arch" in
+        x86_64)         arch="x64";    pkg_arch="x86_64" ;;
+        aarch64|arm64)  arch="arm64";  pkg_arch="arm64" ;;
+        *)
+            log_warn "Unsupported architecture: ${arch} — install Desktop manually from https://opencode.ai/docs/"
+            return 0
+            ;;
+    esac
+
+    local base_url="https://opencode.ai/update/api/latest/desktop/opencode"
+    local tmp_dir="${TMPDIR:-/tmp}/opencode-desktop-$$"
+    local asset url
+
+    case "$DETECTED_OS" in
+        Windows-WSL)
+            # The Desktop app is a Windows-side program; a WSL install would
+            # put a Linux binary nowhere useful.
+            log_info "WSL detected — Desktop installs on the Windows side"
+            echo "  Download the Windows installer: ${base_url}/opencode-desktop-win-${arch}.exe"
+            return 0
+            ;;
+        macOS)
+            asset="opencode-desktop-mac-${arch}.dmg"
+            if [ "$DRY_RUN" = true ]; then
+                echo "[DRY-RUN] Would download ${base_url}/${asset} and mount-copy OpenCode.app to /Applications"
+                return 0
+            fi
+            mkdir -p "$tmp_dir"
+            url="${base_url}/${asset}"
+            if ! download_file "$url" "${tmp_dir}/${asset}"; then
+                log_warn "Desktop download failed — install manually: ${url}"
+                rm -rf "$tmp_dir"
+                return 0
+            fi
+            if ! run_cmd hdiutil attach "${tmp_dir}/${asset}" -nobrowse -quiet; then
+                log_warn "Could not mount ${asset} — open it and drag OpenCode.app to /Applications"
+                rm -rf "$tmp_dir"
+                return 0
+            fi
+            local vol
+            vol=$(ls -1 /Volumes/ 2>/dev/null | grep -i opencode | head -1 || true)
+            if [ -n "$vol" ] && [ -d "/Volumes/${vol}/OpenCode.app" ]; then
+                if run_cmd cp -R "/Volumes/${vol}/OpenCode.app" /Applications/; then
+                    log_success "OpenCode Desktop installed to /Applications"
+                else
+                    log_warn "Copy failed — drag OpenCode.app manually from /Volumes/${vol}"
+                fi
+                run_cmd hdiutil detach "/Volumes/${vol}" -quiet || true
+            else
+                log_warn "Mounted volume not found — open ${asset} and drag OpenCode.app to /Applications"
+            fi
+            rm -rf "$tmp_dir"
+            ;;
+        Windows*)
+            asset="opencode-desktop-win-${arch}.exe"
+            if [ "$DRY_RUN" = true ]; then
+                echo "[DRY-RUN] Would download ${base_url}/${asset} (then you run the installer — no silent elevation)"
+                return 0
+            fi
+            mkdir -p "$tmp_dir"
+            url="${base_url}/${asset}"
+            if download_file "$url" "${tmp_dir}/${asset}"; then
+                log_success "Desktop installer downloaded: ${tmp_dir}/${asset}"
+                echo "  Run it to complete the install (setup.sh cannot elevate silently)."
+            else
+                log_warn "Download failed — install manually: ${url}"
+            fi
+            ;;
+        Linux*)
+            # deb family first (dpkg/apt), then rpm (dnf/zypper); anything else
+            # gets the URL — AppImage is deliberately not offered (#729).
+            if [ -f /etc/debian_version ] || [[ "$PACKAGE_MANAGER" == apt:* ]]; then
+                case "$pkg_arch" in x86_64) pkg_arch="amd64" ;; esac
+                asset="opencode-desktop-linux-${pkg_arch}.deb"
+                if [ "$DRY_RUN" = true ]; then
+                    echo "[DRY-RUN] Would download ${base_url}/${asset} to ${tmp_dir} and install via dpkg"
+                    return 0
+                fi
+                mkdir -p "$tmp_dir"
+                url="${base_url}/${asset}"
+                if ! download_file "$url" "${tmp_dir}/${asset}"; then
+                    log_warn "Download failed — install manually: ${url}"
+                    rm -rf "$tmp_dir"
+                    return 0
+                fi
+                log_info "Downloaded: ${tmp_dir}/${asset}"
+                if command_exists sudo && sudo -n true 2>/dev/null; then
+                    if run_cmd sudo dpkg -i "${tmp_dir}/${asset}"; then
+                        log_success "OpenCode Desktop installed (.deb)"
+                    else
+                        log_warn "dpkg install failed — run: sudo dpkg -i ${tmp_dir}/${asset}"
+                    fi
+                else
+                    log_warn "sudo needs a password (or is absent) — install manually:"
+                    echo "  sudo dpkg -i ${tmp_dir}/${asset}"
+                fi
+            elif [ -f /etc/redhat-release ] || [[ "$PACKAGE_MANAGER" == dnf:* ]] || command_exists zypper; then
+                asset="opencode-desktop-linux-${pkg_arch}.rpm"
+                if [ "$DRY_RUN" = true ]; then
+                    echo "[DRY-RUN] Would download ${base_url}/${asset} to ${tmp_dir} and install via the rpm package manager"
+                    return 0
+                fi
+                mkdir -p "$tmp_dir"
+                url="${base_url}/${asset}"
+                if ! download_file "$url" "${tmp_dir}/${asset}"; then
+                    log_warn "Download failed — install manually: ${url}"
+                    rm -rf "$tmp_dir"
+                    return 0
+                fi
+                log_info "Downloaded: ${tmp_dir}/${asset}"
+                if command_exists sudo && sudo -n true 2>/dev/null; then
+                    if command_exists dnf; then
+                        run_cmd sudo dnf install -y "${tmp_dir}/${asset}" \
+                            && log_success "OpenCode Desktop installed (.rpm)" \
+                            || log_warn "dnf install failed — run: sudo dnf install ${tmp_dir}/${asset}"
+                    else
+                        run_cmd sudo zypper --no-gpg-checks install "${tmp_dir}/${asset}" \
+                            && log_success "OpenCode Desktop installed (.rpm)" \
+                            || log_warn "zypper install failed — run: sudo zypper install ${tmp_dir}/${asset}"
+                    fi
+                else
+                    log_warn "sudo needs a password (or is absent) — install manually:"
+                    if command_exists dnf; then
+                        echo "  sudo dnf install ${tmp_dir}/${asset}"
+                    else
+                        echo "  sudo zypper install ${tmp_dir}/${asset}"
+                    fi
+                fi
+            else
+                log_info "No .deb/.rpm packaging for $(get_distribution_name) — AppImage is not offered (#729)."
+                echo "  Pick the build for your distribution at: ${base_url}/"
+            fi
+            ;;
+        *)
+            log_warn "Unsupported OS for Desktop auto-install: ${DETECTED_OS} — see https://opencode.ai/docs/"
+            ;;
+    esac
+    return 0
+}
+
+# Doctor (#729) — print-only inventory of every opencode install on the
+# machine: nvm version trees (package dirs AND bin links probed INDEPENDENTLY
+# — real machines carry partial copies: a package dir with no bin link),
+# standalone/bun/brew/system paths. Prints a flavor/version table, the PATH
+# owner, and exact cleanup commands for every non-owner copy. Cleanup lines
+# lead with rm -rf/rm -f: npm uninstall -g was observed to silently no-op
+# ("up to date") on stale node-version trees, so npm removal is only a
+# secondary note. Zero mutations.
+opencode_doctor() {
+    echo ""
+    echo "OpenCode install inventory (print-only — mutates nothing):"
+    echo ""
+    local owner
+    owner=$(command -v opencode 2>/dev/null || true)
+    if [ -n "$owner" ]; then
+        echo "PATH owner: ${owner}"
+    else
+        echo "PATH owner: (none — opencode is not on PATH)"
+    fi
+    echo ""
+
+    local -a paths=()
+    local d v p brew_prefix
+    for d in "$HOME"/.nvm/versions/node/*/; do
+        [ -d "$d" ] || continue
+        v=$(basename "$d")
+        for p in "$d/lib/node_modules/opencode-ai" "$d/lib/node_modules/@opencode/cli"; do
+            [ -e "$p" ] && paths+=("$p")
+        done
+        for p in "$d/bin/opencode" "$d/bin/opencode2"; do
+            [ -e "$p" ] && paths+=("$p")
+        done
+    done
+    for p in "$HOME/.opencode/bin/opencode" "$HOME/.opencode/bin/opencode2" \
+             "$HOME/.local/bin/opencode" /usr/local/bin/opencode /usr/bin/opencode \
+             "$HOME/.bun/bin/opencode"; do
+        [ -e "$p" ] && paths+=("$p")
+    done
+    brew_prefix=$(brew --prefix 2>/dev/null || true)
+    [ -n "$brew_prefix" ] && [ -e "$brew_prefix/bin/opencode" ] && paths+=("$brew_prefix/bin/opencode")
+
+    if [ "${#paths[@]}" -eq 0 ]; then
+        echo "No opencode installs found."
+        return 0
+    fi
+
+    printf "  %-56s %-11s %-9s %s\n" "PATH" "FLAVOR" "VERSION" "ROLE"
+    printf "  ------------------------------------------------------------ ----------- --------- ----------\n"
+
+    local real flavor ver role
+    local owner_dir=""
+    [ -n "$owner" ] && owner_dir=$(dirname "$owner")
+    local -a cleanup=()
+    for p in "${paths[@]:-}"; do
+        [ -n "$p" ] || continue
+        real=$(readlink -f "$p" 2>/dev/null) || real="$p"
+        case "$real" in
+            */.opencode/*) flavor="standalone" ;;
+            */Cellar/*|/opt/homebrew/*|/home/linuxbrew/*) flavor="brew" ;;
+            */node_modules/*|*/.nvm/*) flavor="npm" ;;
+            *) flavor="other" ;;
+        esac
+        if command_exists timeout; then
+            ver=$(timeout 5 "$p" --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1) || ver=""
+        else
+            ver=$("$p" --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1) || ver=""
+        fi
+        [ -n "$ver" ] || ver="?"
+        role="stale copy"
+        [ "$p" = "$owner" ] && role="PATH owner"
+        # The opencode2 shim is the installers' intentional compat alias — when
+        # it sits beside the PATH owner it is part of that install, not a
+        # duplicate (the installer recreates it on every update).
+        if [ "$(basename "$p")" = "opencode2" ] && [ -n "$owner_dir" ] && [ "$(dirname "$p")" = "$owner_dir" ]; then
+            role="compat alias"
+        fi
+        printf "  %-56s %-11s %-9s %s\n" "$p" "$flavor" "$ver" "$role"
+        if [ "$role" != "PATH owner" ] && [ "$role" != "compat alias" ]; then
+            if [ -d "$real" ]; then
+                cleanup+=("rm -rf '$p'")
+            else
+                cleanup+=("rm -f '$p'")
+            fi
+            [ "$flavor" = "npm" ] && cleanup+=("  # npm tree — plain 'npm uninstall -g' may no-op on stale node versions; rm is the reliable removal")
+        fi
+    done
+
+    echo ""
+    if [ "${#cleanup[@]}" -gt 0 ]; then
+        echo "Cleanup commands (review, then run manually — this report mutates nothing):"
+        local c
+        for c in "${cleanup[@]:-}"; do
+            echo "  $c"
+        done
+    else
+        echo "No stale copies — single install, nothing to clean up."
     fi
     return 0
 }
@@ -4714,6 +4979,21 @@ check_for_updates_only() {
     fi
     current_version=$(normalize_version "$(opencode --version 2>/dev/null)")
 
+    # Flavor gate (#729): a non-npm install cannot be updated through the npm
+    # registry — report what manages it instead of a misleading "update
+    # available" the npm path can never act on.
+    detect_opencode_flavor
+    if [ "$OPENCODE_FLAVOR" != "npm" ] && [ "$OPENCODE_FLAVOR" != "none" ]; then
+        log_info "Current version: v${current_version} (${OPENCODE_FLAVOR} install at ${OPENCODE_BIN_PATH})"
+        case "$OPENCODE_FLAVOR" in
+            standalone) log_info "Updates via: curl -fsSL https://opencode.ai/v2/install | bash" ;;
+            brew)       log_info "Updates via: brew upgrade" ;;
+            other)      log_info "Updates via this install's own mechanism" ;;
+        esac
+        update_last_check_time
+        return 0
+    fi
+
     # Get latest version
     local latest_version
     latest_version=$(npm view @opencode/cli version 2>/dev/null || echo "unknown")
@@ -5199,6 +5479,8 @@ main() {
             list-items) echo ""; echo "Catalog dump complete!";;
             save-preset) echo ""; echo "Preset saved!";;
             peonping)     echo ""; echo "PeonPing setup complete!";;
+            desktop)      echo ""; echo "Desktop install complete!";;
+            doctor)       echo ""; echo "Doctor report complete!";;
         esac
     fi
 

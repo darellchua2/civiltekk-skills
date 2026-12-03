@@ -13,8 +13,11 @@
 # Requires: Git-Bash (Git for Windows) or WSL, plus node >= 20 for setup
 #           (node >= 26.4 only for -Select's dashboard; below it the picker
 #           falls back to linear prompts).
-#           OpenCode CLI v2 — install with: npm install -g @opencode/cli
-#           (the legacy opencode-ai npm package is the frozen v1 line; #499).
+#           OpenCode CLI v2 — flavor-aware install (#729): the official
+#           curl installer (https://opencode.ai/v2/install) is primary and
+#           node-version-independent; setup.sh never touches a non-npm
+#           install (the legacy opencode-ai npm package is the frozen v1
+#           line; #499).
 #           Coding-agent detection + pi/codex Z.AI key seeding (#573) are
 #           inherited the same way — they live in setup.sh only.
 # Previous native-PowerShell behavior is preserved through the flag mapping
@@ -48,6 +51,8 @@ param(
     [switch]$Force,
     [switch]$Help,
     [switch]$Peonping,
+    [switch]$InstallDesktop,
+    [switch]$Doctor,
     [switch]$EnableAutoUpdate,
     [switch]$DisableAutoUpdate
 )
@@ -100,7 +105,7 @@ if ($Help) {
 #    Node >= 20 (#673; aligns with README and setup.sh, which never had a
 #    version gate). ──
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
-    Write-Error "node is required. Install Node.js 20+ (https://nodejs.org) or 'nvm install 26'."
+    Write-Error "node is required. Install Node.js 20+ (https://nodejs.org or your platform package manager)."
     exit 1
 }
 
@@ -129,6 +134,8 @@ if ($ScheduleUpdate)   { $forward += @("--schedule-update", $ScheduleUpdate) }
 if ($NoZipBackup)      { $forward += "--no-zip-backup" }
 if ($Force)            { $forward += "--force" }
 if ($Peonping)         { $forward += "--peonping" }
+if ($InstallDesktop)   { $forward += "--install-desktop" }
+if ($Doctor)           { $forward += "--doctor" }
 if ($EnableAutoUpdate) { $forward += "--enable-auto-update" }
 if ($DisableAutoUpdate){ $forward += "--disable-auto-update" }
 if ($Rollback -or $RollbackTarget) {

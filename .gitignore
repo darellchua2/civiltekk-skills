@@ -125,3 +125,5 @@ docs/OpenCode-Agent-Tooling-Research-2026-09-24.interactive.html
 !LEARNINGS/anti-patterns/bats-suite-verdict-by-tail-loses-the-failure.md
 !LEARNINGS/solutions/worktree-gitdir-breaks-on-checkout-rename.md
 !LEARNINGS/anti-patterns/removed-taxonomy-table-orphans-inline-references.md
+!LEARNINGS/anti-patterns/npm-uninstall-g-noops-on-stale-nvm-trees.md
+!LEARNINGS/anti-patterns/inventory-scanners-false-positive-installer-compat-aliases.md

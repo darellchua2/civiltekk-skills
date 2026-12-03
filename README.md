@@ -89,6 +89,8 @@ civiltekk-setup --from-plan plan.json   # execute a wizard-emitted install plan 
 
 The **guided TUI wizard** (menu option 0, or `deploy/tui.mjs install-wizard`) walks mode → provider → MCP packs → skill profile with an OpenCode-style review screen showing the exact actions before anything runs (including each pack's runtime install command); it emits an `install-plan.json` that `--from-plan` executes — the wizard only collects decisions, setup.sh's plan executor is the single execution owner. The classic multi-pick menu stays as the `--no-tui` fallback (#673): one base mode (1 quick / 2 skills-only / 3 full) plus any add-ons (5 PeonPing, 6 per-item picker) — `2,6` or `3,5,6`; `4` (CLI update) runs standalone. The same combos are first-class flags: `--skills-only --select`, `--quick --peonping`. Pack installs need a working Python (`python3`/`python`/`py` — the Windows Store `python3` alias stub is detected and skipped over); setup prints a runtime-context banner (OS, invocation route, node/python versions) before it acts.
 
+**Install policy (#729):** setup never fights an existing opencode — it classifies the binary (`standalone | npm | brew | other`) and reports the owning update path. Fresh machines get the official installer (`curl -fsSL https://opencode.ai/v2/install | bash`), which is node-version-independent and immune to nvm churn; npm stays as a fallback. `--install-desktop` adds OpenCode Desktop with an OS-gated command (Linux `.deb`/`.rpm` — no AppImage; macOS `.dmg`; Windows `.exe` download + instruction; WSL prints the Windows URL), and `--doctor` prints a print-only inventory of every opencode on the machine (nvm trees included) with exact cleanup commands.
+
 Provider swap (Z.AI default): `./deploy/setup.sh --provider anthropic|openai|openrouter|zai` — agent models are tier-based and provider-agnostic (details in the collapsed reference below). Full flag table: `./deploy/setup.sh --help`, or the [collapsed reference](#full-setup-reference) at the end.
 
 **Multi-agent detection (#573):** the deploy also probes which coding agents are installed (opencode, pi, codex, claude, kimi, kilo) and prints a found/missing table. With pi or codex present and a Z.AI key captured, it seeds a `zai` provider into `~/.pi/agent/models.json` (`apiKey` via `$ZAI_API_KEY` interpolation — key never stored) and `~/.codex/config.toml` (`env_key`; opt-in via `codex --profile zai`), then restarts the opencode background service so `{env:}` MCP substitution picks up the key — the fix for "the bashrc export never reached the MCP servers".
@@ -151,7 +153,7 @@ Want to contribute a skill or agent? See [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
 ## Prerequisites
 
-- **Node.js v20+** and npm (setup scripts can install Node for you; nvm recommended). The `--select` picker dashboard wants node ≥ 26.4 — below it the picker falls back to linear prompts; every other flow runs on 20+.
+- **Node.js v20+** and npm (for the installer CLI, model resolver, and MCP servers — opencode itself installs node-independent via the official installer; setup checks Node and prints platform install hints, no nvm needed). The `--select` picker dashboard wants node ≥ 26.4 — below it the picker falls back to linear prompts; every other flow runs on 20+.
 - An API key for your provider (Z.AI default; Anthropic/OpenAI/OpenRouter via `--provider`)
 - **GitHub CLI** (`gh`) — recommended for ticket/PR flows (`gh auth login`)
 - **ripgrep** (`rg`) — recommended, faster search; falls back to `grep`
@@ -457,6 +459,8 @@ Two setup scripts: `setup.sh` (macOS/Linux/WSL/Git Bash — full feature set) an
 | `--list-items` | `-ListItems` | Dump the deploy item catalog (skills/agents/…) |
 | `--select` | `-Select` | Pick deploy items interactively per item (emits a deploy plan) |
 | `-P, --peonping` | `-Peonping` | Install PeonPing sound notifications only |
+| `--install-desktop` | `-InstallDesktop` | Install OpenCode Desktop (OS-gated: Linux .deb/.rpm — no AppImage, macOS .dmg, Windows .exe download; WSL prints the Windows URL) |
+| `--doctor` | `-Doctor` | Inventory every opencode install (print-only): flavor/version/PATH-owner table + cleanup commands |
 | `-A, --enable-auto-update` | `-EnableAutoUpdate` | (removed) accepted no-op — schedule updates externally, e.g. cron |
 | `-D, --disable-auto-update` | `-DisableAutoUpdate` | Disable automatic updates |
 | `-S, --schedule-update <s>` | `-ScheduleUpdate <s>` | Set update-check frequency: daily, weekly, monthly, manual (default) |
