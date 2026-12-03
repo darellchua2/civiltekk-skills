@@ -340,6 +340,7 @@ VERBOSE=false
 SKIP_CONFIG_COPY=false
 UPDATE_ONLY=false
 PEONPING_ONLY=false       # --peonping (sound-notification installer only)
+INSTALL_DESKTOP=false     # --install-desktop (OpenCode Desktop installer, OS-gated)
 PEONPING_ADDON=false      # peonping as an add-on step on a config-deploy base (#673)
 ENABLE_AUTO_UPDATE=false
 UPDATE_SCHEDULE="manual"
@@ -624,6 +625,10 @@ USAGE:
   --peonping              Install PeonPing sound notifications  Headless /
                           (menu option 5 as a flag)             scripted installs
 
+  --install-desktop       Install OpenCode Desktop (OS-gated:   Desktop + CLI
+                          Linux .deb/.rpm, macOS .dmg,          users
+                          Windows .exe; no AppImage)
+
   SUBCOMMANDS (aliases over the flags):
     install | update | rollback | peonping | plan | check-catalog
 
@@ -652,6 +657,8 @@ USAGE:
     -s, --skills-only     Skills-only deployment mode
     -u, --update          Update OpenCode CLI to latest version
     -P, --peonping        Install PeonPing sound notifications only
+    --install-desktop     Install OpenCode Desktop (OS-gated)
+    --doctor              Inventory opencode installs (print-only)
     --select              Pick deploy items interactively (per-item deploy)
     --list-items          Dump the deploy item catalog (skills/agents/…)
     --save-preset <name>  Save models.json + deploy-plan.json as a preset
@@ -1012,6 +1019,10 @@ parse_arguments() {
                 ENABLE_PACK="$2"
                 shift 2
                 ;;
+            --install-desktop)
+                INSTALL_DESKTOP=true
+                shift
+                ;;
             --skill-profile)
                 if [ -n "$2" ] && { [ "$2" = "lean" ] || [ "$2" = "full" ]; }; then
                     SKILL_PROFILE="$2"
@@ -1221,6 +1232,7 @@ validate_mode_conflicts() {
     [ "$CHECK_UPDATE_ONLY" = true ] && modes+=("--check-update")
     [ "$CHECK_CATALOG_ONLY" = true ] && modes+=("--check-catalog")
     [ "$PEONPING_ONLY" = true ] && modes+=("--peonping")
+    [ "$INSTALL_DESKTOP" = true ] && modes+=("--install-desktop")
     [ "$LIST_ITEMS" = true ] && modes+=("--list-items")
     [ -n "$SAVE_PRESET_NAME" ] && modes+=("--save-preset")
     # FROM_PLAN (#677) is a flag SOURCE, not a mode — it must not combine with
@@ -1261,6 +1273,7 @@ validate_mode_conflicts() {
         [ "$CHECK_UPDATE_ONLY" = true ] && packless+=("--check-update")
         [ "$CHECK_CATALOG_ONLY" = true ] && packless+=("--check-catalog")
         [ "$PEONPING_ONLY" = true ] && packless+=("--peonping")
+        [ "$INSTALL_DESKTOP" = true ] && packless+=("--install-desktop")
         if [ "${#packless[@]}" -gt 0 ]; then
             log_error "--enable-pack has no effect with ${packless[*]} (packs merge into the deployed config, which these modes never write). Drop --enable-pack or use a config-deploy mode."
             exit 1
@@ -3967,6 +3980,9 @@ build_plan() {
         PLAN_MODE="peonping"
         PLAN_STEPS+=("true|deps|Dependency check|check_dependencies_strict")
         PLAN_STEPS+=("false|peonping|Install PeonPing sound notifications|setup_peonping")
+    elif [ "$INSTALL_DESKTOP" = true ]; then
+        PLAN_MODE="desktop"
+        PLAN_STEPS+=("false|desktop|Install OpenCode Desktop|install_opencode_desktop")
     elif [ "$SKILLS_ONLY" = true ]; then
         PLAN_MODE="skills-only"
         PLAN_STEPS+=("false|runtime-context|Print runtime context|detect_runtime_context")
@@ -4097,6 +4113,161 @@ update_manifest() {
         # #379 contract: pre-#379 installs warn-and-continue (non-critical).
         log_warn "manifest update skipped (exit ${rc}) — pre-#379 installs: one full ./deploy/setup.sh run adopts the manifest"
     fi
+    return 0
+}
+
+# Install OpenCode Desktop (#729) — OS-gated: every platform has a different
+# install command, so DETECTED_OS/PACKAGE_MANAGER choose the path BEFORE any
+# command runs. Linux ships .deb/.rpm only (no AppImage per #729); package
+# managers without either get the download URL + a manual hint. sudo is
+# probed non-interactively — a password-gated sudo prints the exact command
+# instead of failing the mode (non-critical step, peonping semantics).
+# Downloads target a dedicated tmp dir; every download/mutation sits behind
+# an explicit DRY_RUN gate (download_file has none of its own — mirrors
+# install_pack_runtime).
+install_opencode_desktop() {
+    echo ""
+    log_info "Installing OpenCode Desktop (OS-gated)..."
+
+    local arch pkg_arch
+    arch=$(uname -m)
+    case "$arch" in
+        x86_64)         arch="x64";    pkg_arch="x86_64" ;;
+        aarch64|arm64)  arch="arm64";  pkg_arch="arm64" ;;
+        *)
+            log_warn "Unsupported architecture: ${arch} — install Desktop manually from https://opencode.ai/docs/"
+            return 0
+            ;;
+    esac
+
+    local base_url="https://opencode.ai/update/api/latest/desktop/opencode"
+    local tmp_dir="${TMPDIR:-/tmp}/opencode-desktop-$$"
+    local asset url
+
+    case "$DETECTED_OS" in
+        Windows-WSL)
+            # The Desktop app is a Windows-side program; a WSL install would
+            # put a Linux binary nowhere useful.
+            log_info "WSL detected — Desktop installs on the Windows side"
+            echo "  Download the Windows installer: ${base_url}/opencode-desktop-win-${arch}.exe"
+            return 0
+            ;;
+        macOS)
+            asset="opencode-desktop-mac-${arch}.dmg"
+            if [ "$DRY_RUN" = true ]; then
+                echo "[DRY-RUN] Would download ${base_url}/${asset} and mount-copy OpenCode.app to /Applications"
+                return 0
+            fi
+            mkdir -p "$tmp_dir"
+            url="${base_url}/${asset}"
+            if ! download_file "$url" "${tmp_dir}/${asset}"; then
+                log_warn "Desktop download failed — install manually: ${url}"
+                rm -rf "$tmp_dir"
+                return 0
+            fi
+            if ! run_cmd hdiutil attach "${tmp_dir}/${asset}" -nobrowse -quiet; then
+                log_warn "Could not mount ${asset} — open it and drag OpenCode.app to /Applications"
+                rm -rf "$tmp_dir"
+                return 0
+            fi
+            local vol
+            vol=$(ls -1 /Volumes/ 2>/dev/null | grep -i opencode | head -1 || true)
+            if [ -n "$vol" ] && [ -d "/Volumes/${vol}/OpenCode.app" ]; then
+                if run_cmd cp -R "/Volumes/${vol}/OpenCode.app" /Applications/; then
+                    log_success "OpenCode Desktop installed to /Applications"
+                else
+                    log_warn "Copy failed — drag OpenCode.app manually from /Volumes/${vol}"
+                fi
+                run_cmd hdiutil detach "/Volumes/${vol}" -quiet || true
+            else
+                log_warn "Mounted volume not found — open ${asset} and drag OpenCode.app to /Applications"
+            fi
+            rm -rf "$tmp_dir"
+            ;;
+        Windows*)
+            asset="opencode-desktop-win-${arch}.exe"
+            if [ "$DRY_RUN" = true ]; then
+                echo "[DRY-RUN] Would download ${base_url}/${asset} (then you run the installer — no silent elevation)"
+                return 0
+            fi
+            mkdir -p "$tmp_dir"
+            url="${base_url}/${asset}"
+            if download_file "$url" "${tmp_dir}/${asset}"; then
+                log_success "Desktop installer downloaded: ${tmp_dir}/${asset}"
+                echo "  Run it to complete the install (setup.sh cannot elevate silently)."
+            else
+                log_warn "Download failed — install manually: ${url}"
+            fi
+            ;;
+        Linux*)
+            # deb family first (dpkg/apt), then rpm (dnf/zypper); anything else
+            # gets the URL — AppImage is deliberately not offered (#729).
+            if [ -f /etc/debian_version ] || [[ "$PACKAGE_MANAGER" == apt:* ]]; then
+                case "$pkg_arch" in x86_64) pkg_arch="amd64" ;; esac
+                asset="opencode-desktop-linux-${pkg_arch}.deb"
+                if [ "$DRY_RUN" = true ]; then
+                    echo "[DRY-RUN] Would download ${base_url}/${asset} to ${tmp_dir} and install via dpkg"
+                    return 0
+                fi
+                mkdir -p "$tmp_dir"
+                url="${base_url}/${asset}"
+                if ! download_file "$url" "${tmp_dir}/${asset}"; then
+                    log_warn "Download failed — install manually: ${url}"
+                    rm -rf "$tmp_dir"
+                    return 0
+                fi
+                log_info "Downloaded: ${tmp_dir}/${asset}"
+                if command_exists sudo && sudo -n true 2>/dev/null; then
+                    if run_cmd sudo dpkg -i "${tmp_dir}/${asset}"; then
+                        log_success "OpenCode Desktop installed (.deb)"
+                    else
+                        log_warn "dpkg install failed — run: sudo dpkg -i ${tmp_dir}/${asset}"
+                    fi
+                else
+                    log_warn "sudo needs a password (or is absent) — install manually:"
+                    echo "  sudo dpkg -i ${tmp_dir}/${asset}"
+                fi
+            elif [ -f /etc/redhat-release ] || [[ "$PACKAGE_MANAGER" == dnf:* ]] || command_exists zypper; then
+                asset="opencode-desktop-linux-${pkg_arch}.rpm"
+                if [ "$DRY_RUN" = true ]; then
+                    echo "[DRY-RUN] Would download ${base_url}/${asset} to ${tmp_dir} and install via the rpm package manager"
+                    return 0
+                fi
+                mkdir -p "$tmp_dir"
+                url="${base_url}/${asset}"
+                if ! download_file "$url" "${tmp_dir}/${asset}"; then
+                    log_warn "Download failed — install manually: ${url}"
+                    rm -rf "$tmp_dir"
+                    return 0
+                fi
+                log_info "Downloaded: ${tmp_dir}/${asset}"
+                if command_exists sudo && sudo -n true 2>/dev/null; then
+                    if command_exists dnf; then
+                        run_cmd sudo dnf install -y "${tmp_dir}/${asset}" \
+                            && log_success "OpenCode Desktop installed (.rpm)" \
+                            || log_warn "dnf install failed — run: sudo dnf install ${tmp_dir}/${asset}"
+                    else
+                        run_cmd sudo zypper --no-gpg-checks install "${tmp_dir}/${asset}" \
+                            && log_success "OpenCode Desktop installed (.rpm)" \
+                            || log_warn "zypper install failed — run: sudo zypper install ${tmp_dir}/${asset}"
+                    fi
+                else
+                    log_warn "sudo needs a password (or is absent) — install manually:"
+                    if command_exists dnf; then
+                        echo "  sudo dnf install ${tmp_dir}/${asset}"
+                    else
+                        echo "  sudo zypper install ${tmp_dir}/${asset}"
+                    fi
+                fi
+            else
+                log_info "No .deb/.rpm packaging for $(get_distribution_name) — AppImage is not offered (#729)."
+                echo "  Pick the build for your distribution at: ${base_url}/"
+            fi
+            ;;
+        *)
+            log_warn "Unsupported OS for Desktop auto-install: ${DETECTED_OS} — see https://opencode.ai/docs/"
+            ;;
+    esac
     return 0
 }
 
