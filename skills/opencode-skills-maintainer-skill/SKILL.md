@@ -120,7 +120,7 @@ Report the top-10 heaviest with a redundancy estimate (repeated examples, vendor
 ## Citation drift audit (autoresearch protocol)
 
 1. **Keyword-presence-without-citation**: flag any SKILL.md containing iteration-related keywords (`{"pass"`, `Iterations:`, `results.tsv`, `keep/revert`, `stuck detection`, `autoresearch`) WITHOUT a corresponding `autoresearch-skill/references/` path citation.
-2. **Frontmatter-section mismatch**: `metadata.protocol: autoresearch-opt-in` MUST be present in frontmatter iff `## Iteration Protocol (opt-in)` section is present in body. Flag mismatches in either direction.
+2. **Frontmatter-section mismatch**: `metadata.protocol: autoresearch-opt-in` MUST be present in frontmatter iff `## Iteration Protocol (opt-in)` section is present in body — where "in body" includes the skill's `references/` route files (the #690 router pattern: key on the router, sections in its routes). Flag mismatches in either direction.
 3. **Reference existence**: every cited `autoresearch-skill/references/<name>.md` path must resolve.
 
 Report: skill path + violation type + suggested fix.

@@ -8,7 +8,8 @@ description: >-
   Not for framework-specific quality (civiltekk-react-quality-skill); principle routing.
 license: Apache-2.0
 compatibility: opencode
-metadata: {}
+metadata:
+  protocol: autoresearch-opt-in
 category: Code Quality
 ---
 
