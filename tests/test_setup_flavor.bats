@@ -78,9 +78,14 @@ teardown() {
 
 @test "opencode_doctor shows the desktop engine with no rm advice and a symlink hint" {
     # The /opt/OpenCode scan path is hardcoded, so the desktop-engine row can
-    # only exist on machines with the Desktop .deb installed (#740).
+    # only exist on machines with the Desktop .deb installed (#740) — and only
+    # when that CLI is NOT already the PATH owner (a consolidated symlink
+    # install makes doctor report "PATH owner"; test 7 covers that shape).
     if [ ! -e /opt/OpenCode/resources/opencode-cli ]; then
         skip "Desktop .deb not installed on this machine — hardcoded scan path absent"
+    fi
+    if [ "$(readlink -f "$(command -v opencode 2>/dev/null)" 2>/dev/null)" = "/opt/OpenCode/resources/opencode-cli" ]; then
+        skip "Desktop CLI is the PATH owner on this machine (consolidated install) — engine-row shape covered by the owner test"
     fi
     # Desktop CLI present but nothing on PATH pointing at it: the scanned
     # /opt/OpenCode row must be an engine, never a stale copy.
