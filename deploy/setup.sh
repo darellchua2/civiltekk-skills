@@ -4274,11 +4274,18 @@ opencode_doctor() {
             role="compat alias"
         fi
         # The Desktop package owns and updates its bundled CLI (#740) — it is
-        # never a stale copy; removing it would break the Desktop app.
-        if [ "$flavor" = "desktop" ] && [ "$p" != "$owner" ]; then
-            role="desktop engine"
-            desktop_hint=1
-            [ -z "$desktop_path" ] && desktop_path="$real"
+        # never a stale copy; removing it would break the Desktop app. When
+        # PATH resolves to this same engine (directly or via symlink), it IS
+        # the owner.
+        if [ "$flavor" = "desktop" ]; then
+            owner_real="$(readlink -f "$owner" 2>/dev/null || true)"
+            if [ -n "$owner_real" ] && [ "$owner_real" = "$real" ]; then
+                role="PATH owner"
+            else
+                role="desktop engine"
+                desktop_hint=1
+                [ -z "$desktop_path" ] && desktop_path="$real"
+            fi
         fi
         printf "  %-56s %-11s %-9s %s\n" "$p" "$flavor" "$ver" "$role"
         if [ "$role" != "PATH owner" ] && [ "$role" != "compat alias" ] && [ "$role" != "desktop engine" ]; then
