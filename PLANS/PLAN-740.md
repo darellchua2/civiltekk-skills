@@ -55,9 +55,10 @@ code review backstops unconditionally).
     — **Consumers affected:** check-update plan mode
 
 ### Phase 3: doctor inventory
-- [ ] **3.1** `opencode_doctor`: scan `/opt/OpenCode/resources/opencode-cli`; the inline flavor case gains `desktop`; non-PATH-owner desktop engines get role `desktop engine`, are exempt from `rm` cleanup, and print an optional-symlink hint
+- [x] **3.1** `opencode_doctor`: scan `/opt/OpenCode/resources/opencode-cli`; the inline flavor case gains `desktop`; non-PATH-owner desktop engines get role `desktop engine`, are exempt from `rm` cleanup, and print an optional-symlink hint
     — **Why:** doctor's cleanup table must never advise deleting a binary the Desktop package owns and updates
     — **Done when:** `--doctor` lists the desktop CLI with flavor `desktop`, emits no `rm` line for it, and prints the symlink hint when it is not the PATH owner
+    — **Done:** scan list + inline case + `desktop engine` role + cleanup exemption + trailing hint; live sandbox doctor run shows desktop flavor 2.4.4, zero rm lines, hint present; files: deploy/setup.sh; fixes: none
     — **Consumers affected:** doctor plan mode (print-only)
 
 ### Phase 4: windows mirror + tests

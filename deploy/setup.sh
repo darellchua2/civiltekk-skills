@@ -4230,7 +4230,7 @@ opencode_doctor() {
     done
     for p in "$HOME/.opencode/bin/opencode" "$HOME/.opencode/bin/opencode2" \
              "$HOME/.local/bin/opencode" /usr/local/bin/opencode /usr/bin/opencode \
-             "$HOME/.bun/bin/opencode"; do
+             "$HOME/.bun/bin/opencode" "/opt/OpenCode/resources/opencode-cli"; do
         [ -e "$p" ] && paths+=("$p")
     done
     brew_prefix=$(brew --prefix 2>/dev/null || true)
@@ -4248,6 +4248,7 @@ opencode_doctor() {
     local owner_dir=""
     [ -n "$owner" ] && owner_dir=$(dirname "$owner")
     local -a cleanup=()
+    local desktop_hint=0 desktop_path=""
     for p in "${paths[@]:-}"; do
         [ -n "$p" ] || continue
         real=$(readlink -f "$p" 2>/dev/null) || real="$p"
@@ -4255,6 +4256,7 @@ opencode_doctor() {
             */.opencode/*) flavor="standalone" ;;
             */Cellar/*|/opt/homebrew/*|/home/linuxbrew/*) flavor="brew" ;;
             */node_modules/*|*/.nvm/*) flavor="npm" ;;
+            */opt/OpenCode/*) flavor="desktop" ;;
             *) flavor="other" ;;
         esac
         if command_exists timeout; then
@@ -4271,8 +4273,15 @@ opencode_doctor() {
         if [ "$(basename "$p")" = "opencode2" ] && [ -n "$owner_dir" ] && [ "$(dirname "$p")" = "$owner_dir" ]; then
             role="compat alias"
         fi
+        # The Desktop package owns and updates its bundled CLI (#740) — it is
+        # never a stale copy; removing it would break the Desktop app.
+        if [ "$flavor" = "desktop" ] && [ "$p" != "$owner" ]; then
+            role="desktop engine"
+            desktop_hint=1
+            [ -z "$desktop_path" ] && desktop_path="$real"
+        fi
         printf "  %-56s %-11s %-9s %s\n" "$p" "$flavor" "$ver" "$role"
-        if [ "$role" != "PATH owner" ] && [ "$role" != "compat alias" ]; then
+        if [ "$role" != "PATH owner" ] && [ "$role" != "compat alias" ] && [ "$role" != "desktop engine" ]; then
             if [ -d "$real" ]; then
                 cleanup+=("rm -rf '$p'")
             else
@@ -4291,6 +4300,12 @@ opencode_doctor() {
         done
     else
         echo "No stale copies — single install, nothing to clean up."
+    fi
+    if [ "$desktop_hint" = 1 ]; then
+        echo ""
+        echo "Desktop-bundled CLI present (owned by the OpenCode Desktop package — never remove):"
+        echo "  optional: expose it on PATH instead of a second install —"
+        echo "    ln -sf '$desktop_path' /usr/local/bin/opencode"
     fi
     return 0
 }
