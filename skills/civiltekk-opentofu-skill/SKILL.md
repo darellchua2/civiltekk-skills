@@ -3,15 +3,15 @@ name: civiltekk-opentofu-skill
 description: >-
   OpenTofu/Terraform infrastructure as code, four routes. first-time-setup:
   configure cloud providers, authentication, and remote state backends (S3,
-  Azure Storage, GCS). plan-apply: provisioning workflow — plan→apply
-  discipline, resource lifecycle, state management and drift. explore:
-  AWS, Kubernetes, Neon Postgres, and Keycloak resources as code.
-  shared-infra-split: provision-once shared modules (ECR/Amplify pattern)
-  vs per-env stacks, and live migrations between the two. Triggers:
-  opentofu, tofu, terraform plan, terraform apply, infrastructure as code,
-  IaC, provider setup, provider pin, state backend, remote state, drift,
-  tofu import, Neon branching, Keycloak realm, Helm release, Kubernetes as
-  code, shared module, provision once, module split, shared infra.
+  Azure Storage, GCS). plan-apply: plan-to-apply discipline, lifecycle, state
+  and drift. explore: AWS, Kubernetes, Neon Postgres, and Keycloak resources
+  as code. shared-infra-split: provision-once shared modules vs per-env stacks
+  and live migrations. Triggers: opentofu, tofu, terraform plan, terraform
+  apply, infrastructure as code, IaC, provider setup, provider pin, state
+  backend, remote state, drift, tofu import, Neon branching, Keycloak realm,
+  Helm release, Kubernetes as code, shared module, provision once, module
+  split, shared infra. Not for AWS safety gating (aws-iac-safety-skill); full
+  IaC routes.
 license: Apache-2.0
 compatibility: opencode
 category: OpenTofu

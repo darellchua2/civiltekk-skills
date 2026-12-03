@@ -5,6 +5,7 @@ description: >-
   refactoring, SOLID, design patterns, object design (responsibility-driven),
   complexity tradeoffs (KISS/YAGNI/DRY), and clean architecture. Routes each
   design or review question to the right principle route.
+  Not for framework-specific quality (civiltekk-react-quality-skill); principle routing.
 license: Apache-2.0
 compatibility: opencode
 metadata: {}

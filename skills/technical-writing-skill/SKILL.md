@@ -1,6 +1,6 @@
 ---
 name: technical-writing-skill
-description: "Standards reference for docs authors — Diataxis, Google developer-docs style, Simplified Technical English, Global English. Triggers: docs style guide, doc-type choice, writing standards, terminology consistency."
+description: "Standards reference for docs authors — Diataxis, Google developer-docs style, Simplified Technical English, Global English. Triggers: docs style guide, doc-type choice, writing standards, terminology consistency. Not for docstring generation (civiltekk-documentation-inline-skill); authoring standards."
 license: MIT
 compatibility: opencode
 category: Documentation

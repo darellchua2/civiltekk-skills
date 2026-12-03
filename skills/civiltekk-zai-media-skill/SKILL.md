@@ -1,16 +1,15 @@
 ---
 name: civiltekk-zai-media-skill
 description: >-
-  Z.AI media production, four routes. image: generate images from text
-  prompts via the GLM-Image API (/images/generations), saved as local PNGs.
-  video: generate video from a text or first-frame-image prompt via
-  CogVideoX-3 — submit then poll the async result, saved as local MP4.
-  transcribe: transcribe audio files to text via GLM-ASR (wav/mp3, ≤25MB,
-  ≤30s). ocr: extract text and layout from images or PDFs via GLM-OCR
-  layout_parsing. Triggers: image generation, generate image, text to
-  image, draw a picture, video generation, generate video, text to video,
-  image to video, transcribe, speech to text, ASR, audio transcription,
-  OCR, extract text from image, layout parsing, document text extraction.
+  Z.AI media production, four routes. image: text-to-image via GLM-Image API,
+  saved as PNG. video: text or first-frame to video via CogVideoX-3 (async
+  poll), saved as MP4. transcribe: audio-to-text via GLM-ASR (wav/mp3, <=25MB,
+  <=30s). ocr: extract text and layout from images or PDFs via GLM-OCR
+  layout_parsing. Triggers: image generation, generate image, text to image,
+  draw a picture, video generation, generate video, text to video, image to
+  video, transcribe, speech to text, ASR, audio transcription, OCR, extract
+  text from image, layout parsing, document text extraction. Not for image
+  analysis or review (image-analyzer-subagent); media generation.
 license: Apache-2.0
 compatibility: opencode
 category: Media Generation

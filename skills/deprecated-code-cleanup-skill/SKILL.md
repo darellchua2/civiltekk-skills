@@ -5,6 +5,7 @@ description: >-
   dependency-traced analysis — safety tiers, phased removal with typecheck per
   step. Triggers: deprecated cleanup, remove deprecated, dead code cleanup, find
   deprecated.
+  Not for general refactoring (code-principles-skill); @deprecated removal.
 license: Apache-2.0
 compatibility: opencode
 metadata:

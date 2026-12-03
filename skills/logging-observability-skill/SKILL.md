@@ -3,6 +3,7 @@ name: logging-observability-skill
 description: >-
   Structured logging and observability — Winston, pino, structlog,
   OpenTelemetry, Sentry, correlation IDs.
+  Not for performance profiling (performance-optimization-skill).
 license: Apache-2.0
 compatibility: opencode
 category: DevOps

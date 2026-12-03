@@ -1,11 +1,11 @@
 ---
 name: civiltekk-coding-harness-setup-skill
 description: >-
-  Detect a repo's coding harness(es) — OpenCode v1/v2, pi, Claude Code,
-  Codex — and provision parity project-level setup: shared .agents/skills
-  dir, canonical AGENTS.md with per-harness shims, harness config files,
-  MCP per supported harness. Triggers: set up harness for this repo,
-  harness parity, project harness setup, setup pi/opencode/claude/codex.
+  Detect a repo's coding harness(es) — OpenCode v1/v2, pi, Claude Code, Codex
+  — and provision parity setup: .agents/skills, AGENTS.md shims, harness
+  configs, per-harness MCP. Triggers: set up harness for this repo, harness
+  parity, project harness setup, setup pi/opencode/claude/codex. Not for
+  catalog installs (install-assistant-skill); harness detection and parity.
 license: Apache-2.0
 compatibility: opencode
 metadata:

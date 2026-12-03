@@ -1,11 +1,12 @@
 ---
 name: plan-execution-skill
 description: >-
-  Execute PLAN.md phase-by-phase — parse phases and N.M steps, delegate or
-  run fully in-session, tick progress. Modes: --soft interactive; --gate
-  (default for /run-plan) tiered verification gate, fix-on-fail; --update
-  checkbox sync; --inline zero-subagent. Triggers: run-plan, execute plan,
-  run plan inline, implement PLAN-*.md, update plan progress.
+  Execute PLAN.md phase-by-phase — parse N.M steps, delegate or run
+  in-session, tick progress. Modes: --soft; --gate (default for /run-plan)
+  tiered gate, fix-on-fail; --update; --inline zero-subagent. Triggers:
+  run-plan, execute plan, run plan inline, implement PLAN-*.md, update plan
+  progress. Not for ticketing (ticketing-skill) or PR creation
+  (civiltekk-pr-workflow-skill); runs PLANs.
 license: Apache-2.0
 compatibility: opencode
 metadata:

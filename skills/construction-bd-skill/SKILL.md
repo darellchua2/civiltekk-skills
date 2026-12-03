@@ -3,6 +3,7 @@ name: construction-bd-skill
 description: >-
   Construction business development knowledge — proposal summarization,
   quotations with cost categories, industry terminology, Atlassian workflows.
+  Not for general startup docs (civiltekk-startup-docs-skill); construction BD.
 license: Apache-2.0
 compatibility: opencode
 category: Startup/Business

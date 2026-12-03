@@ -3,6 +3,7 @@ name: authentication-authorization-skill
 description: >-
   Implement authentication and authorization — OAuth2/OIDC, JWT, sessions,
   RBAC/ABAC, NextAuth/Auth.js, Passport.js, password hashing, CSRF.
+  Not for vulnerability auditing (security-audit-skill); authn/authz implementation.
 license: Apache-2.0
 compatibility: opencode
 category: Security

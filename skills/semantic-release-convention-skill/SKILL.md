@@ -3,6 +3,7 @@ name: semantic-release-convention-skill
 description: >-
   Source of truth for commit-to-PR-to-merge-to-release conventions — semver
   labels, branch-aware tagging, changelogs, release pipelines.
+  Not for commit style advice (civiltekk-git-commits-skill); release automation.
 license: Apache-2.0
 compatibility: opencode
 category: Git/Workflow

@@ -3,6 +3,7 @@ name: docker-containerization-skill
 description: >-
   Create and optimize Dockerfiles — multi-stage builds, compose patterns, layer
   caching, .dockerignore, health checks, hadolint/docker scout scanning.
+  Not for deployment hosting (amplify-nextjs-deployment-skill); images/compose only.
 license: Apache-2.0
 compatibility: opencode
 category: DevOps

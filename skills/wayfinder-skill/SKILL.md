@@ -1,10 +1,11 @@
 ---
 name: wayfinder-skill
 description: >-
-  Plan oversized work as a shared map of decision tickets on the issue
-  tracker; resolve frontier tickets one at a time until the way is clear.
-  Triggers: wayfinder, chart the map, work through the map, decision
-  tickets, plan too big for one session.
+  Plan oversized work as a shared map of decision tickets on the tracker;
+  resolve frontier tickets one at a time. Triggers: wayfinder, chart the map,
+  work through the map, decision tickets, plan too big for one session. Not
+  for standard ticket pipelines (worktree-pipeline-skill); oversized-work
+  mapping.
 license: MIT
 compatibility: opencode
 metadata:

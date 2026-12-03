@@ -5,6 +5,7 @@ description: >-
   bundle size, runtime), ML training (val_bpb, GPU), literature review.
   Mechanical keep/revert evaluator, 5-stage protocol, git-as-memory. Routes
   each loop task to the right specialist route.
+  Not for one-shot tasks; iterative keep/revert loops only.
 license: Apache-2.0
 compatibility: opencode
 metadata:

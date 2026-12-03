@@ -5,7 +5,8 @@ description: >-
   STEP/STL/3MF/GLB parts, DXF drawings, drawing redraw, URDF/SRDF/SDF robot
   descriptions (Gazebo, MoveIt), G-code slicing, 3D printing, SendCutSend
   preflight, Civil 3D, Autodesk APS, Open3D point clouds, and part catalogs.
-  Routes each task to the right specialist route.
+  Not for software design reviews (architecture-review-skill);
+  CAD/robotics/hardware only.
 license: Apache-2.0
 compatibility: opencode
 metadata:

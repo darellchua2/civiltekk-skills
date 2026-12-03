@@ -3,6 +3,7 @@ name: database-migration-skill
 description: >-
   Database schema evolution with Prisma, Alembic, Django — workflows, rollback,
   zero-downtime, seed data, migration testing.
+  Not for IaC provisioning (civiltekk-opentofu-skill); schema evolution only.
 license: Apache-2.0
 compatibility: opencode
 category: DevOps

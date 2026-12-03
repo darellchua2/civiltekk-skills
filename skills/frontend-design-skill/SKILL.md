@@ -3,6 +3,7 @@ name: frontend-design-skill
 description: >-
   Build distinctive, production-grade web UI that avoids generic AI aesthetics —
   components, pages, landing pages, dashboards, any styling task.
+  Not for UI review (uiux-review-skill); production UI builds.
 license: Apache-2.0
 compatibility: opencode
 metadata:

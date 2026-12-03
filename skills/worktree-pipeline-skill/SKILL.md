@@ -5,6 +5,7 @@ description: >-
   adaptive review, /run-plan, code review, PR merge. Triggers:
   run-worktree-pipeline, worktree pipeline, ticket to PR pipeline,
   tracker ticket pipeline.
+  Not for single-ticket /run-plan (plan-execution-skill); full ticket-to-merge orchestration.
 license: Apache-2.0
 compatibility: opencode
 metadata:

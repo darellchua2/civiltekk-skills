@@ -1,12 +1,12 @@
 ---
 name: language-review-checklists-skill
 description: >-
-  Language-specific code review checklists — Python, TypeScript/JS, Go,
-  Rust, Java: idioms, type safety, concurrency, error handling, security,
-  testing, framework tables, consumer-coverage grep patterns. Loaded by
-  reviewer subagents. Triggers: python review checklist, typescript review
-  checklist, go review checklist, rust review checklist, java review
-  checklist.
+  Language-specific code review checklists — Python, TypeScript/JS, Go, Rust,
+  Java: idioms, type safety, concurrency, error handling, security, testing,
+  framework tables, consumer-coverage grep patterns. Triggers: python review
+  checklist, typescript review checklist, go review checklist, rust review
+  checklist, java review checklist. Not for the review workflow
+  (code-review-inline-skill); checklists only.
 license: Apache-2.0
 compatibility: opencode
 metadata:

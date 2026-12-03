@@ -3,6 +3,7 @@ name: uiux-review-skill
 description: >-
   UI/UX design review — 13-axis rubric (AslanMazhidov, RNT56, Nielsen
   heuristics, anti-default AI detection) with Playwright capture protocol.
+  Not for UI implementation (frontend-design-skill); review-only rubric.
 license: MIT
 compatibility: opencode
 category: Framework

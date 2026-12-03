@@ -5,6 +5,7 @@ description: >-
   DXF/DWG redraw, classified PDF-to-DXF conversion, and evidence-aware image
   reconstruction. Triggers: dwg redraw, redraw dxf, image to dxf, pdf to dxf,
   drawing fingerprint, raster to cad, redraw validation.
+  Not for new CAD creation (cad-generation-skill); rebuilds existing 2D drawings.
 license: Apache-2.0
 compatibility: opencode
 category: CAD & Hardware Design

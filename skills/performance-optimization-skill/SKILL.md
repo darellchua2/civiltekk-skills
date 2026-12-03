@@ -3,6 +3,7 @@ name: performance-optimization-skill
 description: >-
   Identify and fix performance bottlenecks — profiling, caching (Redis, CDN,
   memoization), bundle size, lazy loading, N+1 detection, memory leaks.
+  Not for visual polish (frontend-design-skill); bottleneck fixes.
 license: Apache-2.0
 compatibility: opencode
 metadata:

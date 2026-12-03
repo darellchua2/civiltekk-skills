@@ -1,12 +1,12 @@
 ---
 name: browser-fallback-skill
 description: >-
-  Route browser work across agent toolsets — probe a managed desktop-browser
-  toolset read-only before any mutating call, fall back to independent
-  automation stacks on disconnect, verify-then-handoff for show-the-user
-  intents. Harness values in references/. Triggers: browser.disconnected,
-  no desktop browser connected, browser toolset, probe before tabs.open,
-  desktop browser attach, browser fallback.
+  Route browser work across agent toolsets — probe the desktop toolset
+  read-only before mutating calls, fall back to independent automation stacks,
+  verify-then-handoff for show-the-user intents. Not for MCP enablement
+  (install-assistant-skill); browser tool routing. Triggers:
+  browser.disconnected, no desktop browser connected, browser toolset, probe
+  before tabs.open, desktop browser attach, browser fallback.
 license: Apache-2.0
 compatibility: opencode
 metadata:

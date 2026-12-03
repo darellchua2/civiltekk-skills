@@ -4,6 +4,7 @@ description: >-
   Implement and audit web accessibility — WCAG 2.1, ARIA, keyboard navigation,
   contrast, screen readers, axe-core/Lighthouse audits, semantic HTML, focus
   management.
+  Not for visual design review (uiux-review-skill); WCAG/a11y implementation and audit.
 license: Apache-2.0
 compatibility: opencode
 category: Framework-Specific

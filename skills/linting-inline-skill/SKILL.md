@@ -1,11 +1,11 @@
 ---
 name: linting-inline-skill
 description: >-
-  In-session linting delegate — discovers the language linter, runs it scoped to
-  touched files only, applies gate semantics from verification-loop-skill, and
-  fixes or reports findings inline. Decision tree with skip rules, scope bounds,
-  enforcement deltas, and output contract. Triggers: inline lint, lint
-  in-session, plan-execution-skill --inline linting step.
+  In-session linting delegate — discovers the language linter, runs it scoped
+  to touched files, applies verification-loop-skill gate semantics, fixes or
+  reports findings inline. Decision tree: skip rules, scope bounds. Triggers:
+  inline lint, lint in-session, plan-execution-skill --inline linting step.
+  Not for lint rule reference (language-linting-skill); executes scoped lints.
 license: Apache-2.0
 compatibility: opencode
 metadata:

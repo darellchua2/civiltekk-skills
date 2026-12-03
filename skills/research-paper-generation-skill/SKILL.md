@@ -6,6 +6,7 @@ description: >-
   validation, pandoc DOCX conversion, and the Horseshoe method for journal
   conventions. Triggers: research paper, paper draft, journal submission,
   horseshoe paper.
+  Not for executing literature searches (autoresearch-research-subagent does).
 license: Apache-2.0
 compatibility: opencode
 category: Academic & Research Writing

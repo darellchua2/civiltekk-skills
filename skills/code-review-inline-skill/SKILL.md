@@ -1,11 +1,11 @@
 ---
 name: code-review-inline-skill
 description: >-
-  In-session code-review delegate — loads reviewer-baseline-skill first, then
-  the deployed code-review-subagent.md as its checklist, and runs the
-  severity-gated diff review inline. Thin wrapper: the agent file stays the
-  single checklist source; never spawns a subagent. Triggers: inline code
-  review, review diff in-session, v2 pipeline Step 9.
+  In-session code-review delegate — loads reviewer-baseline-skill, then the
+  deployed code-review-subagent.md checklist, and runs the severity-gated diff
+  review inline. Thin wrapper; never spawns a subagent. Triggers: inline code
+  review, review diff in-session, v2 pipeline Step 9. Not for PLAN design
+  review (architecture-review-skill); diff-scoped review only.
 license: Apache-2.0
 compatibility: opencode
 metadata:

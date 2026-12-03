@@ -1,14 +1,13 @@
 ---
 name: civiltekk-documentation-sync-skill
 description: >-
-  Documentation sync and drift auditing for the configurator repo — update
-  setup.sh, setup.ps1, README.md, and AGENTS.md counts and listings when
-  adding or removing skills/subagents; audit and auto-fix doc drift across
-  PLAN, README, AGENTS.md, deploy scripts (count sync, PLAN-vs-reality
-  drift, orphan references). Triggers: sync docs, adding a new skill or
-  subagent, update skill counts, verify documentation accuracy, doc drift,
-  audit documentation consistency, count mismatch, orphan references,
-  stale PLAN checkboxes.
+  Documentation sync and drift auditing — update setup.sh, setup.ps1,
+  README.md, AGENTS.md counts and listings on skill-list changes; audit and
+  auto-fix doc drift (count sync, PLAN-vs-reality drift, orphan references).
+  Triggers: sync docs, adding a new skill or subagent, update skill counts,
+  verify documentation accuracy, doc drift, audit documentation consistency,
+  count mismatch, orphan references, stale PLAN checkboxes. Not for skill
+  audits (opencode-skills-maintainer-skill); configurator doc drift.
 license: Apache-2.0
 compatibility: opencode
 metadata:

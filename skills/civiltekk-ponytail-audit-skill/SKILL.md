@@ -2,12 +2,12 @@
 name: civiltekk-ponytail-audit-skill
 description: >-
   Over-engineering audits and debt tracking — whole-repo audit (ranked
-  delete/stdlib/native/yagni/shrink findings, net removable count, one-shot
-  report), diff-only review (concrete replacements), and `ponytail:` comment
-  harvest into a debt ledger (ceiling + upgrade trigger per marker, no-trigger
-  rot). Triggers: audit for over-engineering, find bloat, what can I delete,
-  over-engineered diff, simplify this change, review for bloat, ponytail
-  shortcuts, what did ponytail defer, tech debt markers.
+  delete/stdlib/native/yagni findings, net removable count), diff-only review,
+  and `ponytail:` harvest into a debt ledger (ceiling + trigger). Triggers:
+  audit for over-engineering, find bloat, what can I delete, over-engineered
+  diff, simplify this change, review for bloat, ponytail shortcuts, what did
+  ponytail defer, tech debt markers. Not for code review
+  (code-review-inline-skill); over-engineering and debt audits.
 license: Apache-2.0
 compatibility: opencode
 category: Code Quality

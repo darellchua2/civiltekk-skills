@@ -1,11 +1,12 @@
 ---
 name: testing-inline-skill
 description: >-
-  In-session testing delegate — runs the testing workflow inline (no subagent):
-  language/framework test discovery, scoped test writing for current-diff files,
-  execution and failure triage. Decision tree with skip rules, scope bounds,
-  enforcement deltas, and output contract. Triggers: inline testing, write
-  tests in-session, plan-execution-skill --inline testing step.
+  In-session testing delegate — runs the testing workflow inline (no
+  subagent): language/framework test discovery, current-diff test writing,
+  execution and failure triage. Decision tree: skip rules, scope bounds,
+  output contract. Triggers: inline testing, write tests in-session,
+  plan-execution-skill --inline testing step. Not for TDD methodology
+  (tdd-workflow-skill); current-diff test execution.
 license: Apache-2.0
 compatibility: opencode
 metadata:

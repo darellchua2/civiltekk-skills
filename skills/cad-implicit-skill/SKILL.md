@@ -3,6 +3,7 @@ name: cad-implicit-skill
 description: >-
   Create and render browser-native implicit CAD (.implicit.js/.mjs) — GLSL
   signed-distance fields, smooth booleans, TPMS fields. Experimental.
+  Not for STEP/mesh CAD (cad-generation-skill); implicit.js browser-native only.
 license: Apache-2.0
 compatibility: opencode
 category: CAD & Hardware Design

@@ -2,13 +2,13 @@
 name: civiltekk-startup-docs-skill
 description: >-
   Founder business documents and startup presentations — reports, quotations,
-  spreadsheets, presentations with professional formatting, plus pitch deck
-  structures, board updates, launch decks, palettes, investor-readiness
-  checklists. Triggers: create a report, generate quotation, make a
-  spreadsheet, prepare a proposal, build a financial model, create a tracking
-  sheet, draft an investor update, pitch deck, investor deck, board deck,
-  board update, demo day, product launch slides, Series A deck, pre-seed
-  deck, investor-readiness.
+  spreadsheets, presentations, pitch/board/launch decks, palettes,
+  investor-readiness checklists. Triggers: create a report, generate
+  quotation, make a spreadsheet, prepare a proposal, build a financial model,
+  create a tracking sheet, draft an investor update, pitch deck, investor
+  deck, board deck, board update, demo day, product launch slides, Series A
+  deck, pre-seed deck, investor-readiness. Not for office-format surgery
+  (office-document-router-skill); founder documents.
 license: Apache-2.0
 compatibility: opencode
 category: Startup/Business

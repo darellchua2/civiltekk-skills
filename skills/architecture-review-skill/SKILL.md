@@ -2,10 +2,11 @@
 name: architecture-review-skill
 description: >-
   Solution-architect review methodology — decision-tree target routing,
-  layer/dependency review axes, transitive blast-radius gate, finding schema,
-  and severity rubric for architecture and PLAN design review. Loaded by
-  architecture-review-subagent and inline pipeline arms. Triggers:
-  architecture review, blast radius, plan review, inline arch review.
+  layer/dependency review axes, transitive blast-radius gate, finding schema
+  and severity rubric for architecture and PLAN design review. Not for
+  line-level code review (code-review-inline-skill); system design and blast
+  radius. Triggers: architecture review, blast radius, plan review, inline
+  arch review.
 license: Apache-2.0
 compatibility: opencode
 metadata:

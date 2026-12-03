@@ -4,6 +4,7 @@ description: >-
   Audit code and dependencies for vulnerabilities — OWASP Top 10, npm
   audit/pip-audit, secret detection, XSS/CSRF, security headers, vibeguard
   masking.
+  Not for auth implementation (authentication-authorization-skill); audits only.
 license: Apache-2.0
 compatibility: opencode
 metadata:

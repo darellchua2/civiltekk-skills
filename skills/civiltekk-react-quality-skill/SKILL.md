@@ -6,10 +6,10 @@ description: >-
   optimization — triggers: react performance, nextjs optimization, bundle
   size, waterfall, slow page, unnecessary re-renders. hooks-antipatterns:
   stale useState from props, StrictMode double-execution, dependency traps,
-  stale refs, toast.promise leaks. render-antipatterns: missing fragment
-  keys, unsafe JSON.parse, revalidatePath/redirect swallowing, ssr:false
-  hydration. ts-dry: apply the DRY principle to eliminate TypeScript code
-  duplication with refactoring patterns.
+  stale refs, toast.promise leaks. render-antipatterns: missing fragment keys,
+  unsafe JSON.parse, revalidatePath/redirect swallowing, ssr:false hydration.
+  ts-dry: DRY TypeScript refactoring patterns. Not for deployment
+  (amplify-nextjs-deployment-skill); quality routes only.
 license: Apache-2.0
 compatibility: opencode
 metadata:

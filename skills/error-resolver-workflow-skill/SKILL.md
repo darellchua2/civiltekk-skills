@@ -5,6 +5,7 @@ description: >-
   agents, skills, or the harness misbehave (config validation, permissions,
   fix recommendations). Triggers: error, stack trace, agent not working,
   skill not triggering, agent ignoring instructions.
+  Not for logging setup (logging-observability-skill); error diagnosis.
 license: Apache-2.0
 compatibility: opencode
 metadata:
