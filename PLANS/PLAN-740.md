@@ -103,3 +103,5 @@ LOG review-fix 06f5e3e: doctor desktop role now resolves the PATH owner via read
 GATE 06f5e3e tier=full lint=t(bash -n; shellcheck unavailable) typecheck=n.a build=n.a unit=t(full suite on FIXED tree: 751 ok / 6 not-ok identical to dev base = #739; test_setup_flavor 7/7) e2e=n.a
 LOG red-fix-1 2124a86: test_setup_flavor doctor test 6 gains the /opt/OpenCode presence skip-guard (CI machines lack the deb; caught reviewing the inherited-red CI run)
 GATE 2124a86 tier=full lint=t(bash -n) typecheck=n.a build=n.a unit=t(full suite: 751 ok / 6 not-ok identical to dev base = #739; test_setup_flavor 7/7) e2e=n.a
+LOG rebase-red-fix 77f79ff: post-#739-merge rebase exposed machine-state dependence in flavor test 6 (owner-machine shape) — added the owner skip-guard
+GATE 77f79ff tier=full lint=t(bash -n) typecheck=n.a build=n.a unit=t(full suite on rebased+fixed tree: 756 ok / 3 skips / 0 not-ok) e2e=n.a
