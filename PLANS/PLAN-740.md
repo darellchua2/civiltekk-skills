@@ -96,3 +96,4 @@ None (single ticket; no blocked-by).
 GATE ede4434 tier=light lint=t typecheck=n.a build=n.a unit=t(probe) e2e=n.a
 GATE 71a711c tier=light lint=t(bash -n; shellcheck unavailable) typecheck=n.a build=n.a unit=t(3-function probe: skip+hint, update path, -C path) e2e=n.a
 GATE 6b27fec tier=light lint=t(bash -n; shellcheck unavailable) typecheck=n.a build=n.a unit=t(live sandbox doctor: desktop row, no rm lines, symlink hint) e2e=n.a
+GATE dd853b3 tier=light lint=t(bash -n; shellcheck unavailable) typecheck=n.a build=n.a unit=t(7/7 bats test_setup_flavor; doctor live probes case A owner-symlink / B no-PATH) e2e=n.a
