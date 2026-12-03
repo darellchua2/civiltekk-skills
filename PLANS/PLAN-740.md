@@ -62,13 +62,15 @@ code review backstops unconditionally).
     — **Consumers affected:** doctor plan mode (print-only)
 
 ### Phase 4: windows mirror + tests
-- [ ] **4.1** `deploy/setup.ps1`: extend the flavor-aware header comment with the desktop-deb line; `setup.cmd` untouched
+- [x] **4.1** `deploy/setup.ps1`: extend the flavor-aware header comment with the desktop-deb line; `setup.cmd` untouched
     — **Why:** the ps1 is the delegation launcher; its doc must not teach the old four-flavor model
     — **Done when:** the header names the desktop flavor with zero logic change
+    — **Done:** header comment extended above the param block (no pin contact — `$Select` arm untouched); setup.cmd not modified; files: deploy/setup.ps1; fixes: none
     — **Consumers affected:** `setup.cmd` (forwarder, unchanged), readers
-- [ ] **4.2** Add `tests/test_setup_flavor.bats`: desktop classification, `setup_opencode` / `update_opencode_cli` / `check_for_updates_only` routing, doctor table + no-rm + symlink hint
+- [x] **4.2** Add `tests/test_setup_flavor.bats`: desktop classification, `setup_opencode` / `update_opencode_cli` / `check_for_updates_only` routing, doctor table + no-rm + symlink hint
     — **Why:** the ticket requires new coverage; the flavor functions had zero prior pinning
     — **Done when:** `bats tests/test_setup_flavor.bats` passes in a sandboxed HOME
+    — **Done:** 7 tests, 7/7 green; fixed one bats `run`-subshell global assertion (direct call for OPENCODE_BIN_PATH); files: tests/test_setup_flavor.bats; fixes: test-assertion fix only
     — **Consumers affected:** bats suite
 
 ### Phase 5: verification gate
