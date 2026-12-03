@@ -63,9 +63,9 @@
     — **Why:** 74 mechanical edits need one deterministic pass; manual per-file editing invites drift
     — **Done when:** boundary scan flags 0 skills; script diff summary shows 74 files touched
     — **Consumers affected:** registry (step 3.4)
-- [ ] **3.3** Word-fit pass: for descriptions exceeding 50 words after clause append (~29 candidates), trim redundancy — never trigger phrases, never the boundary clause
-    — **Why:** house frontmatter contract caps descriptions at 50 words; untrimmed clauses would break it at scale
-    — **Done when:** every edited description ≤50 words with triggers intact
+- [ ] **3.3** Word-fit pass: descriptions ≤50 words pre-edit stay ≤50 after clause (light trim); the 9 pre-existing over-cap descriptions (pr-workflow 116w, zai-media 103w, opentofu 95w, nextjs 86w, react-quality 68w, doc-sync 68w, startup-docs 68w, ponytail-audit 63w, context-optimization 59w) take a short clause and must not grow past pre-edit length — full compression deferred
+    — **Why:** house contract caps descriptions at 50 words, but rewriting 116-word routing surfaces mid-batch risks semantic loss on critical workflow skills
+    — **Done when:** every edited description ≤50 words where pre-edit ≤50; over-cap nine no longer than pre-edit; triggers intact everywhere
     — **Consumers affected:** description consumers (loader/registry)
 - [ ] **3.4** Regenerate `installer/registry.json` (`node installer/build-registry.mjs`) and commit phase 3 (`feat(skills): boundary clauses for skill descriptions`) — source + generated artifact in one commit
     — **Why:** registry is generated; same-commit regeneration is the drift guard
