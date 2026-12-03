@@ -2,9 +2,11 @@
 name: opencode-skills-maintainer-skill
 description: >-
   Author, audit, and generalize OpenCode agents and skills in one lifecycle —
-  create per the frontmatter contract, validate and scan for bloat, redundancy
-  and token cost, then generalize beyond origin. Triggers: create skill,
-  author agent, audit skills, generalize skill, de-specify skill.
+  create per the frontmatter contract, validate bloat, redundancy and token
+  cost, de-specify beyond origin. Not for installing catalog entries
+  (install-assistant-skill) or syncing deploy docs
+  (civiltekk-documentation-sync-skill). Triggers: create skill, author agent,
+  audit skills, generalize skill, de-specify skill.
 license: Apache-2.0
 compatibility: opencode
 metadata:
@@ -15,7 +17,7 @@ category: OpenCode Meta
 
 ## What I do
 
-Audit the skill library: structure validation, bloat/regrowth detection, redundancy mapping, consolidation candidates, subagent-skill suitability, quantitative duplication scoring, token-cost analysis.
+One lifecycle over `skills/` and `agents/`: author new entries per the frontmatter contract (create), validate and scan existing ones — structure, bloat/regrowth, redundancy, subagent suitability, duplication scoring, token cost (audit), and de-specify or split entries beyond their origin (generalize).
 
 ## When to use me
 
@@ -26,13 +28,13 @@ Audit the skill library: structure validation, bloat/regrowth detection, redunda
 - Checking which subagents can legitimately load which skills (#60)
 - Scoring skill-pair overlap and hunting token waste
 
-## Routes (lifecycle)
+## Route decision tree (first match wins)
 
-| Route | When | Read |
-|-------|------|------|
-| create | authoring or editing an agent/skill | `references/creation.md` + the variant side file it names |
-| audit | validating/scanning existing skills | this file's passes below |
-| generalize | de-specifying or splitting a skill beyond its origin | `references/generalize.md` |
+1. Installing or enabling an existing catalog skill/subagent/MCP? → **not me** — `install-assistant-skill`
+2. Syncing README/setup counts or docs after a skill-list change? → **not me** — `civiltekk-documentation-sync-skill`
+3. Authoring a new skill/agent, or editing one? → **create** — read `references/creation.md` + the variant side file it names
+4. De-specifying or splitting a skill beyond its origin? → **generalize** — read `references/generalize.md`
+5. Anything else about existing skills (validate, scan, overlap, cost)? → **audit** — run the passes below
 
 ## Validation (one pass)
 
@@ -52,8 +54,8 @@ node installer/build-registry.mjs --check  # from repo root
 
 A skill encodes only house-specific content; model-known textbook/vendor docs are bloat. Flag:
 
-- Category A/B/E SKILL.md **> 300 lines** (E exempt when a `reference.md` sibling exists and SKILL.md ≤ 200)
-- Category C (house workflow) SKILL.md **> 600 lines** — workflows legitimately run long; this ceiling catches regrowth, not legitimacy
+- Textbook/concept, Vendor-API-reference and Office/media SKILL.md **> 300 lines** (Office/media exempt when a `reference.md` sibling exists and SKILL.md ≤ 200) — categories per `references/authoring-skill.md`
+- House-workflow SKILL.md **> 600 lines** — workflows legitimately run long; this ceiling catches regrowth, not legitimacy
 - Any trimmed skill (contains a `> Removed 2026-09` marker) whose body re-adds spec re-quotation, vendor doc dumps, or example catalogs
 - **Description without boundary clause** — descriptions lacking a "not for X" / "use when" decision boundary; colliding families (lint, test-gen, ticket, grill) then route unpredictably
 - **Tutorial-fence density** — non-template skills with >12 code fences (template/reference skills whose fences ARE the payload are exempt)
@@ -140,7 +142,7 @@ If invoked on an iterative task, prompt ONCE per session: "This looks iterative.
 
 ### Skill-specific patterns
 
-**Citation-drift check** (rule): flag any SKILL.md containing iteration-related keywords (`{"pass"`, `Iterations:`, `results.tsv`, `keep/revert`, `stuck detection`) WITHOUT a corresponding `autoresearch-skill/references/` citation. Also verify `metadata.protocol: autoresearch-opt-in` frontmatter is present iff `## Iteration Protocol` section is present. **Stuck detection:** 3 consecutive audits with same finding → escalate severity. See `evaluator-contract.md` + `stuck-detection.md`.
+Run the Citation drift audit pass above, unchanged. **Stuck detection:** 3 consecutive audits with same finding → escalate severity — see `autoresearch-skill/references/stuck-detection.md`.
 
 ### Citations
 - `autoresearch-skill/references/evaluator-contract.md`
