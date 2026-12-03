@@ -105,19 +105,22 @@
     — **Done:** flag-table rows for --install-desktop/-InstallDesktop and --doctor/-Doctor + Install-policy prose paragraph + prerequisites line updated to the non-nvm wording. files: README.md; fixes: none
 
 ### Phase 6: Verification gate (full tier)
-- [ ] **6.1** `bash -n deploy/setup.sh` exits 0.
+- [x] **6.1** `bash -n deploy/setup.sh` exits 0.
     — **Why:** syntax gate before any behavioral run.
     — **Done when:** exit code 0 with no output.
     — **Consumers affected:** all.
-- [ ] **6.2** `npx -y bats tests/deploy_delegate.bats tests/test_setup_shim.bats tests/test_setup_ps1_vars.bats` exits 0 with counts 5/5/6 (`npx -y bats -c` per file matches baseline — bats is not installed locally; counts recorded in Technical Notes).
+    — **Done:** exit 0, no output. files: none; fixes: none
+- [x] **6.2** `npx -y bats tests/deploy_delegate.bats tests/test_setup_shim.bats tests/test_setup_ps1_vars.bats` exits 0 with counts 5/5/6 (`npx -y bats -c` per file matches baseline — bats is not installed locally; counts recorded in Technical Notes).
     — **Why:** the three suites pin the structural contracts this change touches (delegation order, shim source-ability + build_plan output, ps1 StrictMode/delegation).
     — **Done when:** exit 0 AND per-file `bats -c` output equals `5`, `5`, `6` (any drift = a pinned test was lost or added outside this plan's scope).
     — **Consumers affected:** CI.
-- [ ] **6.3** Live smoke on this machine (standalone flavor, post-cleanup): `--doctor -y` exits 0 with one PATH owner; `--install-desktop -d -y` exits 0 printing `[DRY-RUN]` lines and downloads nothing; `--skills-only -d -y` exits 0 (deploy path regression); `-C -y` exits 0 naming `standalone`; `--update -y` exits 0 naming the standalone update path without running npm.
+    — **Done:** 16/16 bats ok (5/5/6 counts unchanged). files: none; fixes: none
+- [x] **6.3** Live smoke on this machine (standalone flavor, post-cleanup): `--doctor -y` exits 0 with one PATH owner; `--install-desktop -d -y` exits 0 printing `[DRY-RUN]` lines and downloads nothing; `--skills-only -d -y` exits 0 (deploy path regression); `-C -y` exits 0 naming `standalone`; `--update -y` exits 0 naming the standalone update path without running npm.
     — **Why:** the ticket's behavioral ACs are only proven against a real flavor-diverse → clean machine; this host is that fixture.
     — **Done when:** all five invocations exit 0 with the named output signals, each prefixed with `export PATH="$HOME/.opencode/bin:$PATH";` (a fresh non-interactive shell does not source the bashrc PATH append — without the export, flavor resolves `none` and the `--update -y` none-branch would auto-install an npm duplicate mid-verification; counterexamples: pre-change, `--doctor`/`--install-desktop` are unknown-option errors that exit 1).
     — **Consumers affected:** none (read-only or dry-run invocations).
-- [ ] **6.4** Write the gate memo (`tier=full` line) into this PLAN's `## Trace` section for the final tree.
+    — **Done:** 5/5 smoke invocations exit 0 with named signals (doctor single PATH owner; desktop DRY-RUN + zero tmp dirs; skills-only completes; -C and --update name standalone). files: none; fixes: none
+- [x] **6.4** Write the gate memo (`tier=full` line) into this PLAN's `## Trace` section for the final tree.
     — **Why:** pipeline Step 10a cites the memo SHA in the PR body; `verification-loop-skill` contract.
     — **Done when:** `## Trace` section contains a `GATE <short-sha> tier=full` line whose short-sha matches the last implementation commit.
     — **Consumers affected:** PR creation (Step 10a).
