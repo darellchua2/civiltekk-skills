@@ -99,3 +99,5 @@ GATE 71a711c tier=light lint=t(bash -n; shellcheck unavailable) typecheck=n.a bu
 GATE 6b27fec tier=light lint=t(bash -n; shellcheck unavailable) typecheck=n.a build=n.a unit=t(live sandbox doctor: desktop row, no rm lines, symlink hint) e2e=n.a
 GATE dd853b3 tier=light lint=t(bash -n; shellcheck unavailable) typecheck=n.a build=n.a unit=t(7/7 bats test_setup_flavor; doctor live probes case A owner-symlink / B no-PATH) e2e=n.a
 GATE 3205830 tier=full lint=t(bash -n; shellcheck unavailable) typecheck=n.a build=n.a unit=t(full suite 751 ok / 6 not-ok, failure set identical to pristine dev@889f7c7 = #739 pre-existing; test_setup_flavor 7/7) e2e=n.a
+LOG review-fix 06f5e3e: doctor desktop role now resolves the PATH owner via readlink -f (uncommitted refinement caught by inline review — pushed tree had the stale string-equality form)
+GATE 06f5e3e tier=full lint=t(bash -n; shellcheck unavailable) typecheck=n.a build=n.a unit=t(full suite on FIXED tree: 751 ok / 6 not-ok identical to dev base = #739; test_setup_flavor 7/7) e2e=n.a
