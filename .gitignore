@@ -127,3 +127,4 @@ docs/OpenCode-Agent-Tooling-Research-2026-09-24.interactive.html
 !LEARNINGS/anti-patterns/removed-taxonomy-table-orphans-inline-references.md
 !LEARNINGS/anti-patterns/npm-uninstall-g-noops-on-stale-nvm-trees.md
 !LEARNINGS/anti-patterns/inventory-scanners-false-positive-installer-compat-aliases.md
+!LEARNINGS/anti-patterns/textwrap-hyphen-breaks-frontmatter-scalars.md
