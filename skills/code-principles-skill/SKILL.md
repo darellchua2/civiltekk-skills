@@ -7,8 +7,7 @@ description: >-
   design or review question to the right principle route.
 license: Apache-2.0
 compatibility: opencode
-metadata:
-  protocol: autoresearch-opt-in
+metadata: {}
 category: Code Quality
 ---
 
@@ -42,7 +41,8 @@ Route files open with their own **Load when / Skip when** lines.
   = smells + SOLID), run them sequentially — never preload both.
 - The three retrofitted routes' iteration-protocol sections are OPT-IN:
   engage only for autonomous keep/revert loop tasks (protocol source:
-  `autoresearch-skill`).
+  `autoresearch-skill`, loop contract:
+  `autoresearch-skill/references/evaluator-contract.md`).
 - Each route file owns its detail; this router never restates it.
 
 ## Gates
