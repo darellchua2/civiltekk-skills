@@ -1355,7 +1355,7 @@ normalize_version() {
 }
 
 # Classify the resolved `opencode` binary into an install flavor (#729).
-# Sets OPENCODE_FLAVOR (npm|standalone|brew|other|none) + OPENCODE_BIN_PATH
+# Sets OPENCODE_FLAVOR (npm|standalone|brew|desktop|other|none) + OPENCODE_BIN_PATH
 # and echoes the flavor. One classification owner for setup_opencode /
 # update_opencode_cli / check_for_updates_only / opencode_doctor — scattered
 # path checks are how the 6-install pileup stayed invisible. String-matches
@@ -1378,6 +1378,10 @@ detect_opencode_flavor() {
             OPENCODE_FLAVOR="brew" ;;
         */node_modules/*|*/.nvm/*)
             OPENCODE_FLAVOR="npm" ;;
+        */opt/OpenCode/*)
+            # OpenCode Desktop package (Linux .deb installs to /opt/OpenCode and
+            # bundles its own full CLI — #740). Updates ship with the package.
+            OPENCODE_FLAVOR="desktop" ;;
         *)
             OPENCODE_FLAVOR="other" ;;
     esac
@@ -2574,11 +2578,12 @@ setup_opencode() {
 
     detect_opencode_flavor
     case "$OPENCODE_FLAVOR" in
-        standalone|brew|other)
+        standalone|brew|other|desktop)
             log_success "OpenCode ${OPENCODE_FLAVOR} install detected at ${OPENCODE_BIN_PATH} — npm install skipped"
             case "$OPENCODE_FLAVOR" in
                 standalone) log_info "Update it with: curl -fsSL https://opencode.ai/v2/install | bash" ;;
                 brew)       log_info "Update it with: brew upgrade" ;;
+                desktop)    log_info "Update it with: ./deploy/setup.sh --install-desktop (Desktop package re-download)" ;;
                 other)      log_info "Non-standard install location — update it via its own mechanism" ;;
             esac
             return 0
@@ -2705,6 +2710,11 @@ update_opencode_cli() {
             ;;
         brew)
             log_info "OpenCode brew install at ${OPENCODE_BIN_PATH} — update with: brew upgrade"
+            return 0
+            ;;
+        desktop)
+            log_info "OpenCode Desktop bundled CLI at ${OPENCODE_BIN_PATH} — updates ship with the Desktop package (#740)"
+            log_info "Update it with: ./deploy/setup.sh --install-desktop (Desktop package re-download)"
             return 0
             ;;
         other)
@@ -4220,7 +4230,7 @@ opencode_doctor() {
     done
     for p in "$HOME/.opencode/bin/opencode" "$HOME/.opencode/bin/opencode2" \
              "$HOME/.local/bin/opencode" /usr/local/bin/opencode /usr/bin/opencode \
-             "$HOME/.bun/bin/opencode"; do
+             "$HOME/.bun/bin/opencode" "/opt/OpenCode/resources/opencode-cli"; do
         [ -e "$p" ] && paths+=("$p")
     done
     brew_prefix=$(brew --prefix 2>/dev/null || true)
@@ -4238,6 +4248,7 @@ opencode_doctor() {
     local owner_dir=""
     [ -n "$owner" ] && owner_dir=$(dirname "$owner")
     local -a cleanup=()
+    local desktop_hint=0 desktop_path=""
     for p in "${paths[@]:-}"; do
         [ -n "$p" ] || continue
         real=$(readlink -f "$p" 2>/dev/null) || real="$p"
@@ -4245,6 +4256,7 @@ opencode_doctor() {
             */.opencode/*) flavor="standalone" ;;
             */Cellar/*|/opt/homebrew/*|/home/linuxbrew/*) flavor="brew" ;;
             */node_modules/*|*/.nvm/*) flavor="npm" ;;
+            */opt/OpenCode/*) flavor="desktop" ;;
             *) flavor="other" ;;
         esac
         if command_exists timeout; then
@@ -4261,8 +4273,22 @@ opencode_doctor() {
         if [ "$(basename "$p")" = "opencode2" ] && [ -n "$owner_dir" ] && [ "$(dirname "$p")" = "$owner_dir" ]; then
             role="compat alias"
         fi
+        # The Desktop package owns and updates its bundled CLI (#740) — it is
+        # never a stale copy; removing it would break the Desktop app. When
+        # PATH resolves to this same engine (directly or via symlink), it IS
+        # the owner.
+        if [ "$flavor" = "desktop" ]; then
+            owner_real="$(readlink -f "$owner" 2>/dev/null || true)"
+            if [ -n "$owner_real" ] && [ "$owner_real" = "$real" ]; then
+                role="PATH owner"
+            else
+                role="desktop engine"
+                desktop_hint=1
+                [ -z "$desktop_path" ] && desktop_path="$real"
+            fi
+        fi
         printf "  %-56s %-11s %-9s %s\n" "$p" "$flavor" "$ver" "$role"
-        if [ "$role" != "PATH owner" ] && [ "$role" != "compat alias" ]; then
+        if [ "$role" != "PATH owner" ] && [ "$role" != "compat alias" ] && [ "$role" != "desktop engine" ]; then
             if [ -d "$real" ]; then
                 cleanup+=("rm -rf '$p'")
             else
@@ -4281,6 +4307,12 @@ opencode_doctor() {
         done
     else
         echo "No stale copies — single install, nothing to clean up."
+    fi
+    if [ "$desktop_hint" = 1 ]; then
+        echo ""
+        echo "Desktop-bundled CLI present (owned by the OpenCode Desktop package — never remove):"
+        echo "  optional: expose it on PATH instead of a second install —"
+        echo "    ln -sf '$desktop_path' /usr/local/bin/opencode"
     fi
     return 0
 }
@@ -4988,6 +5020,7 @@ check_for_updates_only() {
         case "$OPENCODE_FLAVOR" in
             standalone) log_info "Updates via: curl -fsSL https://opencode.ai/v2/install | bash" ;;
             brew)       log_info "Updates via: brew upgrade" ;;
+            desktop)    log_info "Updates via: ./deploy/setup.sh --install-desktop (Desktop package re-download)" ;;
             other)      log_info "Updates via this install's own mechanism" ;;
         esac
         update_last_check_time

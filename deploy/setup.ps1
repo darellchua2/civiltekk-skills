@@ -17,7 +17,9 @@
 #           curl installer (https://opencode.ai/v2/install) is primary and
 #           node-version-independent; setup.sh never touches a non-npm
 #           install (the legacy opencode-ai npm package is the frozen v1
-#           line; #499).
+#           line; #499). The OpenCode Desktop bundled CLI (Linux .deb,
+#           /opt/OpenCode) classifies as the desktop flavor; updates ride
+#           -InstallDesktop (package re-download), never npm (#740).
 #           Coding-agent detection + pi/codex Z.AI key seeding (#573) are
 #           inherited the same way — they live in setup.sh only.
 # Previous native-PowerShell behavior is preserved through the flag mapping
