@@ -87,4 +87,4 @@ None (single ticket; no blocked-by).
 
 ## Trace
 
-GATE <phase1> tier=light lint=t typecheck=n.a build=n.a unit=t(probe) e2e=n.a
+GATE ede4434 tier=light lint=t typecheck=n.a build=n.a unit=t(probe) e2e=n.a
