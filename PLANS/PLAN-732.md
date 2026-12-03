@@ -97,3 +97,4 @@ None (no blocked-by).
 - worktree-pipeline anchor breakage → 2.1 survey before any move; stub carries cited anchors.
 
 ## Trace
+- GATE e2df3e0 tier=full — build: build-registry.mjs --check green (registry = descriptions+generatedAt only); unit: test_skill_isolation 4 ok, init 46 ok, test_count_drift 7 ok, skill_profiles 8 ok; one-pass 79/79 YAML ok; citation drift 0; boundary scan 0; word-cap violations 0; trigger regressions 0; worktree-pipeline-skill 461 lines ≤ 600
