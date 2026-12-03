@@ -31,9 +31,10 @@ code review backstops unconditionally).
 ## Implementation Phases
 
 ### Phase 1: flavor classification
-- [ ] **1.1** Add `*/opt/OpenCode/*) OPENCODE_FLAVOR="desktop" ;;` to `detect_opencode_flavor`'s case (before the generic `*)`) and update the function comment's flavor list
+- [x] **1.1** Add `*/opt/OpenCode/*) OPENCODE_FLAVOR="desktop" ;;` to `detect_opencode_flavor`'s case (before the generic `*)`) and update the function comment's flavor list
     — **Why:** the classification owner must know the desktop layout before any caller can branch on it
     — **Done when:** a PATH-resolved symlink to `/opt/OpenCode/resources/opencode-cli` classifies as `desktop`
+    — **Done:** case arm added after npm, before `*)`; comment lists `desktop`; sandbox probe (`$T/opt/OpenCode/resources/opencode-cli` via PATH symlink) returns `desktop`; `bash -n` green; files: deploy/setup.sh; fixes: none
     — **Consumers affected:** `setup_opencode`, `update_opencode_cli`, `check_for_updates_only`, `opencode_doctor`
 
 ### Phase 2: update-path routing
@@ -85,3 +86,5 @@ None (single ticket; no blocked-by).
 - `readlink -f` Git Bash edge cases → classification falls back to the unresolved path (existing behavior preserved verbatim).
 
 ## Trace
+
+GATE <phase1> tier=light lint=t typecheck=n.a build=n.a unit=t(probe) e2e=n.a

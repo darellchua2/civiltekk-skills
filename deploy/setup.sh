@@ -1355,7 +1355,7 @@ normalize_version() {
 }
 
 # Classify the resolved `opencode` binary into an install flavor (#729).
-# Sets OPENCODE_FLAVOR (npm|standalone|brew|other|none) + OPENCODE_BIN_PATH
+# Sets OPENCODE_FLAVOR (npm|standalone|brew|desktop|other|none) + OPENCODE_BIN_PATH
 # and echoes the flavor. One classification owner for setup_opencode /
 # update_opencode_cli / check_for_updates_only / opencode_doctor — scattered
 # path checks are how the 6-install pileup stayed invisible. String-matches
@@ -1378,6 +1378,10 @@ detect_opencode_flavor() {
             OPENCODE_FLAVOR="brew" ;;
         */node_modules/*|*/.nvm/*)
             OPENCODE_FLAVOR="npm" ;;
+        */opt/OpenCode/*)
+            # OpenCode Desktop package (Linux .deb installs to /opt/OpenCode and
+            # bundles its own full CLI — #740). Updates ship with the package.
+            OPENCODE_FLAVOR="desktop" ;;
         *)
             OPENCODE_FLAVOR="other" ;;
     esac
