@@ -91,3 +91,4 @@ None (single ticket; no blocked-by).
 ## Trace
 
 GATE ede4434 tier=light lint=t typecheck=n.a build=n.a unit=t(probe) e2e=n.a
+GATE 71a711c tier=light lint=t(bash -n; shellcheck unavailable) typecheck=n.a build=n.a unit=t(3-function probe: skip+hint, update path, -C path) e2e=n.a
