@@ -3,10 +3,10 @@ name: civiltekk-api-spec-skill
 description: >-
   Design and document APIs — REST conventions, OpenAPI/Swagger generation,
   GraphQL schemas, versioning, pagination, rate limiting, error formats,
-  HATEOAS — and detect OpenAPI contract changes, classify breaking vs
-  additive, map consumer impact, generate migration plans (oasdiff).
-  Triggers: openapi diff, api contract, breaking change, contract review,
-  spec changed, regenerate client.
+  HATEOAS — and detect contract changes with migration plans (oasdiff). Not
+  for API implementation (civiltekk-python-backend-skill); contract design and
+  docs. Triggers: openapi diff, api contract, breaking change, contract
+  review, spec changed, regenerate client.
 license: Apache-2.0
 compatibility: opencode
 metadata:

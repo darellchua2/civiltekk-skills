@@ -6,6 +6,7 @@ description: >-
   animation, plugins (Flip, Draggable, SplitText…), utils, React (useGSAP),
   Vue/Svelte lifecycles, and 60fps performance. Routes each animation task to
   the right specialist route.
+  Not for non-animation UI (frontend-design-skill); GSAP animation only.
 license: MIT
 compatibility: opencode
 category: Frontend Animation

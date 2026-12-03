@@ -1,13 +1,13 @@
 ---
 name: civiltekk-context-optimization-skill
 description: >-
-  Token-overhead audits across agents, skills, and MCP servers (classification
-  + optimization recommendations) and context-compaction strategy that
-  preserves critical information while reducing token usage. Triggers: audit
-  context budget, context budget, token overhead, how much context am I
-  using, audit config bloat, check skill overhead, compact context,
-  summarize session, reduce context, what can we drop, session getting
-  long, preserve key decisions.
+  Token-overhead audits across agents, skills, MCP servers; compaction
+  preserving critical information at lower token cost. Triggers: audit context
+  budget, context budget, token overhead, how much context am I using, audit
+  config bloat, check skill overhead, compact context, summarize session,
+  reduce context, what can we drop, session getting long, preserve key
+  decisions. Not for skill authoring audits
+  (opencode-skills-maintainer-skill).
 license: Apache-2.0
 compatibility: opencode
 metadata:

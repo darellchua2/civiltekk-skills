@@ -1,0 +1,3 @@
+# textwrap splits hyphenated words when wrapping frontmatter scalars
+
+`textwrap.wrap(text, 76)` default `break_on_hyphens=True` breaks `plan-execution-skill` into `plan-execution-` + `skill` across lines; a folded (`>-`) YAML scalar re-joins with a space, silently corrupting trigger phrases (`plan-execution- skill`) while every line looks fine. When rewrapping frontmatter description blocks, pass `break_on_hyphens=False, break_long_words=False` and gate with a before/after trigger-segment comparison. Related pitfall in the same pass: appending an indented clause after a single-line (non-`>-`) scalar produces invalid YAML — check the scalar style before inserting lines.

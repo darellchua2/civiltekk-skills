@@ -1,6 +1,6 @@
 ---
 name: email-drafter-skill
-description: "Draft and edit professional business emails — plain human tone free of AI tells; subject lines, openings, replies, point-by-point answers, status updates, follow-ups. Triggers: draft email, write email, email reply, business email, follow-up email, rewrite email, email less AI, client update email."
+description: "Draft and edit professional business emails — plain human tone free of AI tells; subject lines, openings, replies, point-by-point answers, status updates, follow-ups. Triggers: draft email, write email, email reply, business email, follow-up email, rewrite email, email less AI, client update email. Not for code documentation (technical-writing-skill); business email only."
 license: Apache-2.0
 compatibility: opencode
 category: Communication

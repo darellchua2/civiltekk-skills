@@ -1,6 +1,7 @@
 ---
 name: coverage-readme-workflow-skill
 description: Ensure test coverage percentage is displayed in README.md for Next.js and Python projects following industry standards
+  Not for test writing (testing-inline-skill); coverage reporting.
 license: Apache-2.0
 compatibility: opencode
 metadata:

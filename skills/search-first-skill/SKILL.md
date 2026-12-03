@@ -3,6 +3,7 @@ name: search-first-skill
 description: >-
   Research before coding — search existing tools, libraries, patterns first;
   adopt/extend/compose/build decision matrix.
+  Not for deep literature research (autoresearch-skill); pre-coding search only.
 license: Apache-2.0
 compatibility: opencode
 metadata:

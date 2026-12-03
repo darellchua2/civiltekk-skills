@@ -3,6 +3,7 @@ name: cad-dxf-skill
 description: >-
   Generate and validate 2D DXF drawings from Python ezdxf sources — profiles,
   outlines, gaskets, panels, flat patterns, laser/plasma/waterjet cut layouts.
+  Not for 3D/STEP parametric work (cad-generation-skill).
 license: Apache-2.0
 compatibility: opencode
 category: CAD & Hardware Design

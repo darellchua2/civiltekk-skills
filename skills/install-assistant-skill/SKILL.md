@@ -4,7 +4,9 @@ description: >-
   Guided install assistant — one entry point for MCP servers (inventory,
   precheck, --enable-pack or per-project enable, verify) and the civiltekk
   catalog (find, install with mandatory dry-run + consent, update, remove).
-  Routes each install task to the right specialist route. Never auto-installs.
+  Routes each task to the right route. Never auto-installs. Not for skill
+  authoring (opencode-skills-maintainer-skill) or per-repo MCP config
+  (opencode-repo-setup-skill).
 license: Apache-2.0
 compatibility: opencode
 metadata:

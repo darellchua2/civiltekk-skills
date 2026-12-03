@@ -1,11 +1,11 @@
 ---
 name: opencode-repo-setup-skill
 description: >-
-  Interactive per-repo setup — opt-in MCP servers (project opencode.json wins),
-  optional CodeGraph init, AGENTS.md rule blocks, built-in agent model pins
-  (project or global scope), token-cost report. Triggers: set up mcp for this
-  repo, repo setup, per-project enable, pin agent models, configure project
-  opencode.
+  Interactive per-repo setup — opt-in MCP servers (project opencode.json
+  wins), optional CodeGraph init, AGENTS.md rule blocks, built-in agent model
+  pins, token-cost report. Triggers: set up mcp for this repo, repo setup,
+  per-project enable, pin agent models, configure project opencode. Not for
+  catalog installs (install-assistant-skill); per-repo opt-in config.
 license: Apache-2.0
 compatibility: opencode
 metadata:

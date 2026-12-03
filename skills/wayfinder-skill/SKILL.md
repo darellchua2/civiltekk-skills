@@ -1,10 +1,11 @@
 ---
 name: wayfinder-skill
 description: >-
-  Plan oversized work as a shared map of decision tickets on the issue
-  tracker; resolve frontier tickets one at a time until the way is clear.
-  Triggers: wayfinder, chart the map, work through the map, decision
-  tickets, plan too big for one session.
+  Plan oversized work as a shared map of decision tickets on the tracker;
+  resolve frontier tickets one at a time. Triggers: wayfinder, chart the map,
+  work through the map, decision tickets, plan too big for one session. Not
+  for standard ticket pipelines (worktree-pipeline-skill); oversized-work
+  mapping.
 license: MIT
 compatibility: opencode
 metadata:
@@ -93,8 +94,9 @@ Every ticket is **HITL** (worked with a human) or **AFK** (agent alone). The
 agent never stands in for the human's side of a HITL ticket.
 
 - **research** (AFK): surface a fact a decision waits on. Delegate to
-  `autoresearch-research-subagent` (web) or `explore` (local repo); load
-  `search-first-skill` when unsure where to look.
+  `autoresearch-research-subagent` (web; loop contract:
+  `autoresearch-skill/references/evaluator-contract.md`) or `explore`
+  (local repo); load `search-first-skill` when unsure where to look.
 - **prototype** (HITL): make a cheap, rough, concrete artifact to react to —
   outline, stub, or code. For UI shape questions load `wireframer-skill`;
   for logic, write the stub directly. Link it as an asset.

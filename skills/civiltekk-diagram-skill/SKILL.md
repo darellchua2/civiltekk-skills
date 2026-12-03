@@ -5,6 +5,7 @@ description: >-
   files (PNG, SVG, etc.), and Mermaid diagrams as Markdown fenced blocks
   (native GitHub/GitLab/VS Code rendering); optional mmdc CLI for standalone
   SVG/PNG.
+  Not for design decisions (architecture-review-skill); diagram output.
 license: Apache-2.0
 compatibility: opencode
 metadata:

@@ -1,11 +1,11 @@
 ---
 name: grilling-skill
 description: >-
-  Relentless interview to stress-test a plan or design — one question at a time
-  with a recommended answer. Modes: grill (default), 'grill with docs' (inline
-  CONTEXT.md glossary + ADRs), --plan (emit PLANS/PLAN-GIT-<issue>.md in the
-  canonical phased contract). Triggers: grill, grill me, grill with docs,
-  stress-test my plan.
+  Relentless interview to stress-test a plan or design — one question at a
+  time with a recommended answer. Modes: grill (default), grill-with-docs
+  (CONTEXT.md glossary + ADRs), --plan (emits PLANS/PLAN-GIT-<issue>.md).
+  Triggers: grill, grill me, grill with docs, stress-test my plan. Not for
+  requirements drafting (solution-docs-skill); stress-tests existing plans.
 license: Apache-2.0
 compatibility: opencode
 category: Planning & Alignment

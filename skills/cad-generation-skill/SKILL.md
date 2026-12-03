@@ -4,6 +4,7 @@ description: >-
   Create, modify, inspect, validate STEP-first parametric CAD parts and
   assemblies from specs, reference images, or 2D drawings; STEP/STL/3MF/GLB
   outputs.
+  Not for 2D DXF redraw (cad-redraw-skill) or viewer review (cad-viewer-skill).
 license: Apache-2.0
 compatibility: opencode
 category: CAD & Hardware Design

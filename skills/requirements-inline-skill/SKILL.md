@@ -2,11 +2,11 @@
 name: requirements-inline-skill
 description: >-
   In-session requirements delegate — runs the AC-quality detection gate,
-  grills reviewer-emitted Requirements Gaps inline (Mode R, agent file as
-  checklist), and drafts BRD/SRS in-session with native questioning (Mode
-  A). Thin wrapper: templates stay in `solution-docs-skill`; never spawns a
-  subagent. Triggers: requirements detection gate, grill requirements gaps,
-  inline requirements.
+  grills reviewer-emitted Requirements Gaps inline (Mode R), and drafts
+  BRD/SRS in-session (Mode A). Thin wrapper — templates live in
+  solution-docs-skill. Triggers: requirements detection gate, grill
+  requirements gaps, inline requirements. Not for PLAN review
+  (architecture-review-skill); AC detection and interrogation.
 license: Apache-2.0
 compatibility: opencode
 metadata:

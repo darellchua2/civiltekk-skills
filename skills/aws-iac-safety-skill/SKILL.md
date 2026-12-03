@@ -3,6 +3,7 @@ name: aws-iac-safety-skill
 description: >-
   AWS IaC safety patterns — resource count gating, SSM CI passthrough, ECR
   lifecycle ownership, SSM_SECRETS_REFERENCE, Lambda Web Adapter dual-target.
+  Not for general IaC authoring (civiltekk-opentofu-skill); safety patterns.
 license: Apache-2.0
 compatibility: opencode
 category: DevOps

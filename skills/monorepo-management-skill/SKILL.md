@@ -3,6 +3,7 @@ name: monorepo-management-skill
 description: >-
   Manage JS/TS monorepos — Turborepo, Nx, pnpm workspaces; package boundaries,
   build caching, changesets.
+  Not for single-repo builds; Turborepo/Nx/pnpm workspaces only.
 license: Apache-2.0
 compatibility: opencode
 category: DevOps

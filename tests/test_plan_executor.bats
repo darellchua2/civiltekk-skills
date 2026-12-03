@@ -36,7 +36,7 @@ source_plan() {
     echo "$output" | grep -q 'true|plugins|Deploy plugins|deploy_plugins'
     echo "$output" | grep -q 'false|shell-vars|'
     # env steps present in full
-    echo "$output" | grep -q 'false|nvm|'
+    echo "$output" | grep -q 'false|nodejs|Set up Node.js|setup_nodejs'
     # #573: seeding rides right after credential capture (non-critical)
     echo "$output" | grep -q 'false|seed-agent-keys|Seed Z.AI key into detected agents|seed_agent_keys'
 }

@@ -1,6 +1,7 @@
 ---
 name: changelog-python-cliff-skill
 description: Generate automated changelogs for Python projects using git-cliff with PEP 440 versioning support
+  Not for release cutting (semantic-release-convention-skill); changelog generation.
 license: Apache-2.0
 compatibility: opencode
 category: Language-Specific

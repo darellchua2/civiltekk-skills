@@ -1,16 +1,16 @@
 ---
 name: civiltekk-nextjs-skill
 description: >-
-  Next.js engineering, four routes. scaffold: scaffold standardized Next.js
-  16 demos — shadcn, Tailwind v4, src directory with path aliases, React
-  Compiler, Tekk-prefixed components. runtime-diagnosis: next-devtools-mcp —
-  Next.js 16+ runtime diagnosis via MCP (get_errors, get_logs, get_routes,
-  server actions); config and workflows. image-usage: proper Next.js 16
-  Image component usage with configuration for remote domains, responsive
-  images, and breaking changes from previous versions. threejs: Three.js +
-  Next.js (App Router, React 19) integration — SSR pitfalls, GLSL bundling,
-  hydration, WebGL context loss, R3F/drei, WebXR, companion-library decision
-  tree; version detection first.
+  Next.js engineering, four routes. scaffold: scaffold standardized Next.js 16
+  demos — shadcn, Tailwind v4, src directory with path aliases, React
+  Compiler, Tekk-prefixed components. runtime-diagnosis: Next.js 16+ runtime
+  diagnosis via next-devtools-mcp; config and workflows. image-usage: Next.js
+  16 Image component usage — remote domains, responsive images, version
+  breaking changes. threejs: Three.js + Next.js (App Router, React 19)
+  integration — SSR pitfalls, GLSL bundling, hydration, WebGL context loss,
+  R3F/drei, WebXR, companion-library decision tree; version detection first.
+  Not for React quality internals (civiltekk-react-quality-skill);
+  scaffold/engineering routes.
 license: Apache-2.0
 compatibility: opencode
 metadata:

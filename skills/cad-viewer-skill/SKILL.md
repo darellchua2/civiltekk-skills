@@ -4,6 +4,7 @@ description: >-
   Start or reuse CAD Viewer and return review links for CAD, implicit,
   robot-description, and G-code files (.step, .stl, .glb, .3mf, .gcode, .dxf,
   .urdf, .srdf, .sdf).
+  Not for CAD authoring (cad-generation-skill); viewer/review links only.
 license: Apache-2.0
 compatibility: opencode
 metadata:

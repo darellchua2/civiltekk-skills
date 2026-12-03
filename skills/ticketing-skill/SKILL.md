@@ -6,6 +6,7 @@ description: >-
   idempotent), ticket-key↔branch plumbing, epic/parent grouping. CRUD only:
   no branches, PLANs, execution. Triggers: any ticket/issue
   create·start·label·update·close, bug report, feature request.
+  Not for branches, PLANs, or execution (worktree-pipeline-skill); ticket CRUD.
 license: Apache-2.0
 compatibility: opencode
 category: Git/Workflow

@@ -1,11 +1,11 @@
 ---
 name: opencode-v2-migration-skill
 description: >-
-  Detect OpenCode v1 installs and triage migration to v2 — version probe,
-  V1 config/plugin/agent-shape detection, native-v2 field mapping, then
-  delegate execution to opencode-v2-migration-subagent. Triggers: migrate
-  opencode to v2, v1 to v2, opencode v2 upgrade, still on v1, tui.json
-  cleanup, v1 config check.
+  Detect OpenCode v1 installs and triage migration to v2 — version probe, V1
+  config/plugin/agent-shape detection, native-v2 field mapping, then delegates
+  to opencode-v2-migration-subagent. Triggers: migrate opencode to v2, v1 to
+  v2, opencode v2 upgrade, still on v1, tui.json cleanup, v1 config check. Not
+  for fresh repo setup (opencode-repo-setup-skill); v1-to-v2 triage only.
 license: Apache-2.0
 compatibility: opencode
 metadata:

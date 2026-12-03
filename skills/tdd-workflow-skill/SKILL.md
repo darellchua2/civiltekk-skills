@@ -1,6 +1,7 @@
 ---
 name: tdd-workflow-skill
 description: Guide developers through Test Driven Development workflow with red-green-refactor cycle, supporting multiple languages and frameworks
+  Not for ad-hoc test writing (testing-inline-skill); red-green-refactor.
 license: Apache-2.0
 compatibility: opencode
 metadata:

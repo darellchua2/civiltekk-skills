@@ -4,6 +4,7 @@ description: >-
   Responsive-audit methodology — 6 Playwright detection assertions, 3
   fix-confidence tiers, detect-fix-re-verify loop. Loaded by
   responsive-audit-subagent only, not auto-triggered.
+  Not for general test writing (testing-inline-skill); viewport audit loop.
 license: Apache-2.0
 compatibility: opencode
 metadata:

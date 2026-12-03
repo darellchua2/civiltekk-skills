@@ -5,6 +5,7 @@ description: >-
   BRD (BABOK), SRS (IEEE 830, legacy PRD), and Technical Design Documents
   (architecture, ADRs). Routes each document task to the right specialist
   route and runs the shared discovery pipeline.
+  Not for requirements interrogation (grilling-skill); document ladder.
 license: Apache-2.0
 compatibility: opencode
 category: Framework

@@ -1,6 +1,7 @@
 ---
 name: eval-harness-skill
 description: Evaluate code quality, skill effectiveness, and implementation correctness against defined criteria with scoring and improvement suggestions
+  Not for gate semantics (verification-loop-skill); scoring rubrics.
 license: Apache-2.0
 compatibility: opencode
 metadata:

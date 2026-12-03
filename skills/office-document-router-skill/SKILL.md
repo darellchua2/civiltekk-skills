@@ -4,8 +4,9 @@ description: >-
   Office and document router — one entry point for Word (.docx), Excel
   (.xlsx/.csv), PowerPoint (.pptx), and PDF tasks: creation, editing,
   extraction, forms, OCR, template pipelines, OOXML surgery, thumbnails, and
-  the markitdown/docling extraction ladder. Routes each document task to the
-  right specialist route.
+  the markitdown/docling extraction ladder. Routes each task to the right
+  route. Not for authoring standards (technical-writing-skill); format surgery
+  and extraction.
 license: Apache-2.0
 compatibility: opencode
 metadata:

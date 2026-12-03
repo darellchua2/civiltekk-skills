@@ -4,6 +4,7 @@ description: >-
   Generate lo-fi hand-drawn wireframes and clickable prototypes before
   production code. Triggers: wireframe, mockup, lo-fi prototype, rough layout,
   Balsamiq-style, sketch the screens, breakpoint wireframe.
+  Not for production code (frontend-design-skill); lo-fi wireframes and prototypes.
 license: MIT
 compatibility: opencode
 metadata:

@@ -3,6 +3,7 @@ name: amplify-nextjs-deployment-skill
 description: >-
   Deploy and troubleshoot Next.js 16+ on AWS Amplify Hosting — amplify.yml, SSR
   Lambda env vars, CloudFront OAC, Route53 DNS, deploy triggers, rollback.
+  Not for local Next.js engineering (civiltekk-nextjs-skill); Amplify Hosting.
 license: Apache-2.0
 compatibility: opencode
 metadata:

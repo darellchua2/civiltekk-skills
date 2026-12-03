@@ -3,10 +3,10 @@ name: civiltekk-python-backend-skill
 description: >-
   Python backend engineering — scaffold FastAPI/Django/Flask projects (layout,
   dependency injection, config, virtual environments, pyproject.toml), package
-  apps and libraries (Poetry, uv, setuptools, hatch, dependency management,
-  PyPI publishing), and apply backend patterns (Pydantic v2 conventions,
-  layered FastAPI architecture, ORM pitfalls N+1/migration syntax, defensive
-  coding, multi-tenant isolation).
+  apps and libraries (Poetry/uv/setuptools/hatch, PyPI publishing), and apply
+  backend patterns (Pydantic v2 conventions, layered FastAPI architecture, ORM
+  pitfalls N+1/migration syntax, defensive coding, multi-tenant isolation).
+  Not for frontend work (civiltekk-react-quality-skill); Python backend only.
 license: Apache-2.0
 compatibility: opencode
 category: Language-Specific

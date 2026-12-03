@@ -6,6 +6,7 @@ description: >-
   Python, and TypeScript (PEP 257, Javadoc, JSDoc, XML). Triggers: inline
   docs, docstrings in-session, plan-execution-skill --inline documentation
   step, generate docstrings, convert docstring styles, doc-coverage CI.
+  Not for configurator repo docs sync (civiltekk-documentation-sync-skill).
 license: Apache-2.0
 compatibility: opencode
 metadata:

@@ -4,15 +4,15 @@ description: >-
   PR lifecycle workflow, two routes. create: pre-merge pipeline — target
   branch, framework/language detection, quality checks per the gate memo,
   structured PR body, semver labels, JIRA image attachments and tracking.
-  merge: post-merge pipeline — merges PR, monitors CI, auto-fixes
-  failures, updates JIRA, deletes source branch; promotions between
-  long-lived lanes run a divergence pre-flight (backmerge PR first, then
-  the promote PR). Triggers: create pr, make pr, open pr, submit pr, ready
-  for pr, create pull request, pr to [branch], 'pr merge to [branch]',
-  'merge the PR', 'complete the PR', 'promote <branch> to <branch>',
-  'promote to uat', 'backmerge <target> into <source>'. Not 'create pr':
-  the former merge-only negative boundary, now the route discriminator —
-  that phrase routes to create.
+  merge: post-merge — merge, monitor CI, auto-fix, update JIRA, delete branch;
+  long-lived-lane promotions run a divergence pre-flight (backmerge, then
+  promote). Triggers: create pr, make pr, open pr, submit pr, ready for pr,
+  create pull request, pr to [branch], 'pr merge to [branch]', 'merge the PR',
+  'complete the PR', 'promote <branch> to <branch>', 'promote to uat',
+  'backmerge <target> into <source>'. Not 'create pr': the former merge-only
+  negative boundary, now the route discriminator — that phrase routes to
+  create. Not for ticket CRUD (ticketing-skill) or pipeline orchestration
+  (worktree-pipeline-skill).
 metadata:
   protocol: autoresearch-opt-in
 category: Framework

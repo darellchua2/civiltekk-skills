@@ -6,6 +6,7 @@ description: >-
   current-diff frontend changes. Decision tree with skip rules, scope bounds,
   enforcement deltas, and output contract. Triggers: inline responsive audit,
   viewport check in-session, plan-execution-skill --inline responsive step.
+  Not for the methodology source (playwright-responsive-audit-skill); in-session wrap.
 license: Apache-2.0
 compatibility: opencode
 metadata:
