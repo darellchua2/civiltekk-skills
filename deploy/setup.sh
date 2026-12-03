@@ -341,6 +341,7 @@ SKIP_CONFIG_COPY=false
 UPDATE_ONLY=false
 PEONPING_ONLY=false       # --peonping (sound-notification installer only)
 INSTALL_DESKTOP=false     # --install-desktop (OpenCode Desktop installer, OS-gated)
+DOCTOR_ONLY=false         # --doctor (print-only opencode install inventory)
 PEONPING_ADDON=false      # peonping as an add-on step on a config-deploy base (#673)
 ENABLE_AUTO_UPDATE=false
 UPDATE_SCHEDULE="manual"
@@ -1023,6 +1024,10 @@ parse_arguments() {
                 INSTALL_DESKTOP=true
                 shift
                 ;;
+            --doctor)
+                DOCTOR_ONLY=true
+                shift
+                ;;
             --skill-profile)
                 if [ -n "$2" ] && { [ "$2" = "lean" ] || [ "$2" = "full" ]; }; then
                     SKILL_PROFILE="$2"
@@ -1233,6 +1238,7 @@ validate_mode_conflicts() {
     [ "$CHECK_CATALOG_ONLY" = true ] && modes+=("--check-catalog")
     [ "$PEONPING_ONLY" = true ] && modes+=("--peonping")
     [ "$INSTALL_DESKTOP" = true ] && modes+=("--install-desktop")
+    [ "$DOCTOR_ONLY" = true ] && modes+=("--doctor")
     [ "$LIST_ITEMS" = true ] && modes+=("--list-items")
     [ -n "$SAVE_PRESET_NAME" ] && modes+=("--save-preset")
     # FROM_PLAN (#677) is a flag SOURCE, not a mode — it must not combine with
@@ -1274,6 +1280,7 @@ validate_mode_conflicts() {
         [ "$CHECK_CATALOG_ONLY" = true ] && packless+=("--check-catalog")
         [ "$PEONPING_ONLY" = true ] && packless+=("--peonping")
         [ "$INSTALL_DESKTOP" = true ] && packless+=("--install-desktop")
+        [ "$DOCTOR_ONLY" = true ] && packless+=("--doctor")
         if [ "${#packless[@]}" -gt 0 ]; then
             log_error "--enable-pack has no effect with ${packless[*]} (packs merge into the deployed config, which these modes never write). Drop --enable-pack or use a config-deploy mode."
             exit 1
@@ -3951,6 +3958,9 @@ build_plan() {
     elif [ "$UPDATE_ONLY" = true ]; then
         PLAN_MODE="update"
         PLAN_STEPS+=("true|update-cli|Update opencode CLI|update_opencode_cli")
+    elif [ "$DOCTOR_ONLY" = true ]; then
+        PLAN_MODE="doctor"
+        PLAN_STEPS+=("false|doctor|Inventory opencode installs|opencode_doctor")
     elif [ "$CHECK_UPDATE_ONLY" = true ]; then
         PLAN_MODE="check-update"
         PLAN_STEPS+=("true|deps|Dependency check|check_dependencies_strict")
@@ -4268,6 +4278,106 @@ install_opencode_desktop() {
             log_warn "Unsupported OS for Desktop auto-install: ${DETECTED_OS} — see https://opencode.ai/docs/"
             ;;
     esac
+    return 0
+}
+
+# Doctor (#729) — print-only inventory of every opencode install on the
+# machine: nvm version trees (package dirs AND bin links probed INDEPENDENTLY
+# — real machines carry partial copies: a package dir with no bin link),
+# standalone/bun/brew/system paths. Prints a flavor/version table, the PATH
+# owner, and exact cleanup commands for every non-owner copy. Cleanup lines
+# lead with rm -rf/rm -f: npm uninstall -g was observed to silently no-op
+# ("up to date") on stale node-version trees, so npm removal is only a
+# secondary note. Zero mutations.
+opencode_doctor() {
+    echo ""
+    echo "OpenCode install inventory (print-only — mutates nothing):"
+    echo ""
+    local owner
+    owner=$(command -v opencode 2>/dev/null || true)
+    if [ -n "$owner" ]; then
+        echo "PATH owner: ${owner}"
+    else
+        echo "PATH owner: (none — opencode is not on PATH)"
+    fi
+    echo ""
+
+    local -a paths=()
+    local d v p brew_prefix
+    for d in "$HOME"/.nvm/versions/node/*/; do
+        [ -d "$d" ] || continue
+        v=$(basename "$d")
+        for p in "$d/lib/node_modules/opencode-ai" "$d/lib/node_modules/@opencode/cli"; do
+            [ -e "$p" ] && paths+=("$p")
+        done
+        for p in "$d/bin/opencode" "$d/bin/opencode2"; do
+            [ -e "$p" ] && paths+=("$p")
+        done
+    done
+    for p in "$HOME/.opencode/bin/opencode" "$HOME/.opencode/bin/opencode2" \
+             "$HOME/.local/bin/opencode" /usr/local/bin/opencode /usr/bin/opencode \
+             "$HOME/.bun/bin/opencode"; do
+        [ -e "$p" ] && paths+=("$p")
+    done
+    brew_prefix=$(brew --prefix 2>/dev/null || true)
+    [ -n "$brew_prefix" ] && [ -e "$brew_prefix/bin/opencode" ] && paths+=("$brew_prefix/bin/opencode")
+
+    if [ "${#paths[@]}" -eq 0 ]; then
+        echo "No opencode installs found."
+        return 0
+    fi
+
+    printf "  %-56s %-11s %-9s %s\n" "PATH" "FLAVOR" "VERSION" "ROLE"
+    printf "  ------------------------------------------------------------ ----------- --------- ----------\n"
+
+    local real flavor ver role
+    local owner_dir=""
+    [ -n "$owner" ] && owner_dir=$(dirname "$owner")
+    local -a cleanup=()
+    for p in "${paths[@]:-}"; do
+        [ -n "$p" ] || continue
+        real=$(readlink -f "$p" 2>/dev/null) || real="$p"
+        case "$real" in
+            */.opencode/*) flavor="standalone" ;;
+            */Cellar/*|/opt/homebrew/*|/home/linuxbrew/*) flavor="brew" ;;
+            */node_modules/*|*/.nvm/*) flavor="npm" ;;
+            *) flavor="other" ;;
+        esac
+        if command_exists timeout; then
+            ver=$(timeout 5 "$p" --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1) || ver=""
+        else
+            ver=$("$p" --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1) || ver=""
+        fi
+        [ -n "$ver" ] || ver="?"
+        role="stale copy"
+        [ "$p" = "$owner" ] && role="PATH owner"
+        # The opencode2 shim is the installers' intentional compat alias — when
+        # it sits beside the PATH owner it is part of that install, not a
+        # duplicate (the installer recreates it on every update).
+        if [ "$(basename "$p")" = "opencode2" ] && [ -n "$owner_dir" ] && [ "$(dirname "$p")" = "$owner_dir" ]; then
+            role="compat alias"
+        fi
+        printf "  %-56s %-11s %-9s %s\n" "$p" "$flavor" "$ver" "$role"
+        if [ "$role" != "PATH owner" ] && [ "$role" != "compat alias" ]; then
+            if [ -d "$real" ]; then
+                cleanup+=("rm -rf '$p'")
+            else
+                cleanup+=("rm -f '$p'")
+            fi
+            [ "$flavor" = "npm" ] && cleanup+=("  # npm tree — plain 'npm uninstall -g' may no-op on stale node versions; rm is the reliable removal")
+        fi
+    done
+
+    echo ""
+    if [ "${#cleanup[@]}" -gt 0 ]; then
+        echo "Cleanup commands (review, then run manually — this report mutates nothing):"
+        local c
+        for c in "${cleanup[@]:-}"; do
+            echo "  $c"
+        done
+    else
+        echo "No stale copies — single install, nothing to clean up."
+    fi
     return 0
 }
 
@@ -5465,6 +5575,8 @@ main() {
             list-items) echo ""; echo "Catalog dump complete!";;
             save-preset) echo ""; echo "Preset saved!";;
             peonping)     echo ""; echo "PeonPing setup complete!";;
+            desktop)      echo ""; echo "Desktop install complete!";;
+            doctor)       echo ""; echo "Doctor report complete!";;
         esac
     fi
 

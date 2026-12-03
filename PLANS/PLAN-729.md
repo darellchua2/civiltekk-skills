@@ -75,18 +75,19 @@
     — **Done:** SETUP MODES row + OPTIONS row (--doctor row landed in the same table edit; 4.3 verifies wiring end-state). files: deploy/setup.sh; fixes: none
 
 ### Phase 4: `--doctor` mode (print-only inventory)
-- [ ] **4.1** Add `opencode_doctor()` step function below `deploy_agents()`. Scan (all read-only): for each `$HOME/.nvm/versions/node/*/` probe `lib/node_modules/opencode-ai`, `lib/node_modules/@opencode/*`, `bin/opencode`, `bin/opencode2` **independently** (real machine had a package-dir-without-bins copy: v24.21.0); then `$HOME/.opencode/bin/{opencode,opencode2}`, `$HOME/.local/bin/opencode`, `/usr/local/bin/opencode`, `/usr/bin/opencode`, `$HOME/.bun/bin/opencode`, and `$(brew --prefix 2>/dev/null)/bin/opencode`. For each hit print one row: path, flavor (via `detect_opencode_flavor` logic on that path), version (`timeout 5 <path> --version` when executable). Mark the PATH owner via `command -v opencode`. Print a Cleanup commands block: one exact removal line per non-owner copy — `rm -rf` of the package tree + bin links as the PRIMARY form for every flavor (observed this session: `npm uninstall -g` silently no-ops with "up to date" on stale node-version trees, so npm removal lines are unreliable there; print the per-version `npm uninstall` only as a secondary note under a stale-tree caveat). Zero mutations.
+- [x] **4.1** Add `opencode_doctor()` step function below `deploy_agents()`. Scan (all read-only): for each `$HOME/.nvm/versions/node/*/` probe `lib/node_modules/opencode-ai`, `lib/node_modules/@opencode/*`, `bin/opencode`, `bin/opencode2` **independently** (real machine had a package-dir-without-bins copy: v24.21.0); then `$HOME/.opencode/bin/{opencode,opencode2}`, `$HOME/.local/bin/opencode`, `/usr/local/bin/opencode`, `/usr/bin/opencode`, `$HOME/.bun/bin/opencode`, and `$(brew --prefix 2>/dev/null)/bin/opencode`. For each hit print one row: path, flavor (via `detect_opencode_flavor` logic on that path), version (`timeout 5 <path> --version` when executable). Mark the PATH owner via `command -v opencode`. Print a Cleanup commands block: one exact removal line per non-owner copy — `rm -rf` of the package tree + bin links as the PRIMARY form for every flavor (observed this session: `npm uninstall -g` silently no-ops with "up to date" on stale node-version trees, so npm removal lines are unreliable there; print the per-version `npm uninstall` only as a secondary note under a stale-tree caveat). Zero mutations.
     — **Why:** the duplicate pileup this ticket came from was invisible until manual find-sweeps; the doctor makes it a one-command check.
     — **Done when:** `grep -c "^opencode_doctor()" deploy/setup.sh` prints 1 (0 pre-edit) AND live on this (now clean) machine `./deploy/setup.sh --doctor -y </dev/null` exits 0, its inventory names exactly one PATH owner (`$HOME/.opencode/bin/opencode`), and the cleanup block is empty for owners.
     — **Consumers affected:** step 4.2 plan wiring; ps1 `-Doctor`.
-- [ ] **4.2** Wire `--doctor` → `DOCTOR_ONLY=true` in `parse_arguments`; add to `modes[]` and `packless[]` in `validate_mode_conflicts`; `build_plan` doctor branch after the update branch: `PLAN_MODE="doctor"`, step `false|doctor|Inventory opencode installs|opencode_doctor`; completion line `doctor) echo "Doctor report complete!"`.
+- [x] **4.2** Wire `--doctor` → `DOCTOR_ONLY=true` in `parse_arguments`; add to `modes[]` and `packless[]` in `validate_mode_conflicts`; `build_plan` doctor branch after the update branch: `PLAN_MODE="doctor"`, step `false|doctor|Inventory opencode installs|opencode_doctor`; completion line `doctor) echo "Doctor report complete!"`.
     — **Why:** same plan-model contract as 3.2/3.3 — one owner for mode semantics.
     — **Done when:** `bash -c "source deploy/setup.sh >/dev/null 2>&1; DOCTOR_ONLY=true build_plan; echo \$PLAN_MODE"` prints `doctor` AND the combined `--doctor --update` form exits 1 through `parse_arguments`+`validate_mode_conflicts`.
     — **Consumers affected:** ps1 `-Doctor`; help.
-- [ ] **4.3** `show_help` rows for `--doctor` (SETUP MODES + OPTIONS).
+- [x] **4.3** `show_help` rows for `--doctor` (SETUP MODES + OPTIONS).
     — **Why:** same as 3.4.
     — **Done when:** `bash deploy/setup.sh --help | grep -c "\-\-doctor"` prints ≥ 2 (0 pre-edit).
     — **Consumers affected:** README step 5.3.
+    — **Done:** help rows present from the Phase 3 table edit; wiring now complete behind them. files: deploy/setup.sh; fixes: none
 
 ### Phase 5: Wrappers, docs, banner accuracy
 - [ ] **5.1** `deploy/setup.ps1`: add `[switch]$InstallDesktop` and `[switch]$Doctor` to the `param()` block; forward `--install-desktop` / `--doctor` in the flag-translation table; update the header comment (lines ~16–17) to state the standalone-first install policy. `setup.cmd` needs no change (thin `%*` forwarder).
@@ -141,6 +142,8 @@ None (no blocked-by tickets).
 - **Flag/README drift** → help + README done-whens grep the exact flag spellings; ps1 parity pinned by the forwarding-table greps in 5.1.
 
 ## Trace
+GATE 3e5abbf1 tier=light lint=t(bash -n) typecheck=n.a build=n.a unit=t(live --doctor -y: single PATH owner, opencode2=compat alias, no stale-copy cleanup lines; PLAN_MODE=doctor; combined --doctor --update exit 1) e2e=n.a
+LOG 4.1 first live run flagged the installer's own opencode2 shim as stale — false positive; added same-dir compat-alias rule before the memo
 GATE cfb9e642 tier=light lint=t(bash -n) typecheck=n.a build=n.a unit=t(dry-run desktop: exit 0, DRY-RUN output, zero tmp dirs; parse=true; combined exit=1 via build_plan + real CLI; build_plan=desktop+step; help greps=2) e2e=n.a
 GATE 9e4ec996 tier=light lint=t(bash -n) typecheck=n.a build=n.a unit=t(live --update -y: standalone named, no npm install; live -C -y: standalone-managed line, exit 0) e2e=n.a
 GATE e5b3d6ce tier=light lint=t(bash -n; shellcheck unavailable) typecheck=n.a build=n.a unit=t(source+flavor probe, empty-HOME and live-standalone) e2e=n.a
