@@ -48,8 +48,9 @@
 #
 # REQUIREMENTS (for full setup):
 #   - curl (for downloading)
-#   - Node.js v20+ and npm (for @opencode/cli and MCP servers)
-#   - nvm recommended (for Node.js version management on macOS/Linux)
+#   - Node.js v20+ and npm (for the installer CLI, model resolver, and MCP
+#     servers — opencode itself installs node-independent via the official
+#     installer)
 #   - ZAI_API_KEY (required for web-reader MCP server)
 #
 ################################################################################
@@ -603,12 +604,11 @@ USAGE:
   Interactive (default)   Full setup with guided prompts       First-time setup
                            1. GitHub CLI check
                            2. Z.AI API key setup
-                          3. nvm installation/update
-                          4. Node.js v24 installation
-                          5. @opencode/cli installation
-                          6. opencode.json deployment
-                          7. skills/ deployment
-                          8. Environment variable persistence
+                          3. Node.js check (non-nvm hints)
+                          4. OpenCode install (standalone-first)
+                          5. opencode.json deployment
+                          6. skills/ deployment
+                          7. Environment variable persistence
 
   --quick                 Copy config files only                Already have
                           1. opencode.json → ~/.config/opencode/  dependencies installed
@@ -837,7 +837,6 @@ $(print_skill_categories "${REPO_DIR}/skills")
     npm                   Comes with Node.js
 
   Recommended:
-    nvm                   Node Version Manager (macOS/Linux)
     git                   For version control integration
 
   API Keys (prompted during setup):
@@ -2518,143 +2517,49 @@ setup_peonping_hooks() {
     fi
 }
 
-# Setup nvm
-setup_nvm() {
-    echo ""
-    echo "=== Checking nvm (Node Version Manager) ==="
-
-    # Check if nvm is installed
-    if [ -d "$HOME/.nvm" ] || command_exists nvm; then
-        local installed_version
-        installed_version=$(nvm --version 2>/dev/null || echo "unknown")
-        log_info "nvm is already installed (v${installed_version})"
-
-        # Try to get latest version
-        local latest_version
-        if latest_version=$(curl -s https://api.github.com/repos/nvm-sh/nvm/releases/latest 2>/dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/' | sed 's/v//'); then
-            log_info "Latest version: v${latest_version}"
-
-            if [ "$installed_version" != "$latest_version" ]; then
-                echo ""
-                log_warn "A newer version of nvm is available!"
-
-                if prompt_yes_no "Would you like to update nvm to v${latest_version}?" "n"; then
-                    log_info "Updating nvm..."
-                    run_cmd "curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v${latest_version}/install.sh | bash"
-
-                    export NVM_DIR="$HOME/.nvm"
-                    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-
-                    log_success "nvm updated successfully"
-                else
-                    log_info "Skipping nvm update"
-                fi
-            else
-                log_success "nvm is already up to date"
-            fi
-        fi
-    else
-        log_info "nvm is not installed"
-
-        if prompt_yes_no "Install nvm?" "y"; then
-            local latest_version
-            latest_version=$(curl -s https://api.github.com/repos/nvm-sh/nvm/releases/latest 2>/dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/' | sed 's/v//' || echo "latest")
-
-            log_info "Installing nvm v${latest_version}..."
-            run_cmd "curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v${latest_version}/install.sh | bash"
-
-            export NVM_DIR="$HOME/.nvm"
-            [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-
-            if command_exists nvm; then
-                log_success "nvm installed successfully (v$(nvm --version))"
-            else
-                log_error "nvm installation failed"
-                return 1
-            fi
-        else
-            log_warn "Skipping nvm installation"
-            log_warn "Note: nvm is required for Node.js management. Continuing may fail."
-        fi
-    fi
-
-    return 0
-}
-
-# Setup Node.js
+# Setup Node.js — presence check + platform install hints (#729). The
+# standalone opencode install is node-version-independent (nvm is not part
+# of the flow); Node itself stays a prerequisite for the installer CLI and
+# model resolver, so setup verifies and points at the platform installer.
 setup_nodejs() {
     echo ""
-    echo "=== Installing Node.js v24 ==="
+    echo "=== Checking Node.js ==="
 
-    # Check platform and install accordingly
+    if command_exists node; then
+        log_success "Node.js is available ($(node --version))"
+        return 0
+    fi
+
+    log_warn "Node.js is not installed - required by the installer CLI and model resolver (not by opencode itself)"
     case "$DETECTED_OS" in
         Windows*|Windows-GitBash)
-            # Windows: Check if Node.js is already installed
-            if command_exists node; then
-                log_info "Node.js is already installed ($(node --version))"
-
-                if prompt_yes_no "Install a newer version of Node.js?" "n"; then
-                    log_info "To install/update Node.js on Windows:"
-                    echo "  1. Download from https://nodejs.org/"
-                    echo "  2. Use winget: winget install OpenJS.NodeJS.LTS"
-                    echo "  3. Use chocolatey: choco install nodejs"
-                    echo "  4. Follow the installer prompts"
-                fi
-            else
-                log_info "Node.js is not installed on Windows"
-                echo ""
-                echo "To install Node.js on Windows:"
-                echo "  Option 1: Download from https://nodejs.org/"
-                echo "  Option 2: Use winget (Windows 10+):"
-                echo "           winget install OpenJS.NodeJS.LTS"
-                echo "  Option 3: Use chocolatey:"
-                echo "           choco install nodejs"
-                echo ""
-
-                if prompt_yes_no "Would you like to install Node.js now?" "y"; then
-                    if command_exists winget; then
-                        log_info "Installing Node.js via winget..."
-                        run_cmd "winget install OpenJS.NodeJS.LTS"
-                    elif command_exists choco; then
-                        log_info "Installing Node.js via chocolatey..."
-                        run_cmd "choco install nodejs"
-                    else
-                        log_error "No package manager found (winget or chocolatey)"
-                        log_info "Please install Node.js manually from https://nodejs.org/"
-                    fi
-                fi
-            fi
+            echo "  Install Node.js 20+ with:"
+            echo "    winget install OpenJS.NodeJS.LTS"
+            echo "    -- or --"
+            echo "    choco install nodejs"
+            echo "    -- or --"
+            echo "    https://nodejs.org/"
             ;;
-
-        macOS|Linux*)
-            # Unix-like systems: Use nvm
-            # Ensure nvm is available
-            if ! command_exists nvm; then
-                log_error "nvm is not available. Cannot install Node.js."
-                return 1
-            fi
-
-            # Load nvm
-            export NVM_DIR="$HOME/.nvm"
-            [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-
-    if prompt_yes_no "Install/switch to Node.js v24?" "y"; then
-        log_info "Installing Node.js v24..."
-        run_cmd "nvm install 26"
-        run_cmd "nvm use 26"
-
-        if command_exists node; then
-            log_success "Node.js $(node --version) installed and active"
-        else
-            log_error "Node.js installation failed"
-            return 1
-        fi
-        else
-            log_info "Skipping Node.js v24 installation"
-        fi
-        ;;
+        macOS)
+            echo "  Install Node.js 20+ with:"
+            echo "    brew install node"
+            echo "    -- or --"
+            echo "    https://nodejs.org/"
+            ;;
+        Linux*)
+            echo "  Install Node.js 20+ with:"
+            case "$PACKAGE_MANAGER" in
+                apt:*)    echo "    sudo apt-get install nodejs npm   # or: https://nodejs.org/" ;;
+                dnf:*)    echo "    sudo dnf install nodejs   # or: https://nodejs.org/" ;;
+                pacman:*) echo "    sudo pacman -S nodejs npm   # or: https://nodejs.org/" ;;
+                apk:*)    echo "    sudo apk add nodejs npm   # or: https://nodejs.org/" ;;
+                *)        echo "    https://nodejs.org/" ;;
+            esac
+            ;;
+        *)
+            echo "  Install Node.js 20+ from https://nodejs.org/"
+            ;;
     esac
-
     return 0
 }
 
@@ -4024,7 +3929,6 @@ build_plan() {
         if [ "$QUICK_SETUP" = false ]; then
             PLAN_STEPS+=("false|gh-cli|Set up GitHub CLI|setup_github_cli")
             PLAN_STEPS+=("false|zai-key|Configure Z.AI API key|setup_zai_api_key")
-            PLAN_STEPS+=("false|nvm|Set up nvm|setup_nvm")
             PLAN_STEPS+=("false|nodejs|Set up Node.js|setup_nodejs")
             PLAN_STEPS+=("false|opencode-install|Install opencode CLI|setup_opencode")
         fi

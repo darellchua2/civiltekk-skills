@@ -90,18 +90,19 @@
     — **Done:** help rows present from the Phase 3 table edit; wiring now complete behind them. files: deploy/setup.sh; fixes: none
 
 ### Phase 5: Wrappers, docs, banner accuracy
-- [ ] **5.1** `deploy/setup.ps1`: add `[switch]$InstallDesktop` and `[switch]$Doctor` to the `param()` block; forward `--install-desktop` / `--doctor` in the flag-translation table; update the header comment (lines ~16–17) to state the standalone-first install policy. `setup.cmd` needs no change (thin `%*` forwarder).
+- [x] **5.1** `deploy/setup.ps1`: add `[switch]$InstallDesktop` and `[switch]$Doctor` to the `param()` block; forward `--install-desktop` / `--doctor` in the flag-translation table; update the header comment (lines ~16–17) to state the standalone-first install policy. `setup.cmd` needs no change (thin `%*` forwarder).
     — **Why:** Windows users reach every new mode only through ps1/cmd forwarding; the StrictMode audit requires every read `$Var` to be a declared param.
     — **Done when:** `grep -q 'InstallDesktop' deploy/setup.ps1 && grep -q '"--install-desktop"' deploy/setup.ps1 && grep -q '"--doctor"' deploy/setup.ps1` succeeds (fails pre-edit) AND the StrictMode audit test in `tests/test_setup_ps1_vars.bats` passes (run in 6.2).
     — **Consumers affected:** `setup.cmd` users (inherit); `test_setup_ps1_vars.bats`.
-- [ ] **5.2** Fix `setup_nodejs` banner: `=== Installing Node.js v24 ===` → `=== Installing Node.js v26 ===` (the body has run `nvm install 26` since the text was written).
-    — **Why:** the banner misstates the installed major version; docs-accuracy AC.
-    — **Done when:** `grep -c "Installing Node.js v26" deploy/setup.sh` prints 1 AND `grep -c "Installing Node.js v24" deploy/setup.sh` prints 0 (prints 1/0 pre-edit — counterexample exists).
-    — **Consumers affected:** none (display only).
-- [ ] **5.3** `README.md`: add `--install-desktop` / `-InstallDesktop` and `--doctor` / `-Doctor` rows to the flag table (`| flag | ps1 param | description` format, lines ~447–474), and one prose line in the setup-modes paragraph (line ~90) naming the desktop and doctor modes.
+- [x] **5.2** Remove the nvm install dependency (user-directed scope change, 2026-12-03): delete the `nvm` plan step and the `setup_nvm()` function entirely; rewrite `setup_nodejs()` as a node-presence check with non-nvm install hints (winget/choco on Windows, brew/apt/dnf/pacman on Unix, nodejs.org fallback) — no nvm loading, no `nvm install`; purge the stale v24/v26 banner lines and nvm prose from the help menu listing, the usage-header comment, and the REQUIREMENTS section. Node itself remains a documented prerequisite (installer CLI + resolver run on it).
+    — **Why:** the standalone install is node-version-independent, so the nvm machinery is dead weight — and removing it eliminates the v24-banner/v26-body mismatch at the root instead of re-labeling it (AC 7 satisfied by elimination).
+    — **Done when:** `grep -c "^setup_nvm()" deploy/setup.sh` prints 0 (1 pre-edit) AND `grep -c "nvm install" deploy/setup.sh` prints 0 (≥2 pre-edit) AND `grep -c "Node.js v24" deploy/setup.sh` prints 0 (5 pre-edit) AND `bash -n deploy/setup.sh` exits 0.
+    — **Consumers affected:** full-mode plan (one fewer step); fresh-machine users (hints instead of an nvm install); `setup.ps1` node-error text.
+- [x] **5.3** `README.md`: add `--install-desktop` / `-InstallDesktop` and `--doctor` / `-Doctor` rows to the flag table (`| flag | ps1 param | description` format, lines ~447–474), and one prose line in the setup-modes paragraph (line ~90) naming the desktop and doctor modes.
     — **Why:** README is the usage-docs home; repo sync rules require flag docs to land with the flags.
     — **Done when:** `grep -c "install-desktop" README.md` prints ≥ 1 AND `grep -c "\-\-doctor" README.md` prints ≥ 1 (both 0 pre-edit).
     — **Consumers affected:** README readers.
+    — **Done:** flag-table rows for --install-desktop/-InstallDesktop and --doctor/-Doctor + Install-policy prose paragraph + prerequisites line updated to the non-nvm wording. files: README.md; fixes: none
 
 ### Phase 6: Verification gate (full tier)
 - [ ] **6.1** `bash -n deploy/setup.sh` exits 0.
@@ -142,6 +143,8 @@ None (no blocked-by tickets).
 - **Flag/README drift** → help + README done-whens grep the exact flag spellings; ps1 parity pinned by the forwarding-table greps in 5.1.
 
 ## Trace
+GATE d081b5f6 tier=light lint=t(bash -n) typecheck=n.a build=n.a unit=t(5.2 counts 0/0/0; setup_nodejs live present+absent; ps1_vars 6/6 + shim 5/5 via npx bats) e2e=n.a
+LOG 5.2 USER-DIRECTED scope change (2026-12-03): nvm install dependency removed entirely — the standalone install is node-agnostic; AC 7 (banner matches installed version) is satisfied by eliminating the mismatched lines rather than re-labeling them
 GATE 3e5abbf1 tier=light lint=t(bash -n) typecheck=n.a build=n.a unit=t(live --doctor -y: single PATH owner, opencode2=compat alias, no stale-copy cleanup lines; PLAN_MODE=doctor; combined --doctor --update exit 1) e2e=n.a
 LOG 4.1 first live run flagged the installer's own opencode2 shim as stale — false positive; added same-dir compat-alias rule before the memo
 GATE cfb9e642 tier=light lint=t(bash -n) typecheck=n.a build=n.a unit=t(dry-run desktop: exit 0, DRY-RUN output, zero tmp dirs; parse=true; combined exit=1 via build_plan + real CLI; build_plan=desktop+step; help greps=2) e2e=n.a
