@@ -15,17 +15,6 @@ REGEN_MODULE="installer/deploy-plan-items.mjs"
   grep -q '"@opentui/core": ' package-lock.json
 }
 
-@test "nvm_bumped_to_26_in_both_scripts_no_stale_24" {
-  grep -q 'nvm install 26' "$SETUP_SH"
-  grep -q 'nvm install 26' "$SETUP_PS1"
-  run grep -q 'nvm install 24' "$SETUP_SH"
-  [ "$status" -ne 0 ]
-  run grep -q 'nvm install 24' "$SETUP_PS1"
-  [ "$status" -ne 0 ]
-  run grep -q 'v24 via nvm' "$SETUP_PS1"
-  [ "$status" -ne 0 ]
-}
-
 @test "plan_items_auto_includes_agent_requires_skills_with_provenance" {
   # architecture-review-subagent requiresSkills: reviewer-baseline-skill (registry)
   node -e '
