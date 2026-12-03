@@ -2578,11 +2578,12 @@ setup_opencode() {
 
     detect_opencode_flavor
     case "$OPENCODE_FLAVOR" in
-        standalone|brew|other)
+        standalone|brew|other|desktop)
             log_success "OpenCode ${OPENCODE_FLAVOR} install detected at ${OPENCODE_BIN_PATH} — npm install skipped"
             case "$OPENCODE_FLAVOR" in
                 standalone) log_info "Update it with: curl -fsSL https://opencode.ai/v2/install | bash" ;;
                 brew)       log_info "Update it with: brew upgrade" ;;
+                desktop)    log_info "Update it with: ./deploy/setup.sh --install-desktop (Desktop package re-download)" ;;
                 other)      log_info "Non-standard install location — update it via its own mechanism" ;;
             esac
             return 0
@@ -2709,6 +2710,11 @@ update_opencode_cli() {
             ;;
         brew)
             log_info "OpenCode brew install at ${OPENCODE_BIN_PATH} — update with: brew upgrade"
+            return 0
+            ;;
+        desktop)
+            log_info "OpenCode Desktop bundled CLI at ${OPENCODE_BIN_PATH} — updates ship with the Desktop package (#740)"
+            log_info "Update it with: ./deploy/setup.sh --install-desktop (Desktop package re-download)"
             return 0
             ;;
         other)
@@ -4992,6 +4998,7 @@ check_for_updates_only() {
         case "$OPENCODE_FLAVOR" in
             standalone) log_info "Updates via: curl -fsSL https://opencode.ai/v2/install | bash" ;;
             brew)       log_info "Updates via: brew upgrade" ;;
+            desktop)    log_info "Updates via: ./deploy/setup.sh --install-desktop (Desktop package re-download)" ;;
             other)      log_info "Updates via this install's own mechanism" ;;
         esac
         update_last_check_time

@@ -38,17 +38,20 @@ code review backstops unconditionally).
     — **Consumers affected:** `setup_opencode`, `update_opencode_cli`, `check_for_updates_only`, `opencode_doctor`
 
 ### Phase 2: update-path routing
-- [ ] **2.1** `setup_opencode`: extend the skip-install case to `standalone|brew|other|desktop)` and add the desktop hint line (`./deploy/setup.sh --install-desktop`)
+- [x] **2.1** `setup_opencode`: extend the skip-install case to `standalone|brew|other|desktop)` and add the desktop hint line (`./deploy/setup.sh --install-desktop`)
     — **Why:** a machine with the desktop CLI already carries a full engine; npm/curl install offers are wrong there
     — **Done when:** desktop flavor prints the `--install-desktop` hint and returns 0 with no install prompt
+    — **Done:** desktop joined the skip arm; hint line added; probe prints "npm install skipped" + install-desktop hint, returns before any prompt; files: deploy/setup.sh; fixes: none
     — **Consumers affected:** full-setup plan mode (`opencode-install` step)
-- [ ] **2.2** `update_opencode_cli`: add a `desktop` case arm printing the Desktop-package update path
+- [x] **2.2** `update_opencode_cli`: add a `desktop` case arm printing the Desktop-package update path
     — **Why:** the npm registry check can never act on a deb-owned binary
     — **Done when:** `--update` on a desktop flavor exits 0 printing `--install-desktop` guidance, with no npm call
+    — **Done:** desktop arm added between brew and other; probe prints the Desktop-package path, returns 0 pre-npm; files: deploy/setup.sh; fixes: none
     — **Consumers affected:** update plan mode
-- [ ] **2.3** `check_for_updates_only`: add a `desktop` arm to the non-npm flavor case
+- [x] **2.3** `check_for_updates_only`: add a `desktop` arm to the non-npm flavor case
     — **Why:** `-C` must report the deb update path, not a misleading npm "update available"
     — **Done when:** `-C` on a desktop flavor prints the `--install-desktop` path and returns 0
+    — **Done:** desktop arm added; probe prints "Updates via: ./deploy/setup.sh --install-desktop"; files: deploy/setup.sh; fixes: none
     — **Consumers affected:** check-update plan mode
 
 ### Phase 3: doctor inventory
