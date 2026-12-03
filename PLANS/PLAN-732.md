@@ -64,6 +64,7 @@
     — **Done when:** boundary scan flags 0 skills; script diff summary shows 74 files touched
     — **Consumers affected:** registry (step 3.4)
 - [ ] **3.3** Word-fit pass: for descriptions exceeding 50 words after clause append (~29 candidates), trim redundancy — never trigger phrases, never the boundary clause
+    — **Why:** house frontmatter contract caps descriptions at 50 words; untrimmed clauses would break it at scale
     — **Done when:** every edited description ≤50 words with triggers intact
     — **Consumers affected:** description consumers (loader/registry)
 - [ ] **3.4** Regenerate `installer/registry.json` (`node installer/build-registry.mjs`) and commit phase 3 (`feat(skills): boundary clauses for skill descriptions`) — source + generated artifact in one commit
@@ -71,6 +72,7 @@
     — **Done when:** `--check` green; registry diff contains only description lines + generatedAt
     — **Consumers affected:** installer init.mjs, loader
 - [ ] **3.5** Commit phase 3 gate: boundary scan + word-count + trigger-preservation diff audit as the step gate
+    — **Why:** bulk description edits are exactly where silent trigger drift happens; the gate catches it pre-registry
     — **Done when:** 0 boundary flags; 0 trigger-phrase regressions; 0 over-50-word descriptions
     — **Consumers affected:** none
 
