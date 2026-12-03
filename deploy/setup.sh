@@ -2638,20 +2638,35 @@ setup_nodejs() {
     return 0
 }
 
-# Setup OpenCode — installs the v2 CLI from the scoped npm package @opencode/cli
-# (the legacy opencode-ai package is the frozen v1 line; #499).
+# Setup OpenCode — flavor-aware (#729): never touches a non-npm install;
+# installs via the official curl installer when nothing exists (it
+# self-detects OS/arch/musl/baseline — better than npm on every platform);
+# npm remains the explicit fallback. The legacy opencode-ai package is the
+# frozen v1 line (#499); its migration targets the curl installer too.
 setup_opencode() {
     echo ""
     echo "=== Installing/Updating OpenCode ==="
 
-    # Ensure npm/node is available
+    detect_opencode_flavor
+    case "$OPENCODE_FLAVOR" in
+        standalone|brew|other)
+            log_success "OpenCode ${OPENCODE_FLAVOR} install detected at ${OPENCODE_BIN_PATH} — npm install skipped"
+            case "$OPENCODE_FLAVOR" in
+                standalone) log_info "Update it with: curl -fsSL https://opencode.ai/v2/install | bash" ;;
+                brew)       log_info "Update it with: brew upgrade" ;;
+                other)      log_info "Non-standard install location — update it via its own mechanism" ;;
+            esac
+            return 0
+            ;;
+    esac
+
+    # npm and none flavors manage installs through npm — npm is required here.
     if ! command_exists npm; then
         log_error "npm is not available. Cannot install @opencode/cli."
         return 1
     fi
 
-    # Check if already installed
-    if command_exists opencode; then
+    if [ "$OPENCODE_FLAVOR" = "npm" ]; then
         local current_version
         # Normalize to a bare semver — `opencode --version` prints "opencode v2.0.11".
         current_version=$(normalize_version "$(opencode --version 2>/dev/null)")
@@ -2659,18 +2674,17 @@ setup_opencode() {
         latest_version=$(npm view @opencode/cli version 2>/dev/null || echo "unknown")
 
         # v1 detection (#499): the v1 npm package opencode-ai is frozen at 1.x; v2
-        # ships as @opencode/cli. Per the v2 migrate-v1 docs, remove the
-        # package-managed v1 install BEFORE installing v2 — the two packages
-        # fight over the same `opencode` bin link.
+        # ships via the official installer. Remove the package-managed v1 install
+        # BEFORE installing v2 — the two fight over the same `opencode` bin link.
         case "$current_version" in
             1.*)
-                log_warn "OpenCode v1 detected (v${current_version}) — the v1 package opencode-ai is frozen; v2 ships as @opencode/cli"
-                if prompt_yes_no "Migrate v1 to v2 now? (npm uninstall -g opencode-ai, then npm install -g @opencode/cli@latest)" "y"; then
+                log_warn "OpenCode v1 detected (v${current_version}) — the v1 package opencode-ai is frozen; v2 ships via the official installer"
+                if prompt_yes_no "Migrate v1 to v2 now? (npm uninstall -g opencode-ai, then the official installer)" "y"; then
                     run_cmd npm uninstall -g opencode-ai
-                    run_cmd npm install -g @opencode/cli@latest
+                    run_cmd "curl -fsSL https://opencode.ai/v2/install | bash"
 
-                    if command_exists opencode; then
-                        log_success "OpenCode v2 installed ($(opencode --version 2>/dev/null))"
+                    if [ -x "${HOME}/.opencode/bin/opencode" ] || command_exists opencode; then
+                        log_success "OpenCode v2 installed ($(opencode --version 2>/dev/null || echo "see ~/.opencode/bin — open a new shell for PATH"))"
                     else
                         log_error "v1 to v2 migration failed"
                         return 1
@@ -2689,7 +2703,7 @@ setup_opencode() {
             echo ""
             log_warn "An update is available for @opencode/cli!"
 
-            if prompt_yes_no "Would you like to update to the latest version?" "y"; then
+            if prompt_yes_no "Would you like to update to the latest version? (or re-run the official installer later for a node-independent install)" "y"; then
                 log_info "Updating @opencode/cli..."
                 run_cmd "npm install -g @opencode/cli@latest"
 
@@ -2714,15 +2728,28 @@ setup_opencode() {
     else
         log_info "@opencode/cli is not installed"
 
-        if prompt_yes_no "Install OpenCode v2 now? (npm install -g @opencode/cli)" "y"; then
-            log_info "Installing @opencode/cli..."
-            run_cmd "npm install -g @opencode/cli"
+        if prompt_yes_no "Install OpenCode v2 now? (official installer: curl -fsSL https://opencode.ai/v2/install | bash)" "y"; then
+            log_info "Installing OpenCode v2 via the official installer..."
+            run_cmd "curl -fsSL https://opencode.ai/v2/install | bash"
 
-            if command_exists opencode; then
-                log_success "@opencode/cli installed successfully"
+            # Verify by file, not PATH: the installer appends ~/.opencode/bin to
+            # the shell rc, which the CURRENT shell does not re-read.
+            if [ -x "${HOME}/.opencode/bin/opencode" ]; then
+                log_success "OpenCode v2 installed to ${HOME}/.opencode/bin — open a new shell for PATH"
             else
-                log_error "@opencode/cli installation failed"
-                return 1
+                log_warn "Official installer did not produce ~/.opencode/bin/opencode"
+                if prompt_yes_no "Fall back to npm install -g @opencode/cli?" "n"; then
+                    run_cmd "npm install -g @opencode/cli"
+
+                    if command_exists opencode; then
+                        log_success "@opencode/cli installed successfully"
+                    else
+                        log_error "@opencode/cli installation failed"
+                        return 1
+                    fi
+                else
+                    log_warn "Skipping @opencode/cli installation"
+                fi
             fi
         else
             log_warn "Skipping @opencode/cli installation"
@@ -2732,11 +2759,34 @@ setup_opencode() {
     return 0
 }
 
-# Update OpenCode CLI only — targets the v2 package @opencode/cli (#499)
+# Update OpenCode CLI only — flavor-aware (#729): standalone re-runs the
+# official installer, brew prints the upgrade path, npm keeps the v2 npm
+# flow (#499).
 update_opencode_cli() {
     echo ""
     echo "=== Updating OpenCode CLI ==="
     echo ""
+
+    detect_opencode_flavor
+    case "$OPENCODE_FLAVOR" in
+        standalone)
+            log_info "OpenCode standalone install at ${OPENCODE_BIN_PATH} — updating via the official installer"
+            if [ "$AUTO_ACCEPT" = true ] || prompt_yes_no "Re-run the official installer to update now?" "y"; then
+                run_cmd "curl -fsSL https://opencode.ai/v2/install | bash"
+            else
+                log_info "Skipped — update anytime with: curl -fsSL https://opencode.ai/v2/install | bash"
+            fi
+            return 0
+            ;;
+        brew)
+            log_info "OpenCode brew install at ${OPENCODE_BIN_PATH} — update with: brew upgrade"
+            return 0
+            ;;
+        other)
+            log_info "OpenCode non-standard install at ${OPENCODE_BIN_PATH} — update it via its own mechanism"
+            return 0
+            ;;
+    esac
 
     # Ensure npm/node is available
     if ! command_exists npm; then
@@ -4743,6 +4793,21 @@ check_for_updates_only() {
         return 1
     fi
     current_version=$(normalize_version "$(opencode --version 2>/dev/null)")
+
+    # Flavor gate (#729): a non-npm install cannot be updated through the npm
+    # registry — report what manages it instead of a misleading "update
+    # available" the npm path can never act on.
+    detect_opencode_flavor
+    if [ "$OPENCODE_FLAVOR" != "npm" ] && [ "$OPENCODE_FLAVOR" != "none" ]; then
+        log_info "Current version: v${current_version} (${OPENCODE_FLAVOR} install at ${OPENCODE_BIN_PATH})"
+        case "$OPENCODE_FLAVOR" in
+            standalone) log_info "Updates via: curl -fsSL https://opencode.ai/v2/install | bash" ;;
+            brew)       log_info "Updates via: brew upgrade" ;;
+            other)      log_info "Updates via this install's own mechanism" ;;
+        esac
+        update_last_check_time
+        return 0
+    fi
 
     # Get latest version
     local latest_version
