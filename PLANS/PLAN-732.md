@@ -99,3 +99,4 @@ None (no blocked-by).
 ## Trace
 - GATE e2df3e0 tier=full — build: build-registry.mjs --check green (registry = descriptions+generatedAt only); unit: test_skill_isolation 4 ok, init 46 ok, test_count_drift 7 ok, skill_profiles 8 ok; one-pass 79/79 YAML ok; citation drift 0; boundary scan 0; word-cap violations 0; trigger regressions 0; worktree-pipeline-skill 461 lines ≤ 600
 - GATE 206620c tier=full — rebase re-gate (origin/dev 889f7c7; .gitignore union-resolved): build-registry --check green, registry in sync; isolation 4, init 46, count-drift 7, skill_profiles 8 (65 ok / 0 failed); one-pass 79/79; worktree-pipeline 461 lines
+- GATE 620e79a tier=full — review-fix re-gate (red-CI round 1): restored code-principles opt-in key per #690 contract; iff rule accepts router pattern (sections in references/ routes); test_autoresearch_protocol 76 ok / 0 failed + isolation 4, init 46, count-drift 7, skill_profiles 8 — all green
