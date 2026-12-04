@@ -4,7 +4,9 @@
  */
 
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { composite, contrastRatio, meetsFloor, oklchToSrgb, parseColor, relativeLuminance, toHex, type Rgb } from './oklch-contrast.ts';
 
@@ -120,4 +122,21 @@ test('floors compare unrounded ratios', () => {
 test('toHex rounds to the nearest byte', () => {
   assert.equal(toHex(composite({ r: 0, g: 0, b: 0, a: 0.5 }, WHITE)), '#808080');
   assert.equal(toHex(WHITE), '#ffffff');
+});
+
+test('the CLI exits 0 on a pass, 1 on a floor miss and 2 on a usage error', () => {
+  const script = fileURLToPath(new URL('./oklch-contrast.ts', import.meta.url));
+  const cli = (...args: string[]): { code: number | null; out: string } => {
+    const result = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
+    return { code: result.status, out: result.stdout.trim() };
+  };
+  assert.equal(cli('#ffffff', '#000000').out, '21.00:1  #ffffff on #000000');
+  assert.equal(cli('#ffffff', '#000000', '--floor', '21').code, 0);
+  assert.equal(cli('#ffffff', '#000000', '--floor', '22').code, 1);
+  assert.equal(cli('--floor', '4.5', '#767676', '#ffffff').code, 0, 'options may precede the colours');
+  // A floor flag without a usable value must not turn the check off.
+  assert.equal(cli('--floor', 'abc', '#ffffff', '#000000').code, 2);
+  assert.equal(cli('#ffffff', '#000000', '--floor').code, 2);
+  assert.equal(cli('var(--x)', '#ffffff').code, 2);
+  assert.equal(cli('#ffffff').code, 2);
 });

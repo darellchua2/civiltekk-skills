@@ -210,14 +210,20 @@ export function toHex({ r, g, b }: Rgb): string {
 function main(argv: string[]): number {
   const positional: string[] = [];
   let floor = NaN;
+  let floorGiven = false;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === '--floor') floor = parseFloat(argv[++i]);
-    else if (arg.startsWith('--floor=')) floor = parseFloat(arg.slice('--floor='.length));
-    else positional.push(arg);
+    if (arg === '--floor') {
+      floorGiven = true;
+      floor = parseFloat(argv[++i]);
+    } else if (arg.startsWith('--floor=')) {
+      floorGiven = true;
+      floor = parseFloat(arg.slice('--floor='.length));
+    } else positional.push(arg);
   }
   const [fgText, bgText] = positional;
-  if (!fgText || !bgText) {
+  // A floor flag without a usable value is a usage error, never a silent pass.
+  if (!fgText || !bgText || (floorGiven && Number.isNaN(floor))) {
     console.error('usage: node oklch-contrast.ts <foreground> <background> [--floor 4.5]');
     return 2;
   }
@@ -229,7 +235,7 @@ function main(argv: string[]): number {
   }
   const flattened = composite(fg, bg);
   const ratio = contrastRatio(flattened, bg);
-  const checked = !Number.isNaN(floor);
+  const checked = floorGiven;
   const pass = !checked || meetsFloor(ratio, floor);
   const verdict = checked ? `  ${pass ? 'PASS' : 'FAIL'} (floor ${floor})` : '';
   console.log(`${ratio.toFixed(2)}:1${verdict}  ${fgText} on ${bgText}${fg.a < 1 ? ` → ${toHex(flattened)}` : ''}`);
