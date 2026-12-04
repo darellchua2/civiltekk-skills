@@ -20,7 +20,7 @@ Use when: deciding whether a file needs `"use client"`; a page that loads its da
 | Layer | Runs | Owns | Never |
 |-------|------|------|-------|
 | `page.tsx` | server | `params` / `searchParams`, guards (`redirect`, `notFound`), initial data, the permission set, `metadata`, page chrome | hooks, padding and width, business UI |
-| Client page container (`<Feature>PageContainer`) | client | interaction state, dialogs, mutations, refresh after a mutation, client-only reads (polling, SSE, lazy tabs, search-as-you-type) | an initial-load fetch in `useEffect`; copying server props into `useState`; page chrome; calling the backend directly |
+| Client page container (`<Feature>PageContainer`) | client | interaction state, dialogs, mutations, refresh after a mutation, client-only reads (polling, SSE, a tab that loads when opened, search-as-you-type) | an initial-load fetch in `useEffect`; copying server props into `useState`; page chrome; calling the backend directly |
 | Route-local pieces (`_containers/<route>/components`) | client (inherited) | pieces only this route uses | reuse from another route (promote instead) |
 | Route hooks (`_containers/<route>/hooks`) | client | the only place container code calls server actions (`use<X>Mutations`, `use<X>Polling`) | UI |
 | Server action files (`'use server'`) | server | the API layer: call, validate, authorize, revalidate, return a typed result | UI imports |
@@ -35,7 +35,7 @@ Folders prefixed with `_` are private: Next.js excludes them from routing, which
 | Browser APIs: camera, microphone, geolocation, storage, viewport, `window` | Showing data |
 | Drawing surfaces: WebGL, canvas, maps, PDF renderers | Formatting, layout, links |
 | Live updates: SSE, polling | Badges, cards, headers |
-| Rich editors: workflow, form builder, annotator | Initial data loading (load it in `page.tsx`) |
+| Rich editors: diagramming, form-building, annotation tools | Initial data loading (load it in `page.tsx`) |
 | State between clicks: dialogs, menus, tooltips, selection, drag | Filters, tabs, pagination (put them in the URL) |
 | Optimistic UI | A context provider's children (pass them as `children`) |
 
@@ -92,7 +92,7 @@ Pick the lowest rung that works; never skip to a library.
 | L1 Base components | `components/ui` — primitives and the only `cva` variants | L0, the class-merge helper, approved UI libraries |
 | L2 Product components | `components/*` — app-wide composed pieces | L0–L1 |
 | L3 Shared engines | folders used by two or more features (viewers, upload, editors) | L0–L2 |
-| L4 Features | `features/<feature>` (or `domains/<feature>`) with an `index.ts` public API | L0–L3; other features only through their `index.ts` |
+| L4 Features | `features/<feature>` with an `index.ts` public API | L0–L3; other features only through their `index.ts` |
 | L5 Route containers | `app/**/_containers/<route>` | L0–L4 |
 | L6 Route files | `page.tsx`, `layout.tsx` | L2–L5, server actions, server-only modules |
 | Shared libraries | `lib`, `hooks`, `config`, `types` | never a component |
