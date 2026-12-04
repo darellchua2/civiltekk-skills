@@ -1,0 +1,115 @@
+# PLAN: Design tokens, app architecture and test-scope guides
+
+**Branch**: feat/743
+**Issue**: https://github.com/darellchua2/civiltekk-skills/issues/743
+**Base**: dev
+
+## Acceptance Criteria
+- [ ] `design-token-system-skill` passes the frontmatter contract (`name` = directory, `license: Apache-2.0`) and `tests/test_skill_isolation.bats`
+- [ ] Contrast helper ships with a unit check (white on black = 21:1; a colour on itself = 1:1; alpha compositing case)
+- [ ] `civiltekk-nextjs-skill` gains the `app-architecture` route; existing routes unchanged; routes table and description updated
+- [ ] `civiltekk-test-generation-skill` gains the scope section; existing content unchanged
+- [ ] No organisation-specific names, paths or links in the content added to any of the three skills (staged-diff grep on added lines is empty)
+- [ ] `node installer/build-registry.mjs` regenerated (CI drift guard green); `npx … list` shows the new skill
+- [ ] Release tagged (`VERSION`, `CHANGELOG.md`); `list` shows the new version — owner act after merge, see §Dependencies
+
+## Dependency & Consumer Map
+
+| Node (file/module) | Depends on (must precede) | Consumers (who depends on this) | Change risk |
+|---------------------|---------------------------|---------------------------------|-------------|
+| `skills/design-token-system-skill/scripts/oklch-contrast.ts` (new) | — | `scripts/oklch-contrast.test.ts`, `templates/theme-contrast.test.ts` (import the helper) | medium (colour maths; pinned by the unit check) |
+| `skills/design-token-system-skill/{SKILL.md,templates/*}` (new) | helper (1.1) | `installer/registry.json`, `deploy/opencode.json` allow rule, `deploy/skill-profiles.json` lean entry, README catalog row, bats guard | low (additive) |
+| `skills/civiltekk-nextjs-skill/SKILL.md` (description, route table) | — | `installer/registry.json` (folded description; CI drift guard), `agents/nextjs-specialist-subagent.md`, `installer/presets/pack-frontend.json` | low (additive route; the four existing route files byte-identical) |
+| `skills/civiltekk-nextjs-skill/{references/app-architecture.md,templates/*}` (new) | SKILL.md side-file row (2.3) | readers of route `app-architecture` | low |
+| `skills/civiltekk-test-generation-skill/references/nextjs.md` | — | `agents/testing-subagent.md` (loads the skill) | low (pure insertion) |
+| `installer/registry.json` (regenerated) | every frontmatter change | `installer/init.mjs` (`--list`, resolver, TUI), README category counts, `node installer/build-registry.mjs --check` (CI) | medium if stale — regenerated in the same commit as each frontmatter change |
+| `deploy/opencode.json` + `deploy/skill-profiles.json` + `tests/skill_profiles.bats` | new skill dir on disk | `deploy/setup.sh` skill-profile application, `tests/skill_profiles.bats` (lean count literal, lean ⊆ allows) | medium — allow rule and literal bump ride the same commit as the skill |
+| `README.md` (six count literals, two category rows) | disk counts, lean array length | `tests/test_count_drift.bats`, `tests/test_markitdown_skill.bats` | low |
+
+Cross-module nodes exist (registry → installer + CI guard; allowlist/profile →
+setup.sh + bats), so the Step 7 architecture review is selected. A `.tsx`
+template also trips the frontend signal, so the UI/UX checklist runs on the
+template code (most axes are N/A for docs).
+
+## Implementation Phases
+
+### Phase 1: `design-token-system-skill`
+- [ ] **1.1** Write `skills/design-token-system-skill/scripts/oklch-contrast.ts` — zero-dependency helper: OKLCH → sRGB (gamut flag + clamp), CSS colour parser (hex, `rgb()`, `hsl()`, `oklch()`), gamma-space alpha compositing, WCAG 2.2 relative luminance (0.04045 threshold), unrounded contrast ratio and floor check
+    — **Why:** every other file in the skill imports this seam, so it must exist and be correct first
+    — **Done when:** the module imports under Node's native type stripping with no dependencies and 1.2 passes against it
+    — **Consumers affected:** 1.2, 1.3
+- [ ] **1.2** Write `skills/design-token-system-skill/scripts/oklch-contrast.test.ts` (`node:test` + `node:assert/strict`) pinning white on black = 21:1, a colour on itself = 1:1, black at 50 % over white ≈ 3.98:1 (gamma-space compositing), OKLCH ↔ sRGB round trips, out-of-gamut clamping, and the unrounded floor check (4.499 fails a 4.5 floor)
+    — **Why:** the ticket's "contrast helper ships with a unit check" criterion; CI reaches it through 1.7
+    — **Done when:** `node --test skills/design-token-system-skill/scripts/` exits 0
+    — **Consumers affected:** bats guard (1.7)
+- [ ] **1.3** Write `skills/design-token-system-skill/templates/theme-contrast.test.ts` — Vitest template (node environment) that reads the theme blocks (`:root`, `.dark`) of a globals stylesheet, resolves `var()` chains, and checks a pair table (tone roles × floors) for every theme, failing closed on unresolved values
+    — **Why:** replaces per-component contrast tests with one token-level test (the skill's enforcement half)
+    — **Done when:** a scratch project with a fixture stylesheet passes on compliant tokens and fails naming the offending pair when one token drops below its floor
+    — **Consumers affected:** consuming projects (template)
+- [ ] **1.4** Write `skills/design-token-system-skill/templates/eslint-theme-rules.mjs` — flat-config fragment (factory) with three local rules: no hex colours, no arbitrary `text-[Npx]` / `z-[N]`, no `dark:` outside an allow-list; line directives disable with a reason
+    — **Why:** lint is the second enforcement half; it bans the escapes the token model forbids
+    — **Done when:** ESLint 9 on a fixture reports each banned pattern, passes token-based code, and honours the allow-list
+    — **Consumers affected:** consuming projects (template)
+- [ ] **1.5** Write `skills/design-token-system-skill/SKILL.md` — frontmatter (`name` = directory, `license: Apache-2.0`, `category: Framework-Specific`), token tiers, tones × five roles × floors, one-hue rule, `cva` as the single variant source, text / z-index / radius / shadow / motion scales, side-files table, audit → adopt → guard workflow, audit commands (bash blocks carry the portability note), boundaries
+    — **Why:** the method and model that route the three code files; must obey the lean standard and the portability + isolation contracts
+    — **Done when:** the maintainer validation pass is clean (YAML parses, name = directory), `tests/test_portability.bats` and `tests/test_skill_isolation.bats` pass, and the description is ≤ 1024 chars
+    — **Consumers affected:** registry (1.6), primary session (lean profile)
+- [ ] **1.6** Register the skill on the catalog's five surfaces — run `node installer/build-registry.mjs`; add the `deploy/opencode.json` allow rule; add the `deploy/skill-profiles.json` lean entry and bump the `tests/skill_profiles.bats` literal 50 → 51; update README (six count literals 79 → 80, primary-visible 50 → 51, Framework-Specific row 4 → 5)
+    — **Why:** AGENTS.md sync rules and the CI drift guards; a lean entry without the allow rule fails `skill_profiles.bats`
+    — **Done when:** `node installer/build-registry.mjs --check` exits 0 and the count + profile bats files pass
+    — **Consumers affected:** installer `--list`, setup.sh profile application, README readers
+- [ ] **1.7** Add `tests/test_design_token_system_skill.bats` — frontmatter contract (name = directory, `license: Apache-2.0`), required sections, side files present, unit check through `node --test` (skipped when the local Node lacks type stripping)
+    — **Why:** makes the ticket's frontmatter and unit-check criteria mechanical in CI (repo pattern: one bats file per skill)
+    — **Done when:** `bats tests/test_design_token_system_skill.bats` passes
+    — **Consumers affected:** bats suite
+
+### Phase 2: `app-architecture` route
+- [ ] **2.1** Write `skills/civiltekk-nextjs-skill/references/app-architecture.md` — responsibilities table, valid `"use client"` reasons, standard page → container shape, server actions as the API layer, `server-only`, state ladder, levels and import direction, folder-purpose template, rule of two, reuse-first decision tree, move protocol, dependency ladder and review rule
+    — **Why:** the route's values file is the ticket's second deliverable
+    — **Done when:** every API named matches the current Next.js 16.5 docs (params / searchParams as Promises, `useActionState`, `revalidatePath` / `refresh`, `proxy`, `server-only`) and the staged diff's added lines pass the public-content grep
+    — **Consumers affected:** 2.2, 2.3
+- [ ] **2.2** Write `skills/civiltekk-nextjs-skill/templates/page.tsx` and `templates/dependencies.md` — the page skeleton the route references and the per-dependency record
+    — **Why:** one worked example for the non-obvious page → container split, and the record shape the review rule needs
+    — **Done when:** `templates/page.tsx` passes `tsc --noEmit` in a scratch project with `next` resolvable, and the added lines pass the public-content grep
+    — **Consumers affected:** route `app-architecture` readers
+- [ ] **2.3** Update `skills/civiltekk-nextjs-skill/SKILL.md` — description (five routes, `app-architecture` clause, boundary), route detection (explicit + inferred triggers), side-files row, routes-table row, boundaries bullet; regenerate `installer/registry.json`; extend the README Framework-Specific row purpose
+    — **Why:** the route is unreachable without the description and routes table, and the registry must move with the description (CI drift guard)
+    — **Done when:** the four existing route reference files are byte-identical to `origin/dev`, `node installer/build-registry.mjs --check` exits 0, and the description is ≤ 1024 chars
+    — **Consumers affected:** `installer/registry.json`, `agents/nextjs-specialist-subagent.md`, `installer/presets/pack-frontend.json`
+
+### Phase 3: test-scope section
+- [ ] **3.1** Insert a "Scope" section into `skills/civiltekk-test-generation-skill/references/nextjs.md` before `## Scenario coverage checklist` — scope table (appearance → none; behaviour → unit by role / text; flows → e2e; screen-size behaviour → cross-viewport e2e; theme readability → the one contrast test), rule of thumb, keep-list, banned assertions with the ESLint snippet, Vitest `projects` split, cross-viewport rule
+    — **Why:** the ticket's third deliverable; a pure insertion keeps the existing content unchanged
+    — **Done when:** `git diff origin/dev...feat/743 -- <file>` contains added lines only, the ESLint snippet flags each banned assertion on a fixture, and the Vitest `projects` snippet runs one `.ts` file in node and one `.tsx` file in jsdom
+    — **Consumers affected:** `agents/testing-subagent.md`
+
+### Phase 4: verification gate
+- [ ] **4.1** Run the public-content grep on every staged diff before each commit and on the full branch diff's added lines
+    — **Why:** the repo is public; org, product and house-prefix names must not enter it
+    — **Done when:** the grep over added lines returns nothing for every commit
+    — **Consumers affected:** PR review (Step 9), guardrails report
+- [ ] **4.2** Run the full gate — maintainer validation pass, registry `--check`, `node --test` unit check, the full bats suite with CI's wiring compared against the pristine-`dev` baseline, and the template scratch checks from 1.3 / 1.4 / 2.2 / 3.1 — then append the `tier=full` memo to `## Trace`
+    — **Why:** Step 10a cites this memo as the green-gate evidence for the pushed SHA
+    — **Done when:** zero new bats failures versus the baseline, every scratch check passes, and the memo line is in `## Trace`
+    — **Consumers affected:** PR creation (Step 10a gate citation)
+- [ ] **4.3** Pre-condition the release — confirm the PR title is a `feat` Conventional Commit subject (it becomes the squash commit, and `.releaserc.json` derives no version bump from `docs` / `chore` / `test` subjects) and put the post-merge dispatch command in the PR body
+    — **Why:** the release half of the last criterion is an owner-run `workflow_dispatch`; this PR can only make sure the release will carry the work and say how to trigger it
+    — **Done when:** the PR title starts with `feat(` and the PR body names `gh workflow run release.yml -R <repo> --ref dev -f create_release=true` as the remaining step
+    — **Consumers affected:** release job (post-merge, owner-triggered)
+
+## Technical Notes
+- **Release is not part of this PR.** `VERSION`, `CHANGELOG.md` and the tag are produced by the `Release` workflow's semantic-release job, which runs only on a manual `workflow_dispatch` with `create_release=true` ("merging to dev does NOT release", per the workflow's own comment). `dev` already carries a month of unreleased work including four `feat!` commits, so the next release is a major bump and an owner decision. Verify after dispatch with the installer's `list` command (it prints the released version).
+- **Docs checked 2026-12-04** (every API the new content states): Next.js 16.5.0 — server/client components, `page.js` (`params` / `searchParams` are Promises), mutating data (`useActionState`, `revalidatePath`, `refresh`, sequential dispatch, authorize inside every server function), `proxy.js` (`middleware` deprecated since v16), `server-only`; Tailwind CSS 4.3 — `@theme inline`, `@custom-variant dark`, CSS-variable shorthand `z-(--z-…)`; Vitest 5.1.2 — `test.projects` (the `workspace` option is deprecated), `node` default environment, `// @vitest-environment` control comment; WCAG 2.2 — SC 1.4.3 / 1.4.6 / 1.4.11, relative luminance threshold 0.04045 (updated May 2021), thresholds compared unrounded.
+- **Description wording.** The shared nextjs description is rewritten anyway (route count), so its one house-prefix phrase is genericized in the same edit; the scaffold route's reference file stays byte-identical. The staged-diff grep will still match the removed (`-`) half of that line in `SKILL.md` and `registry.json`; added lines are what must be empty.
+- The `.ts` helper relies on Node's native type stripping (Node 22.18+ / 24); CI runs Node 24, and the bats guard skips with a message where stripping is unavailable.
+- Commits: `docs(plan)` → `feat(design-token-system)` (skill + five registration surfaces) → `test(design-token-system)` → `feat(nextjs)` (route + registry + README row) → `feat(test-generation)` → trailing `chore(learnings)` if anything is captured.
+
+## Dependencies
+None blocking. The release half of the last criterion depends on an owner-run `workflow_dispatch` after merge (see Technical Notes).
+
+## Risks & Mitigation
+- Open PR #738 (`feat/732`, currently `CONFLICTING`) rewrites the same nextjs description → whichever lands second needs a rebase; noted as a follow-up, no hold.
+- ESLint / Vitest snippets in templates could drift from the consumer's versions → both are executed against real installs in scratch projects before the gate, and the reference states the minimum versions.
+- A new skill dir changes six README literals and the lean count → all updated in the same commit (1.6) and pinned by `test_count_drift.bats` / `skill_profiles.bats`.
+
+## Trace
