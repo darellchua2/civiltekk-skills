@@ -5,12 +5,12 @@
 **Base**: dev
 
 ## Acceptance Criteria
-- [ ] `design-token-system-skill` passes the frontmatter contract (`name` = directory, `license: Apache-2.0`) and `tests/test_skill_isolation.bats`
-- [ ] Contrast helper ships with a unit check (white on black = 21:1; a colour on itself = 1:1; alpha compositing case)
+- [x] `design-token-system-skill` passes the frontmatter contract (`name` = directory, `license: Apache-2.0`) and `tests/test_skill_isolation.bats`
+- [x] Contrast helper ships with a unit check (white on black = 21:1; a colour on itself = 1:1; alpha compositing case)
 - [ ] `civiltekk-nextjs-skill` gains the `app-architecture` route; existing routes unchanged; routes table and description updated
 - [ ] `civiltekk-test-generation-skill` gains the scope section; existing content unchanged
 - [ ] No organisation-specific names, paths or links in the content added to any of the three skills (staged-diff grep on added lines is empty)
-- [ ] `node installer/build-registry.mjs` regenerated (CI drift guard green); `npx … list` shows the new skill
+- [x] `node installer/build-registry.mjs` regenerated (CI drift guard green); `npx … list` shows the new skill
 - [ ] Release tagged (`VERSION`, `CHANGELOG.md`); `list` shows the new version — owner act after merge, see §Dependencies
 
 ## Dependency & Consumer Map
@@ -34,30 +34,36 @@ template code (most axes are N/A for docs).
 ## Implementation Phases
 
 ### Phase 1: `design-token-system-skill`
-- [ ] **1.1** Write `skills/design-token-system-skill/scripts/oklch-contrast.ts` — zero-dependency helper: OKLCH → sRGB (gamut flag + clamp), CSS colour parser (hex, `rgb()`, `hsl()`, `oklch()`), gamma-space alpha compositing, WCAG 2.2 relative luminance (0.04045 threshold), unrounded contrast ratio and floor check
+- [x] **1.1** Write `skills/design-token-system-skill/scripts/oklch-contrast.ts` — zero-dependency helper: OKLCH → sRGB (gamut flag + clamp), CSS colour parser (hex, `rgb()`, `hsl()`, `oklch()`), gamma-space alpha compositing, WCAG 2.2 relative luminance (0.04045 threshold), unrounded contrast ratio and floor check, plus a two-argument CLI for spot-checking a pair
     — **Why:** every other file in the skill imports this seam, so it must exist and be correct first
-    — **Done when:** the module imports under Node's native type stripping with no dependencies and 1.2 passes against it
+    — **Done when:** the module imports under Node's native type stripping with no dependencies, `node oklch-contrast.ts '#fff' '#000'` prints `21.00`, and 1.2 passes against it
     — **Consumers affected:** 1.2, 1.3
-- [ ] **1.2** Write `skills/design-token-system-skill/scripts/oklch-contrast.test.ts` (`node:test` + `node:assert/strict`) pinning white on black = 21:1, a colour on itself = 1:1, black at 50 % over white ≈ 3.98:1 (gamma-space compositing), OKLCH ↔ sRGB round trips, out-of-gamut clamping, and the unrounded floor check (4.499 fails a 4.5 floor)
+    — **Done:** helper written: OKLCH → sRGB (published reference pairs reproduce), parser for hex / rgb / hsl / oklch (legacy comma and slash alpha), gamma-space compositing, WCAG 2.2 luminance at the 0.04045 threshold, unrounded floors, order-independent CLI; files: skills/design-token-system-skill/scripts/oklch-contrast.ts; fixes: none
+- [x] **1.2** Write `skills/design-token-system-skill/scripts/oklch-contrast.test.ts` (`node:test` + `node:assert/strict`) pinning white on black = 21:1, a colour on itself = 1:1, black at 50 % over white ≈ 3.98:1 (gamma-space compositing), published OKLCH → sRGB reference pairs (white, black, sRGB red), out-of-gamut clamping, and the unrounded floor check (4.499 fails a 4.5 floor)
     — **Why:** the ticket's "contrast helper ships with a unit check" criterion; CI reaches it through 1.7
     — **Done when:** `node --test skills/design-token-system-skill/scripts/` exits 0
     — **Consumers affected:** bats guard (1.7)
-- [ ] **1.3** Write `skills/design-token-system-skill/templates/theme-contrast.test.ts` — Vitest template (node environment) that reads the theme blocks (`:root`, `.dark`) of a globals stylesheet, resolves `var()` chains, and checks a pair table (tone roles × floors) for every theme, failing closed on unresolved values
+    — **Done:** 11 `node:test` cases green — 21:1, 1:1, 50 % black over white 3.98:1, published OKLCH pairs, out-of-gamut clamp, every notation, fail-closed list, unrounded floors; files: skills/design-token-system-skill/scripts/oklch-contrast.test.ts; fixes: the new parser test exposed legacy `rgba(r, g, b, a)` alpha, accepted since
+- [x] **1.3** Write `skills/design-token-system-skill/templates/theme-contrast.test.ts` — Vitest template (node environment) that reads the theme blocks (`:root`, `.dark`) of a globals stylesheet, resolves `var()` chains, and checks a pair table (tone roles × floors) for every theme, failing closed on unresolved values
     — **Why:** replaces per-component contrast tests with one token-level test (the skill's enforcement half)
     — **Done when:** a scratch project with a fixture stylesheet passes on compliant tokens and fails naming the offending pair when one token drops below its floor
     — **Consumers affected:** consuming projects (template)
-- [ ] **1.4** Write `skills/design-token-system-skill/templates/eslint-theme-rules.mjs` — flat-config fragment (factory) with three local rules: no hex colours, no arbitrary `text-[Npx]` / `z-[N]`, no `dark:` outside an allow-list; line directives disable with a reason
+    — **Done:** verified on Vitest 5.1 in a scratch project: 74 contrast cases plus two project probes green; a failing fixture reports exactly the offending pair with its ratio; a missing file, a `var()` cycle and `color-mix()` all fail closed; files: skills/design-token-system-skill/templates/theme-contrast.test.ts; fixes: scratch run caught two defects — theme blocks now inherit the base block, and the block selector is read after preceding at-rules
+- [x] **1.4** Write `skills/design-token-system-skill/templates/eslint-theme-rules.mjs` — flat-config fragment (factory) with three local rules: no hex colours, no arbitrary `text-[Npx]` / `z-[N]`, no `dark:` outside an allow-list; line directives disable with a reason
     — **Why:** lint is the second enforcement half; it bans the escapes the token model forbids
     — **Done when:** ESLint 9 on a fixture reports each banned pattern, passes token-based code, and honours the allow-list
     — **Consumers affected:** consuming projects (template)
-- [ ] **1.5** Write `skills/design-token-system-skill/SKILL.md` — frontmatter (`name` = directory, `license: Apache-2.0`, `category: Framework-Specific`), token tiers, tones × five roles × floors, one-hue rule, `cva` as the single variant source, text / z-index / radius / shadow / motion scales, side-files table, audit → adopt → guard workflow, audit commands (bash blocks carry the portability note), boundaries
+    — **Done:** verified on ESLint 9.39 with typescript-eslint and the default parser: 8 expected reports, base layer, allow-list and disable directive honoured; files: skills/design-token-system-skill/templates/eslint-theme-rules.mjs; fixes: header moved to line comments (a `**/` glob closed the doc block) and template literals are matched across their chunks
+- [x] **1.5** Write `skills/design-token-system-skill/SKILL.md` — frontmatter (`name` = directory, `license: Apache-2.0`, `category: Framework-Specific`), token tiers, tones × five roles × floors, one-hue rule, `cva` as the single variant source, text / z-index / radius / shadow / motion scales, side-files table, audit → adopt → guard workflow, audit commands (bash blocks carry the portability note), boundaries
     — **Why:** the method and model that route the three code files; must obey the lean standard and the portability + isolation contracts
     — **Done when:** the maintainer validation pass is clean (YAML parses, name = directory), `tests/test_portability.bats` and `tests/test_skill_isolation.bats` pass, and the description is ≤ 1024 chars
     — **Consumers affected:** registry (1.6), primary session (lean profile)
-- [ ] **1.6** Register the skill on the catalog's five surfaces — run `node installer/build-registry.mjs`; add the `deploy/opencode.json` allow rule; add the `deploy/skill-profiles.json` lean entry and bump the `tests/skill_profiles.bats` literal 50 → 51; update README (six count literals 79 → 80, primary-visible 50 → 51, Framework-Specific row 4 → 5)
+    — **Done:** 163 lines, description 326 chars / 49 words, category Framework-Specific; isolation and portability bats green; skeleton values re-checked against their own floors (6.65:1, 11.76:1); files: skills/design-token-system-skill/SKILL.md; fixes: none
+- [x] **1.6** Register the skill on the catalog's five surfaces — run `node installer/build-registry.mjs`; add the `deploy/opencode.json` allow rule; add the `deploy/skill-profiles.json` lean entry and bump both `tests/skill_profiles.bats` literals (the key-count assertion and the applied-allows assertion) 50 → 51; update README (six count literals 79 → 80, primary-visible 50 → 51, Framework-Specific row 4 → 5)
     — **Why:** AGENTS.md sync rules and the CI drift guards; a lean entry without the allow rule fails `skill_profiles.bats`
     — **Done when:** `node installer/build-registry.mjs --check` exits 0 and the count + profile bats files pass
     — **Consumers affected:** installer `--list`, setup.sh profile application, README readers
+    — **Done:** registry rebuilt (80 skills), allow rule, lean entry with both `skill_profiles.bats` literals 50 → 51, README six literals 79 → 80, primary-visible 50 → 51, Framework-Specific row 4 → 5; the pre-existing Code Quality row count (9, ten skills listed) corrected to 10 so the table sums to 80; files: installer/registry.json, deploy/opencode.json, deploy/skill-profiles.json, tests/skill_profiles.bats, README.md; fixes: none
 - [ ] **1.7** Add `tests/test_design_token_system_skill.bats` — frontmatter contract (name = directory, `license: Apache-2.0`), required sections, side files present, unit check through `node --test` (skipped when the local Node lacks type stripping)
     — **Why:** makes the ticket's frontmatter and unit-check criteria mechanical in CI (repo pattern: one bats file per skill)
     — **Done when:** `bats tests/test_design_token_system_skill.bats` passes
@@ -98,6 +104,7 @@ template code (most axes are N/A for docs).
     — **Consumers affected:** release job (post-merge, owner-triggered)
 
 ## Technical Notes
+- **Decisions taken at plan review (headless — documented defaults, surfaced in the PR body).** (1) The new skill joins the lean profile: it triggers by natural language, no specialist agent loads it, and its sibling design skills are primary-visible; cost is one more description per lean session and two test literals. (2) The "no organisation-specific names" criterion is scoped to content this PR adds; the scaffold route's pre-existing house-prefix naming is a separate de-specification concern, left untouched because the ticket also requires existing routes unchanged. (3) The new skill is not added to any installer preset and the Next.js specialist agent gains no architecture mode in this PR — both widen the blast radius beyond the ticket and are follow-ups. (4) `templates/page.tsx` names its chrome slots (breadcrumb, title, description, notice, actions, toolbar) as props of a generic page-shell host that consuming apps replace with their own page-chrome host.
 - **Release is not part of this PR.** `VERSION`, `CHANGELOG.md` and the tag are produced by the `Release` workflow's semantic-release job, which runs only on a manual `workflow_dispatch` with `create_release=true` ("merging to dev does NOT release", per the workflow's own comment). `dev` already carries a month of unreleased work including four `feat!` commits, so the next release is a major bump and an owner decision. Verify after dispatch with the installer's `list` command (it prints the released version).
 - **Docs checked 2026-12-04** (every API the new content states): Next.js 16.5.0 — server/client components, `page.js` (`params` / `searchParams` are Promises), mutating data (`useActionState`, `revalidatePath`, `refresh`, sequential dispatch, authorize inside every server function), `proxy.js` (`middleware` deprecated since v16), `server-only`; Tailwind CSS 4.3 — `@theme inline`, `@custom-variant dark`, CSS-variable shorthand `z-(--z-…)`; Vitest 5.1.2 — `test.projects` (the `workspace` option is deprecated), `node` default environment, `// @vitest-environment` control comment; WCAG 2.2 — SC 1.4.3 / 1.4.6 / 1.4.11, relative luminance threshold 0.04045 (updated May 2021), thresholds compared unrounded.
 - **Description wording.** The shared nextjs description is rewritten anyway (route count), so its one house-prefix phrase is genericized in the same edit; the scaffold route's reference file stays byte-identical. The staged-diff grep will still match the removed (`-`) half of that line in `SKILL.md` and `registry.json`; added lines are what must be empty.
