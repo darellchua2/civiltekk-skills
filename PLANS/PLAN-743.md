@@ -8,7 +8,7 @@
 - [x] `design-token-system-skill` passes the frontmatter contract (`name` = directory, `license: Apache-2.0`) and `tests/test_skill_isolation.bats`
 - [x] Contrast helper ships with a unit check (white on black = 21:1; a colour on itself = 1:1; alpha compositing case)
 - [x] `civiltekk-nextjs-skill` gains the `app-architecture` route; existing routes unchanged; routes table and description updated
-- [ ] `civiltekk-test-generation-skill` gains the scope section; existing content unchanged
+- [x] `civiltekk-test-generation-skill` gains the scope section; existing content unchanged
 - [ ] No organisation-specific names, paths or links in the content added to any of the three skills (staged-diff grep on added lines is empty)
 - [x] `node installer/build-registry.mjs` regenerated (CI drift guard green); `npx … list` shows the new skill
 - [ ] Release tagged (`VERSION`, `CHANGELOG.md`); `list` shows the new version — owner act after merge, see §Dependencies
@@ -88,10 +88,11 @@ template code (most axes are N/A for docs).
     — **Done:** description names five routes (960 chars); route detection gains explicit and inferred `app-architecture` triggers; side-files row, routes-table row, boundaries bullet and a version-check rule added; registry regenerated; README row purpose extended; the four existing route files are byte-identical to `origin/dev`; files: skills/civiltekk-nextjs-skill/SKILL.md, installer/registry.json, README.md; fixes: none
 
 ### Phase 3: test-scope section
-- [ ] **3.1** Insert a "Scope" section into `skills/civiltekk-test-generation-skill/references/nextjs.md` before `## Scenario coverage checklist` — scope table (appearance → none; behaviour → unit by role / text; flows → e2e; screen-size behaviour → cross-viewport e2e; theme readability → the one contrast test), rule of thumb, keep-list, banned assertions with the ESLint snippet, Vitest `projects` split, cross-viewport rule
+- [x] **3.1** Insert a "Scope" section into `skills/civiltekk-test-generation-skill/references/nextjs.md` before `## Scenario coverage checklist` — scope table (appearance → none; behaviour → unit by role / text; flows → e2e; screen-size behaviour → cross-viewport e2e; theme readability → the one contrast test), rule of thumb, keep-list, banned assertions with the ESLint snippet, Vitest `projects` split, cross-viewport rule
     — **Why:** the ticket's third deliverable; a pure insertion keeps the existing content unchanged
     — **Done when:** `git diff origin/dev...feat/743 -- <file>` contains added lines only, the ESLint snippet flags each banned assertion on a fixture, and the Vitest `projects` snippet runs one `.ts` file in node and one `.tsx` file in jsdom
     — **Consumers affected:** `agents/testing-subagent.md`
+    — **Done:** the Scope section sits before `## Scenario coverage checklist` as a pure insertion (55 added lines, 0 removed or changed in the rest of the file): scope table, rule of thumb, keep-list, banned assertions, ESLint snippet, Vitest `projects` split, cross-viewport rule, the one contrast test; snippet checks on real toolchains — ESLint 9.39 + typescript-eslint reports exactly the 7 planted violations and stays silent on the keep-list file and on role/text queries; Vitest 5.1 runs a `.ts` file in node and a `.tsx` file in jsdom, with the per-file `// @vitest-environment jsdom` opt-in working; files: skills/civiltekk-test-generation-skill/references/nextjs.md; fixes: a two-part `className` selector that silently matched nothing was replaced with the simple property selector
 
 ### Phase 4: verification gate
 - [ ] **4.1** Run the public-content grep on every staged diff before each commit and on the full branch diff's added lines
