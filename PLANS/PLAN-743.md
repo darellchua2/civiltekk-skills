@@ -64,10 +64,11 @@ template code (most axes are N/A for docs).
     — **Done when:** `node installer/build-registry.mjs --check` exits 0 and the count + profile bats files pass
     — **Consumers affected:** installer `--list`, setup.sh profile application, README readers
     — **Done:** registry rebuilt (80 skills), allow rule, lean entry with both `skill_profiles.bats` literals 50 → 51, README six literals 79 → 80, primary-visible 50 → 51, Framework-Specific row 4 → 5; the pre-existing Code Quality row count (9, ten skills listed) corrected to 10 so the table sums to 80; files: installer/registry.json, deploy/opencode.json, deploy/skill-profiles.json, tests/skill_profiles.bats, README.md; fixes: none
-- [ ] **1.7** Add `tests/test_design_token_system_skill.bats` — frontmatter contract (name = directory, `license: Apache-2.0`), required sections, side files present, unit check through `node --test` (skipped when the local Node lacks type stripping)
+- [x] **1.7** Add `tests/test_design_token_system_skill.bats` — frontmatter contract (name = directory, `license: Apache-2.0`), required sections, side files present, unit check through `node --test` (skipped when the local Node lacks type stripping)
     — **Why:** makes the ticket's frontmatter and unit-check criteria mechanical in CI (repo pattern: one bats file per skill)
     — **Done when:** `bats tests/test_design_token_system_skill.bats` passes
     — **Consumers affected:** bats suite
+    — **Done:** 9/9 green — frontmatter contract read through the registry, required sections, five tone roles and both floors, side files, the helper's unit check through `node --test`, lint template `node --check` plus its rule ids, the template's fail-closed markers, the portability note on every bash block, lean entry plus allow rule; files: tests/test_design_token_system_skill.bats; fixes: none
 
 ### Phase 2: `app-architecture` route
 - [ ] **2.1** Write `skills/civiltekk-nextjs-skill/references/app-architecture.md` — responsibilities table, valid `"use client"` reasons, standard page → container shape, server actions as the API layer, `server-only`, state ladder, levels and import direction, folder-purpose template, rule of two, reuse-first decision tree, move protocol, dependency ladder and review rule
@@ -120,3 +121,6 @@ None blocking. The release half of the last criterion depends on an owner-run `w
 - A new skill dir changes six README literals and the lean count → all updated in the same commit (1.6) and pinned by `test_count_drift.bats` / `skill_profiles.bats`.
 
 ## Trace
+
+GATE 09da6e1 tier=full lint=t(registry --check; node --check on CI's three .mjs and eslint-theme-rules.mjs; maintainer validation pass clean over 80 skills) typecheck=t(tsc --strict on the skill's two .ts files) build=t(npm pack --dry-run tarball guard — CI's build-equivalent; the repo has no build step) unit=t(full bats suite 756 ok / 0 not ok over 61 files; node --test 11/11) e2e=n.a
+LOG full-gate escalation 09da6e1: Phase 1 touched deploy config (deploy/opencode.json, deploy/skill-profiles.json) and installer/registry.json — critical-area anchors
