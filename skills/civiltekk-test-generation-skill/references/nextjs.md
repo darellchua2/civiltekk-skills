@@ -34,6 +34,61 @@ the same way in every language. Canonical case, wrong/right examples, and
 the detection command: `framework.md` §Mock Pitfalls
 (`mock-headers-magicmock-truthy`).
 
+## Scope: which change deserves which test
+
+Decide from what the change *does* — before `framework.md` Step 3 generates scenarios. Most appearance changes deserve no test at all.
+
+| Change | Test | Tool |
+|--------|------|------|
+| Appearance only — colour, spacing, radius, shadow, font, tokens, class names, CSS text, markup snapshots | none: an eye check on the style guide plus before/after screenshots in the PR | — |
+| Component behaviour — output for given data, enabled or disabled, validation, formatting, click → state, role and name | unit; query by role or text, never by class | Vitest + Testing Library |
+| A user flow across components, pages or the server | e2e (desktop) | Playwright |
+| Screen-size behaviour — a control stays reachable, drawer vs sidebar, no sideways scroll | cross-viewport e2e, and only these | Playwright projects |
+| Theme readability — every colour pair the UI renders, in every theme | the one token contrast test | Vitest, node environment |
+
+Rule of thumb: if a designer could change it without a product owner noticing, do not test it.
+
+**Keep-list — looks visual, protects a function.** These stay and form the allow-list of the lint rule below: a minimum input size that stops zoom-on-focus; a minimum tap-target size; JS and CSS agreeing on breakpoints; a theme preference saved on click; colour maths; a status → label mapping; "holds its viewport" e2e specs.
+
+**Banned assertions** (outside the keep-list): `toHaveClass`, `toHaveStyle`, `toMatchSnapshot`, `toMatchInlineSnapshot`; reading `.className` to compare it; reading a stylesheet's text to assert on it.
+
+```js
+// eslint.config.mjs — the keep-list is explicit and only ever shrinks
+{
+  files: ['**/__tests__/**/*.{ts,tsx}', '**/*.test.{ts,tsx}'],
+  ignores: ['src/__tests__/touch-targets.test.tsx', 'src/__tests__/breakpoint-parity.test.ts'],
+  rules: {
+    'no-restricted-syntax': ['error',
+      { selector: 'MemberExpression[property.name=/^(toHaveClass|toHaveStyle|toMatchSnapshot|toMatchInlineSnapshot)$/]', message: 'Appearance is not asserted: query by role or text, or move the file to the keep-list.' },
+      { selector: "MemberExpression[property.name='className']", message: 'Do not assert on class names.' },
+      { selector: "CallExpression[callee.name='readFileSync'] Literal[value=/\\.css$/]", message: 'Do not assert on stylesheet text; the one token contrast test owns theme readability.' },
+    ],
+  },
+}
+```
+
+**Vitest project split.** Plain logic stops paying for a fake browser: `*.test.ts` runs in node, `*.test.tsx` in jsdom. Inline projects inherit the root options (aliases, `setupFiles`), and the command does not change.
+
+```ts
+// vitest.config.ts — Vitest 3.2+ (`projects`; the older `workspace` option is deprecated)
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  test: {
+    projects: [
+      { test: { name: 'logic', include: ['**/*.test.ts'], environment: 'node' } },
+      { test: { name: 'dom', include: ['**/*.test.tsx'], environment: 'jsdom' } },
+    ],
+  },
+})
+```
+
+A `.ts` test that touches DOM APIs opts in per file with a first-line `// @vitest-environment jsdom`.
+
+**Cross-viewport rule.** Only screen-size *behaviour* specs run across viewports. Appearance-only specs stay desktop-only.
+
+**The one contrast test.** Theme readability is one token-level test, never one per component. `design-token-system-skill` ships the template (`templates/theme-contrast.test.ts`) and its zero-dependency helper; add a pair to its table rather than writing a new test.
+
 ## Scenario coverage checklist
 
 SSR render + props for Server Components; `'use client'` interactivity + state updates; routing/navigation; image optimization; metadata generation.

@@ -129,3 +129,6 @@ docs/OpenCode-Agent-Tooling-Research-2026-09-24.interactive.html
 !LEARNINGS/anti-patterns/inventory-scanners-false-positive-installer-compat-aliases.md
 !LEARNINGS/anti-patterns/nvm-prune-strands-github-runner-path-files.md
 !LEARNINGS/anti-patterns/systemctl-glob-restart-vacuous-success-skips-start-fallback.md
+!LEARNINGS/anti-patterns/doc-block-comments-cannot-quote-double-star-globs.md
+!LEARNINGS/solutions/css-theme-block-readers-need-selector-split-and-inheritance.md
+!LEARNINGS/conventions/run-shipped-templates-against-the-real-toolchain.md

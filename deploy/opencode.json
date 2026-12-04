@@ -227,6 +227,11 @@
     },
     {
       "action": "skill",
+      "resource": "design-token-system-skill",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
       "resource": "civiltekk-diagram-skill",
       "effect": "allow"
     },
