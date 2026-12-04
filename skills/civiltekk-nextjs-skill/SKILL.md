@@ -1,7 +1,7 @@
 ---
 name: civiltekk-nextjs-skill
 description: >-
-  Next.js engineering, four routes. scaffold: scaffold standardized Next.js
+  Next.js engineering, five routes. scaffold: scaffold standardized Next.js
   16 demos — shadcn, Tailwind v4, src directory with path aliases, React
   Compiler, Tekk-prefixed components. runtime-diagnosis: next-devtools-mcp —
   Next.js 16+ runtime diagnosis via MCP (get_errors, get_logs, get_routes,
@@ -10,7 +10,11 @@ description: >-
   images, and breaking changes from previous versions. threejs: Three.js +
   Next.js (App Router, React 19) integration — SSR pitfalls, GLSL bundling,
   hydration, WebGL context loss, R3F/drei, WebXR, companion-library decision
-  tree; version detection first.
+  tree; version detection first. app-architecture: server-first pages with
+  small client islands, the page-to-container split, server actions as the
+  API layer, the state ladder, folder levels, a dependency ladder and review
+  rule. React hook and render anti-patterns stay with
+  civiltekk-react-quality-skill.
 license: Apache-2.0
 compatibility: opencode
 metadata:
@@ -24,7 +28,7 @@ those four skills.
 
 ## What I do
 
-Next.js 16 engineering across four routes:
+Next.js 16 engineering across five routes:
 
 1. **Detect the route** (§Routes) — explicit > inferred > ask-once.
    Explicit: the request names the activity ("create next.js app",
@@ -32,19 +36,22 @@ Next.js 16 engineering across four routes:
    "debug next.js", "server action not working", "nextjs mcp" →
    `runtime-diagnosis`; `<img>` in Next 16 code, "remote image domains",
    "images.remotePatterns" → `image-usage`; "three.js", "R3F", "drei",
-   "WebGL canvas", "WebXR" → `threejs`). Inferred: the artifact shape (a
+   "WebGL canvas", "WebXR" → `threejs`; "app architecture", "server vs
+   client", "use client" boundaries, "folder structure", "dependency
+   review" → `app-architecture`). Inferred: the artifact shape (a
    new project or a house-structure standardization → `scaffold`; a
    running app's errors/routes/logs/metadata → `runtime-diagnosis`; image
-   tags or image config → `image-usage`; 3D/WebGL scene code → `threejs`).
-   Ambiguous ("make this Next.js app work") → ask once per run, then
-   proceed on the answer.
+   tags or image config → `image-usage`; 3D/WebGL scene code → `threejs`;
+   a page/component split, folder layout or import-direction question →
+   `app-architecture`). Ambiguous ("make this Next.js app work") → ask once
+   per run, then proceed on the answer.
 2. **Load the route's values file** (§Side files) and apply its contract.
    The §Runtime-diagnosis availability gate below applies BEFORE any
    `runtime-diagnosis` MCP call — it lives here, not in a values file.
 3. The routes compose — a scaffold pass applies route `image-usage` rules
    from the start (`next/image` everywhere); a diagnosis on a Three.js app
    walks `runtime-diagnosis` then `threejs` for scene-specific pitfalls.
-   Load per request, not all four up front.
+   Load per request, not all five up front.
 
 ## Runtime-diagnosis availability gate (hard)
 
@@ -79,6 +86,7 @@ guide the user through enabling the server).
 | `references/setup.md` | route `scaffold` | house-standard bootstrap command, `src/` layout, Tekk naming/export rules, React Compiler, project OpenCode LSP wiring |
 | `references/devtools-mcp.md` | route `runtime-diagnosis` (gate passed, or guiding enablement) | `opencode.json` config values, the 6 MCP tools, diagnosis/route/audit workflows, common MCP failures and fixes |
 | `references/image.md` | route `image-usage` | `<img>` → `<Image />` auto-convert policy, Next 16 breaking-change table, `remotePatterns` config, failure → fix map |
+| `references/app-architecture.md` (+ `templates/page.tsx`, `templates/dependencies.md`) | route `app-architecture` | what runs where, the valid `"use client"` reasons, the page → container split, server actions as the API layer, `server-only`, state ladder, levels + folder-purpose template, rule of two, reuse-first tree, move protocol, dependency ladder + review rule |
 | `references/threejs.md` | route `threejs` | version-detection-first rule + dated version matrix, version-sensitive areas, pitfall catalog (SSR / hydration / bundler / dispose), companion-library decision tree |
 
 Side files carry VALUES only; this file carries the METHOD plus the
@@ -92,6 +100,7 @@ availability gate and file-based fallback above.
 | "next.js errors", "nextjs debugging", "debug next.js", "next.js build failing", "server action not working", "next.js hydration error", "nextjs mcp"; route mapping, page/project metadata, project audits | `runtime-diagnosis` |
 | Any `<img>` tag in (or proposed for) Next.js 16 code; remote images fail to load / `next/image` config errors; external image domains or responsive layouts; migrating from Next.js 13/14/15 | `image-usage` |
 | Three.js / R3F / drei / WebXR in a Next.js App Router + React 19 project; SSR failures, GLSL bundling under Turbopack, hydration mismatches, WebGL context loss | `threejs` |
+| "app architecture", "server vs client", "use client" boundaries, "where does this file go", folder structure, import direction, moving a folder, dependency ladder or review; a page that loads its data in the browser | `app-architecture` |
 | Ambiguous | ask once (§What I do step 1), then route |
 
 ## Boundaries
@@ -107,7 +116,9 @@ availability gate and file-based fallback above.
   re-renders) → `civiltekk-react-quality-skill`; unit tests →
   `civiltekk-test-generation-skill` (route `nextjs`); AWS Amplify deployment →
   `amplify-nextjs-deployment-skill`; accessibility →
-  `accessibility-a11y-skill`; Python backend equivalent →
+  `accessibility-a11y-skill`; design tokens, tone roles and the one theme
+  contrast test → `design-token-system-skill` (this skill consumes them,
+  never redefines them); Python backend equivalent →
   `civiltekk-python-backend-skill` (route `scaffold`).
 - `nextjs-specialist-subagent` is the agent that loads this skill by mode
   (scaffolding → `scaffold`, diagnosis → `runtime-diagnosis`, audit →
@@ -126,6 +137,9 @@ availability gate and file-based fallback above.
 - **Gate before calling** (`runtime-diagnosis`): run the availability gate
   §above before the first MCP tool call; on failure, fall back to
   file-based inspection and note the limitation in the Return Contract.
+- **Check the version first** (`app-architecture`): the reference states
+  the Next.js version its facts were verified against; when the project's
+  `next` is on an older major, re-read the docs before applying them.
 - Headless/CI: no asks — read the route from the delegation prompt, use a
   documented default, or return `Status: partial` with the gap.
 
