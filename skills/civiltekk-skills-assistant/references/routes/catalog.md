@@ -17,7 +17,7 @@ right installer surface and enforce its safety rails. The MCP counterpart is the
 | "install skill X", "add subagent Y to this project", "use the installer" | `install` — load `catalog/install.md` |
 | "what's installed", "update my skills", "remove skill X" | `maintain` — load `catalog/maintain.md` |
 | "set up the whole stack", "full install", "guided setup" | **Full-stack route (#677)** — do NOT install anything: point at the deploy surface — `civiltekk-setup` (interactive TUI wizard via menu option 0, or flags like `--quick --yes --enable-pack <packs>`); only skills/subagents stay this skill's job |
-| Invoked by handle (`@install-assistant-skill` / `/install-assistant-skill`) or by either former handle | fast path — run the tree immediately; classify by content; bare ask defaults to `find` |
+| Invoked by handle (`@civiltekk-skills-assistant` / `/civiltekk-skills-assistant`) or by a former handle | fast path — run the tree immediately; classify by content; bare ask defaults to `find` |
 | Ambiguous ("set me up with X") | ask once, then route — one ask per run |
 
 Find often chains into install ("yes, add it") and install into maintain —
@@ -57,8 +57,9 @@ guaranteed wherever the installer runs.
 
 - MCP server enablement → the `mcp` route of this router (different config
   surface; installer `--list mcps` is read-only triage, not enabling).
-- Authoring a new skill/agent → `opencode-skills-maintainer-skill` (create route); search
-  the catalog first (this route, `find`) so nothing is authored twice.
+- Authoring a new skill/agent → this skill's `create` route
+  (`references/creation.md`); search the catalog first (this route, `find`)
+  so nothing is authored twice.
 - Harness detection / cross-harness parity setup →
   `civiltekk-coding-harness-setup-skill`; `--target` here only picks the
   install destination.

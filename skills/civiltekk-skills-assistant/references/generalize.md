@@ -22,6 +22,30 @@ needed at one step is dead weight at every other, and an oversized body costs mo
 context than it returns. A generalization pass that fixes what a skill says but not
 how much of it loads is only half done.
 
+## Evidence bar — generalize on the second repo, not the first
+
+A rule earns generalizing **once it proves true in a second repo**. Until then
+it is one repo's observation, and it stays where that repo keeps such things:
+a dated entry in its `docs/decisions.md` or `docs/runbooks.md`, or a gate in
+that repo (the capture rule is `civiltekk-memory-skill`). Moving a single-repo
+observation into a catalog skill generalizes on one data point — the skill then
+teaches every other repo a rule only one has tested.
+
+Apply the bar:
+
+1. **One repo** → do not generalize; record it locally (a dated entry or a
+   repo gate).
+2. **The same rule observed independently in a second repo** → generalize: run
+   the detector workflow below on the contributing skill, or author the rule
+   into the catalog skill that owns the area.
+3. **The two repos disagree** → keep both observations local; a rule that flips
+   between repos is a per-repo convention, not a catalog rule.
+
+The same bar gates the effort: a skill only one repo loads is not worth a
+generalization pass yet. De-specifying what a skill already publishes (the
+origin's names, anecdotes, jurisdiction-locked blocks) needs no evidence — that
+is cleaning, not promoting; the bar governs new rules.
+
 ## The audit is a decision tree, not a rewrite
 
 Every pass below is an independent **detector** over the skill document; every finding
@@ -188,6 +212,8 @@ flowchart TD
   duplicate. (pass 6)
 - Trimming the description into unfindable — cutting word count by deleting trigger
   phrases; a concise description nothing matches is a lost skill. (pass 9)
+- Generalizing on one repo's evidence — a rule that has proved true once is that
+  repo's dated entry, not a catalog rule. (Evidence bar)
 - Renaming the skill or its directory as part of generalizing — identity is separate
   from specificity; changing the id breaks every reference to the skill.
 

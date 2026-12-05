@@ -1,40 +1,6 @@
----
-name: opencode-skills-maintainer-skill
-description: >-
-  Author, audit, and generalize OpenCode agents and skills in one lifecycle —
-  create per the frontmatter contract, validate bloat, redundancy and token
-  cost, de-specify beyond origin. Not for installing catalog entries
-  (install-assistant-skill) or syncing deploy docs
-  (civiltekk-documentation-sync-skill). Triggers: create skill, author agent,
-  audit skills, generalize skill, de-specify skill.
-license: Apache-2.0
-compatibility: opencode
-metadata:
-  harness: "opencode"
-  protocol: autoresearch-opt-in
-category: OpenCode Meta
----
+# Route: audit — validate and scan existing skills
 
-## What I do
-
-One lifecycle over `skills/` and `agents/`: author new entries per the frontmatter contract (create), validate and scan existing ones — structure, bloat/regrowth, redundancy, subagent suitability, duplication scoring, token cost (audit), and de-specify or split entries beyond their origin (generalize).
-
-## When to use me
-
-- Auditing all skills (`skills/`) for consistency
-- Validating frontmatter (name/description present, valid YAML, name = directory name)
-- Finding redundant skills or consolidation candidates
-- Detecting content bloat or regrowth after the 2026-09 trim
-- Checking which subagents can legitimately load which skills (#60)
-- Scoring skill-pair overlap and hunting token waste
-
-## Route decision tree (first match wins)
-
-1. Installing or enabling an existing catalog skill/subagent/MCP? → **not me** — `install-assistant-skill`
-2. Syncing README/setup counts or docs after a skill-list change? → **not me** — `civiltekk-documentation-sync-skill`
-3. Authoring a new skill/agent, or editing one? → **create** — read `references/creation.md` + the variant side file it names
-4. De-specifying or splitting a skill beyond its origin? → **generalize** — read `references/generalize.md`
-5. Anything else about existing skills (validate, scan, overlap, cost)? → **audit** — run the passes below
+> **Load rule:** read for the audit route — validating frontmatter, scanning for bloat or regrowth, finding redundancy or subagent-suitability violations, scoring skill-pair overlap, estimating token cost, auditing citation drift (trigger: audit skills, validate skills, skill overlap, token cost). Carries the passes and the audit report; the host `SKILL.md` carries only the route.
 
 ## Validation (one pass)
 
@@ -125,28 +91,8 @@ Report the top-10 heaviest with a redundancy estimate (repeated examples, vendor
 
 Report: skill path + violation type + suggested fix.
 
-## Report format
+## Report format (audit)
 
 Skills found / valid / invalid; per-issue list (missing field, bad YAML, name mismatch, bloat flag, redundancy pair); suitability table (skill → allowed tiers, violations, decomposition verdicts); duplication pairs ≥ 50% with recommended action; top-10 token watchlist with reduction actions; standing watchlist (top-20 by size).
 
 > Removed 2026-09: the 6-step ceremony walkthrough, categorization pattern table (categories come from frontmatter `category`), example report output, common-issues restatements, verification checklist duplication. Audit rules kept verbatim.
-
-## Iteration Protocol (opt-in)
-
-**DO NOT execute any of the following unless `AUTORESEARCH_PROTOCOL=1` is set in your environment.** When unset, this skill behaves exactly as documented in all sections above; the Iteration Protocol block is descriptive only.
-
-When `AUTORESEARCH_PROTOCOL=1`:
-
-### Auto-detection
-If invoked on an iterative task, prompt ONCE per session: "This looks iterative. Enable autoresearch protocol? (y/n)". Cache answer for session.
-
-### Skill-specific patterns
-
-Run the Citation drift audit pass above, unchanged. **Stuck detection:** 3 consecutive audits with same finding → escalate severity — see `autoresearch-skill/references/stuck-detection.md`.
-
-### Citations
-- `autoresearch-skill/references/evaluator-contract.md`
-- `autoresearch-skill/references/stuck-detection.md`
-
-### Imperative gating
-When `AUTORESEARCH_PROTOCOL` is unset, this section is descriptive only. Default behavior is documented in all sections above.
