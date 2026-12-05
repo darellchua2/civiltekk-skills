@@ -25,6 +25,10 @@
 # derivation: the sibling-paths test reads this var block, and so does the
 # map==guard pin in tests/test_requires_skills.bats (#752). A pair declared
 # here is wired into both guards with no positional argument to renumber.
+# Both parse it with the SAME strict rules (the parser block inside the scan,
+# pinned byte-identical in both files): one owner per pair, one pair per
+# owner, nothing half-defined or duplicated, no other HANDOFF line. A
+# malformed var block fails both guards instead of being skipped.
 # Any other edge must be declared the same way or duplicated.
 HANDOFF1_OWNER="plan-execution-skill"
 HANDOFF1_TARGETS="testing-inline-skill linting-inline-skill civiltekk-documentation-inline-skill responsive-audit-inline-skill"
@@ -110,31 +114,106 @@ PYEOF
   [ "$status" -eq 0 ]
 }
 
-@test "skill_isolation_no_sibling_skill_paths_outside_declared_handoff" {
-  run python3 - "$BATS_TEST_FILENAME" <<'PYEOF'
+setup() {
+  FIXTURE_DIR="$(mktemp -d)"
+  # A catalog with no sibling-skill path reference at all: whatever the scan
+  # reports against it can only come from the var block it was handed.
+  REF_FREE_ROOT="${FIXTURE_DIR}/ref-free/skills"
+  mkdir -p "${REF_FREE_ROOT}/lone-skill"
+  printf '%s\n' '---' 'name: lone-skill' \
+    'description: synthetic skill that references no sibling' '---' '' \
+    'Stays inside its own directory:' '' '```bash' 'node scripts/local.py' '```' \
+    > "${REF_FREE_ROOT}/lone-skill/SKILL.md"
+}
+
+teardown() {
+  rm -rf "$FIXTURE_DIR"
+}
+
+# Sibling-skill path scan (rule 3). $1 = file whose var block declares the
+# handoff pairs (default: this file); $2 = skills root to scan (default:
+# skills). Exits 1 with a message on every reference outside the declared
+# handoffs, and — fail-closed — on a malformed var block.
+scan_sibling_skill_paths() {
+  python3 - "${1:-$BATS_TEST_FILENAME}" "${2:-skills}" <<'PYEOF'
 import re, sys
 from pathlib import Path
 
-# Derive every declared handoff pair from this file's own var block
-# (HANDOFF<n>_OWNER / HANDOFF<n>_TARGETS) — the same derivation the map==guard
-# pin in tests/test_requires_skills.bats runs (#752), so a new pair is
-# allowed here the moment it is declared.
-owner_re = re.compile(r'^HANDOFF([0-9]+)_OWNER="([^"]*)"$')
-targets_re = re.compile(r'^HANDOFF([0-9]+)_TARGETS="([^"]*)"$')
-owners, targets = {}, {}
-for line in Path(sys.argv[1]).read_text(encoding="utf-8").splitlines():
-    m = owner_re.match(line)
-    if m:
-        owners[m.group(1)] = m.group(2).split()
-        continue
-    m = targets_re.match(line)
-    if m:
-        targets[m.group(1)] = m.group(2).split()
-allowed = {}
-for num in owners.keys() & targets.keys():
-    for owner in owners[num]:
-        allowed[owner] = set(targets[num])
-root = Path("skills")
+guard_path, root_arg = sys.argv[1], sys.argv[2]
+
+# HANDOFF-PAIRS-BEGIN
+# Strict parser for the guard's var block. The SAME block lives verbatim in
+# both guards (tests/test_skill_isolation.bats and
+# tests/test_requires_skills.bats); test_requires_skills.bats pins it
+# byte-identical. Every breach is a problem, nothing is skipped: a pair number
+# defined twice, a half-defined pair, an OWNER not naming exactly one skill,
+# an OWNER declared by two pairs, a HANDOFF line that is not a strict
+# OWNER/TARGETS definition. Pairs are returned sorted by number, numerically.
+def parse_pairs(guard_path):
+    owner_re = re.compile(r'^HANDOFF([0-9]+)_OWNER="([^"]*)"$')
+    targets_re = re.compile(r'^HANDOFF([0-9]+)_TARGETS="([^"]*)"$')
+    owners, targets, problems = {}, {}, []
+    with open(guard_path, encoding="utf-8") as fh:
+        lines = fh.read().splitlines()
+    for lineno, line in enumerate(lines, 1):
+        m = owner_re.match(line)
+        if m:
+            if m.group(1) in owners:
+                problems.append("HANDOFF%s_OWNER is defined twice" % m.group(1))
+            owners[m.group(1)] = m.group(2).split()
+            continue
+        m = targets_re.match(line)
+        if m:
+            if m.group(1) in targets:
+                problems.append("HANDOFF%s_TARGETS is defined twice" % m.group(1))
+            targets[m.group(1)] = m.group(2).split()
+            continue
+        if re.match(r"(export\s+)?HANDOFF", line.strip()):
+            problems.append(
+                "guard line %d is not a strict HANDOFF<n>_OWNER or "
+                "HANDOFF<n>_TARGETS definition: %s" % (lineno, line)
+            )
+    pairs, number_of = [], {}
+    for num in sorted(set(owners) | set(targets), key=int):
+        if num not in owners or num not in targets:
+            problems.append(
+                "guard pair HANDOFF%s is half-defined (needs both OWNER and TARGETS)" % num
+            )
+            continue
+        if len(owners[num]) != 1:
+            problems.append(
+                "guard pair HANDOFF%s OWNER must name exactly one skill (got: %s)"
+                % (num, " ".join(owners[num]) or "(empty)")
+            )
+            continue
+        owner = owners[num][0]
+        if owner in number_of:
+            problems.append(
+                "guard pair HANDOFF%s reuses OWNER %s, already declared by "
+                "HANDOFF%s (one pair per owner)" % (num, owner, number_of[owner])
+            )
+            continue
+        number_of[owner] = num
+        pairs.append((num, owner, targets[num]))
+    return pairs, problems
+
+
+def load_pairs(guard_path):
+    "The pairs of a well-formed var block; any problem fails closed (exit 1)."
+    pairs, problems = parse_pairs(guard_path)
+    if problems:
+        print("Malformed handoff var block in %s:" % guard_path)
+        print("\n".join(problems))
+        sys.exit(1)
+    return pairs
+# HANDOFF-PAIRS-END
+
+# Every declared pair comes from the var block by derivation — the same
+# derivation the map==guard pin runs (#752), so a new pair is allowed here the
+# moment it is declared.
+pairs = load_pairs(guard_path)
+allowed = {owner: set(targets) for _, owner, targets in pairs}
+root = Path(root_arg)
 catalog = {d.name for d in root.iterdir()
            if d.is_dir() and not d.name.startswith("_")}
 
@@ -186,7 +265,7 @@ for p in sorted(root.rglob("*")):
         text = p.read_text(encoding="utf-8")
     except (UnicodeDecodeError, ValueError):
         continue  # binary payload — not a path reference carrier
-    own = parts[1]
+    own = p.relative_to(root).parts[0]
     spans = carrier_spans(p, text)
     for m in ref_re.finditer(text):
         if not any(s <= m.start() < e for s, e in spans):
@@ -207,7 +286,94 @@ if violations:
     sys.exit(1)
 print("ok")
 PYEOF
-  [ "$status" -eq 0 ]
+}
+
+@test "skill_isolation_no_sibling_skill_paths_outside_declared_handoff" {
+  # The real catalog against this file's own var block (both defaults). A
+  # malformed var block fails here too, with its reason printed.
+  run scan_sibling_skill_paths
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+# Strictness of the var-block parse, fail-closed: each malformed shape must
+# fail the scan although the catalog holds no sibling reference at all. The
+# same shapes, with the same expected messages, are pinned against the
+# map==guard derivation in tests/test_requires_skills.bats.
+assert_var_block_rejected() { # $1 = shape; $2 = expected message; $3... = var block lines
+  local shape="$1" want="$2"
+  shift 2
+  local block="${FIXTURE_DIR}/var-block.bats"
+  printf '%s\n' "$@" > "$block"
+  run scan_sibling_skill_paths "$block" "$REF_FREE_ROOT"
+  [ "$status" -ne 0 ] || { echo "shape '${shape}': malformed var block was accepted"; return 1; }
+  echo "shape '${shape}': ${output}"
+  echo "$output" | grep -q "^Malformed handoff var block in " || { echo "shape '${shape}': no fail-closed banner"; return 1; }
+  echo "$output" | grep -qF -- "$want" || { echo "shape '${shape}': expected '${want}'"; return 1; }
+}
+
+@test "skill_isolation_var_block_number_defined_twice_fails_closed" {
+  assert_var_block_rejected "number defined twice" "HANDOFF8_OWNER is defined twice" \
+    'HANDOFF8_OWNER="first-skill"' 'HANDOFF8_OWNER="second-skill"' 'HANDOFF8_TARGETS="target-skill"'
+}
+
+@test "skill_isolation_var_block_half_defined_pair_fails_closed" {
+  assert_var_block_rejected "half-defined pair" "guard pair HANDOFF8 is half-defined (needs both OWNER and TARGETS)" \
+    'HANDOFF8_OWNER="owner-skill"'
+}
+
+@test "skill_isolation_var_block_owner_not_exactly_one_skill_fails_closed" {
+  assert_var_block_rejected "OWNER naming two skills" "guard pair HANDOFF8 OWNER must name exactly one skill (got: first-skill second-skill)" \
+    'HANDOFF8_OWNER="first-skill second-skill"' 'HANDOFF8_TARGETS="target-skill"'
+}
+
+@test "skill_isolation_var_block_shared_owner_fails_closed" {
+  # Pair numbers iterate sorted numerically (2 before 10), so 10 is the pair
+  # that reuses the owner whatever order the lines are written in.
+  assert_var_block_rejected "two pairs share an OWNER" "guard pair HANDOFF10 reuses OWNER shared-skill, already declared by HANDOFF2 (one pair per owner)" \
+    'HANDOFF10_OWNER="shared-skill"' 'HANDOFF10_TARGETS="t10-skill"' 'HANDOFF2_OWNER="shared-skill"' 'HANDOFF2_TARGETS="t2-skill"'
+}
+
+@test "skill_isolation_var_block_non_strict_handoff_line_fails_closed" {
+  assert_var_block_rejected "non-strict HANDOFF line" 'guard line 1 is not a strict HANDOFF<n>_OWNER or HANDOFF<n>_TARGETS definition: HANDOFF8_OWNERS="first-skill second-skill"' \
+    'HANDOFF8_OWNERS="first-skill second-skill"'
+}
+
+@test "skill_isolation_var_block_well_formed_scratch_pairs_are_accepted" {
+  # Control for the five shapes above: the same reference-free catalog and a
+  # well-formed two-pair var block must pass.
+  block="${FIXTURE_DIR}/var-block.bats"
+  printf '%s\n' 'HANDOFF2_OWNER="first-skill"' 'HANDOFF2_TARGETS="t2-skill"' \
+    'HANDOFF10_OWNER="second-skill"' 'HANDOFF10_TARGETS="t10-skill"' > "$block"
+  run scan_sibling_skill_paths "$block" "$REF_FREE_ROOT"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "skill_isolation_declared_pair_permits_a_sibling_ref_negative_fixture" {
+  # The permit path of the scan. No skill in the real catalog makes a
+  # sibling-skill path reference inside a runtime carrier, so the real-catalog
+  # test can never show that a declared pair is what allows one. Synthetic
+  # catalog: skill A carries `skills/B/...` in a fenced block.
+  #   no pair for it (this file's var block)            -> FAILS, names the ref
+  #   scratch pair A->B appended to a copy of the block  -> PASSES
+  local A="scratch-owner-skill" B="scratch-target-skill" root="${FIXTURE_DIR}/permit/skills"
+  mkdir -p "${root}/${A}" "${root}/${B}"
+  printf '%s\n' '---' "name: ${A}" \
+    'description: synthetic skill that references a sibling by path' '---' '' \
+    'Runs the sibling helper:' '' '```bash' "node skills/${B}/scripts/x.py" '```' \
+    > "${root}/${A}/SKILL.md"
+  printf '%s\n' '---' "name: ${B}" 'description: synthetic sibling' '---' > "${root}/${B}/SKILL.md"
+
+  run scan_sibling_skill_paths "$BATS_TEST_FILENAME" "$root"
+  [ "$status" -ne 0 ] || { echo "a sibling ref no pair declares was permitted"; return 1; }
+  echo "$output" | grep -qF "(${A} -> ${B})" || { echo "the failure does not name the reference: ${output}"; return 1; }
+  echo "pair removed (this file's var block): ${output}"
+
+  doctored="${FIXTURE_DIR}/guard-with-scratch-pair.bats"
+  cp "$BATS_TEST_FILENAME" "$doctored"
+  printf '%s\n' "HANDOFF9_OWNER=\"${A}\"" "HANDOFF9_TARGETS=\"${B}\"" >> "$doctored"
+  run scan_sibling_skill_paths "$doctored" "$root"
+  [ "$status" -eq 0 ] || { echo "a declared pair did not permit the reference: ${output}"; return 1; }
+  echo "scratch pair ${A} -> ${B} declared: ${output}"
 }
 
 @test "skill_isolation_no_new_underscore_prefixed_shared_dirs" {
