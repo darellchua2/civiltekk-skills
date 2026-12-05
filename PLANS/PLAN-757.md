@@ -6,10 +6,10 @@
 
 ## Acceptance Criteria
 
-- [ ] `update` run from an npx tree (`npm pack` output) reports an unchanged skill as unchanged and writes nothing into it.
-- [ ] A re-copy, from any source, keeps the installed `.skill-source.json` and the files npm never packs (nested `.gitignore`, `.npmignore`) when the source does not supply them.
-- [ ] Alternating `update` between a checkout and an npx tree does not change the verdict for an unchanged skill.
-- [ ] A bats test runs `update` against an `npm pack` tree and fails on the previous behaviour. Existing suites pass.
+- [x] `update` run from an npx tree (`npm pack` output) reports an unchanged skill as unchanged and writes nothing into it. Case "update from the pack tree leaves an unchanged skill untouched"; live npx run 2 reports `updated 0`.
+- [x] A re-copy, from any source, keeps the installed `.skill-source.json` and the files npm never packs (nested `.gitignore`, `.npmignore`) when the source does not supply them. The two stamp cases, and live npx run 1.
+- [x] Alternating `update` between a checkout and an npx tree does not change the verdict for an unchanged skill. Case "the verdict does not follow the source".
+- [x] A bats test runs `update` against an `npm pack` tree and fails on the previous behaviour. Existing suites pass. `tests/test_update_npm_tarball.bats`: 5 of 6 cases fail on `dev`'s `init.mjs`; 64 files, 790 ok.
 
 ## Dependency & Consumer Map
 
@@ -49,10 +49,11 @@
 
 ### Phase 3: Verification
 
-- [ ] **3.1** Run the full gate on the final tree: `node --check` on the changed `.mjs`, registry `--check`, every `tests/*.bats`; then the pushed branch through real npx in a sandbox seeded from the maintainer's manifest and `cad-viewer-skill` copy, and a `--dry-run` against the real install.
+- [x] **3.1** Run the full gate on the final tree: `node --check` on the changed `.mjs`, registry `--check`, every `tests/*.bats`; then the pushed branch through real npx in a sandbox seeded from the maintainer's manifest and `cad-viewer-skill` copy, and a `--dry-run` against the real install.
     — **Why:** the hash is shared by `add` and `update`, and setup.sh drives `update`; only the whole suite plus a real npx run covers them all. The seeded sandbox shows what the maintainer's first real run will do.
     — **Done when:** all bats files green with a count recorded; in the seeded sandbox the first npx run reports `updated 1` and leaves `.skill-source.json` and `scripts/viewer/.gitignore` in place, the second reports `updated 0`; the dry-run against the real install prints a plan and changes no file under `~/.config/opencode`.
     — **Consumers affected:** none (verification).
+    — **Done:** full gate on the clean tree `47e7977d`: lint ok, `npm pack --dry-run` guard ok, 64 bats files 790 ok 0 not ok 0 skip; real npx (`github:darellchua2/civiltekk-skills#feat/757`, fetched `47e7977d`) in a sandbox seeded from a copy of the maintainer's manifest and skill: run 1 `updated 1` with stamp and ignore file byte-identical, run 2 `updated 0`; dry-run against the real install changed 0 files under `~/.config/opencode` and plans `updated ["cad-viewer-skill"]`, unchanged 112; files: `PLANS/PLAN-757.md`, `docs/decisions.md`, `docs/runbooks.md`; fixes: none
 
 ## Technical Notes
 
@@ -83,3 +84,7 @@ LOG Plan review (2026-12-06): architecture review, inline. Major: 3.1's Done whe
 GATE 6dadd92c tier=light lint=t typecheck=n.a build=- unit=t e2e=-
 LOG Phase 2 gate escalated to full: `cmdUpdate()` has a cross-module consumer (`deploy/setup.sh` calls `update` at `:3751` and `:4034`).
 LOG Phase 2 full gate, fix-on-fail 1/3: the build axis read FAIL because the gate script ran under `pipefail` and `grep -q`'s early exit closed the pipe on its writer. The tree was not at fault: `npm pack --dry-run` exits 0 and lists `skills/`, `agents/` and `installer/`. Script fixed, axis re-run ok on the same tree (the two modified files are dated 05:57 and 05:58, the first gate log 05:59). Unit: 64 files, 790 ok, 0 not ok, 0 skip.
+GATE 47e7977d tier=full lint=t typecheck=n.a build=t unit=t e2e=n.a
+LOG Full verification at exit: ticket exit gate (3.1), same tree as the Phase 2 gate, every axis re-run. The e2e axis is the live npx proof in 3.1's Done line.
+GATE 47e7977d tier=full lint=t typecheck=n.a build=t unit=t e2e=t
+LOG Code review (2026-12-06), inline, `origin/dev...feat/757`: 0 Critical, 0 Major, 2 Minor (a third private tree-walk in `init.mjs`; a nested ignore file removed upstream lingers in installed copies). Direct-caller coverage complete. No fix, so no re-gate. Capture: one decision and two runbook entries, in this commit.
