@@ -262,27 +262,18 @@ Usage: `/run-worktree-pipeline [--dry-run] [base-branch] <ticket-refs...>`
    line — the final pushed SHA must carry a green `tier=full` memo (a
    review-fix push without one breaks Step 10's citation). Relay any
    non-empty `Requirements Gaps` array per Step 7's relay rule before fixing.
-   **LEARNINGS capture is yours, not the reviewer's**: reviewers have no
-   write access — they return LEARNINGS candidates as report content (a
-   `LEARNINGS candidates:` block). LEARNINGS writes stay working-tree only
-   through the run — Step 8 phase commits never stage them (canonical
-   rule: `continuous-learning-skill` step 6). For each candidate, write
-   `LEARNINGS/<category>/<slug>.md` in the worktree (skip if the file
-   already exists; suffix `-2` on a genuine distinct-entry collision) —
-   never `LEARNINGS/_index.md` (it is a local derived cache; committing it
-   recreates the multi-writer merge hotspot it was untracked to kill). At
-   end of ticket — after the bounded review loop, before Step 10a — land
-   **one dedicated `chore(learnings)` commit** sweeping every LEARNINGS write of the run (phase-time captures
-   plus review candidates: all bodies + `.gitignore` negation appends),
-   never folded into a review-fix commit. In repos that ignore `LEARNINGS/**/*.md`, that same
-   commit also appends each new body's `!LEARNINGS/<category>/<slug>.md`
-   negation to `.gitignore` — the add otherwise errors on / silently drops
-   the ignored body file. Any PLAN re-ticks / gate-memo appends from review
-   fixes fold into this same commit — its tree is docs-only and its memo
-   names the gated implementation SHA Step 10a cites; anything code-shaped
-   riding it is a fix commit and takes the re-gate rule. If any tracked file restates
-   the learnings-timing rule (e.g. the #445 single-writer row), refresh it
-   in this same commit.
+   **Capture is yours, not the reviewer's**: reviewers have no
+   write access — they return capture candidates as report content (a
+   `Capture candidates:` block, shape per `reviewer-baseline-skill`
+   §Mandatory Post-Review Learning Gate). After the bounded review loop and
+   before Step 10a, triage every candidate through `civiltekk-memory-skill`
+   — a gate edit, a `docs/runbooks.md` or `docs/decisions.md` entry, or
+   nothing — and commit what survives: a doc entry rides a `docs(…)`
+   commit, together with any PLAN re-ticks / gate-memo appends from review
+   fixes — that commit's tree is docs-only and its memo names the gated
+   implementation SHA Step 10a cites. A gate edit is code-shaped: it lands
+   as its own fix commit and takes the re-gate rule. If any tracked file
+   restates the capture rule, refresh it in the docs commit.
    **Bounded loop: max 2
    fix-and-re-review iterations** — exhaustion → halt per §Failure Policy.
 10. **PR + merge watching** — split: 10a foreground, 10b background.

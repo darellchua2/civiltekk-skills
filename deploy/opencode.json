@@ -172,11 +172,6 @@
     },
     {
       "action": "skill",
-      "resource": "opencode-skills-maintainer-skill",
-      "effect": "allow"
-    },
-    {
-      "action": "skill",
       "resource": "opencode-v2-migration-skill",
       "effect": "allow"
     },
@@ -187,7 +182,7 @@
     },
     {
       "action": "skill",
-      "resource": "continuous-learning-skill",
+      "resource": "civiltekk-memory-skill",
       "effect": "allow"
     },
     {
@@ -347,7 +342,7 @@
     },
     {
       "action": "skill",
-      "resource": "install-assistant-skill",
+      "resource": "civiltekk-skills-assistant",
       "effect": "allow"
     },
     {
@@ -447,7 +442,7 @@
     },
     "review-arch": {
       "description": "Architecture review \u2014 delegates to architecture-review-subagent in an isolated child session: system design, layer boundaries, dependency direction, transitive blast radius. Usage: /review-arch <review target \u2014 diff range, files, or PLAN>",
-      "template": "Perform an architecture review of: $ARGUMENTS. Follow your system prompt's full workflow \u2014 reviewer-baseline-skill first, severity-gated findings with business impact, Requirements Gaps array, Patterns applied/violated with LEARNINGS evidence, Return Contract.",
+      "template": "Perform an architecture review of: $ARGUMENTS. Follow your system prompt's full workflow \u2014 reviewer-baseline-skill first, severity-gated findings with business impact, Requirements Gaps array, Patterns applied/violated with gate and decisions-doc evidence, Return Contract.",
       "agent": "architecture-review-subagent",
       "subagent": true
     },

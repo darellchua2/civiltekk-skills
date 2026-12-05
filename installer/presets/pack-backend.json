@@ -8,9 +8,9 @@
   "skills": [
     "authentication-authorization-skill",
     "civiltekk-api-spec-skill",
+    "civiltekk-memory-skill",
     "civiltekk-python-backend-skill",
     "code-principles-skill",
-    "continuous-learning-skill",
     "database-migration-skill",
     "docker-containerization-skill",
     "logging-observability-skill",

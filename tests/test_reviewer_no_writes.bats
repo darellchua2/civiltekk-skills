@@ -2,8 +2,8 @@
 
 # Guard for #445: reviewer agents hold NO write access at all. A reviewer
 # subagent's cwd is the session checkout (base branch), so any write lands on
-# the wrong tree — reviewers return LEARNINGS candidates as report content
-# and the pipeline commits them. The check is block-scoped (each
+# the wrong tree — reviewers return capture candidates as report content
+# and the orchestrator applies them. The check is block-scoped (each
 # `- action:` block bounded to its `effect:`), so reordered keys, unquoted
 # resources, and broad-glob allows all fail (LEARNINGS:
 # guard-regex-quote-shape-mismatch, yaml-guard-adjacency-grep).

@@ -6,15 +6,15 @@
 # NOTE: bats 1.13+ parses `@test` blocks textually (the preprocessor extracts
 # them via regex on source text before any shell evaluation), so the
 # `eval "@test ..."` pattern from older bats versions no longer works.
-# Tests are therefore written as explicit @test blocks (one per skill per
-# assertion) to satisfy bats' parser while still covering all 30 skills
-# (7 + 8 + 15) × 3 assertions + 1 reference-existence test = 91 cases.
+# Tests are therefore written as explicit @test blocks (one per retrofitted
+# document per assertion) to satisfy bats' parser while still covering all
+# 24 documents (6 + 6 + 12) × 3 assertions + 1 reference-existence test = 73 cases.
 
 SKILLS_DIR="skills"
 CORE_REFS_DIR="$SKILLS_DIR/autoresearch-skill/references"
 
 # =============================================================================
-# Tier 1: full loop pattern — 7 skills × 3 assertions = 21 tests
+# Tier 1: full loop pattern — 6 skills × 3 assertions = 18 tests
 # Each Tier 1 skill must cite ALL 5 references.
 # =============================================================================
 
@@ -69,25 +69,6 @@ CORE_REFS_DIR="$SKILLS_DIR/autoresearch-skill/references"
 }
 @test "tier1_eval-harness_cites_all_5_references" {
   skill_md="$SKILLS_DIR/eval-harness-skill/SKILL.md"
-  [ -f "$skill_md" ]
-  for ref in evaluator-contract stuck-detection audit-trail crash-recovery iteration-safety; do
-    grep -q "autoresearch-skill/references/${ref}.md" "$skill_md"
-  done
-}
-
-# --- continuous-learning ---
-@test "tier1_continuous-learning_has_iteration_protocol_section" {
-  skill_md="$SKILLS_DIR/continuous-learning-skill/SKILL.md"
-  [ -f "$skill_md" ]
-  grep -q '^## Iteration Protocol (opt-in)' "$skill_md"
-}
-@test "tier1_continuous-learning_has_opt_in_metadata" {
-  skill_md="$SKILLS_DIR/continuous-learning-skill/SKILL.md"
-  [ -f "$skill_md" ]
-  python3 -c "import yaml; d=open('$skill_md').read(); fm=yaml.safe_load(d.split('---')[1]); assert fm['metadata'].get('protocol')=='autoresearch-opt-in'"
-}
-@test "tier1_continuous-learning_cites_all_5_references" {
-  skill_md="$SKILLS_DIR/continuous-learning-skill/SKILL.md"
   [ -f "$skill_md" ]
   for ref in evaluator-contract stuck-detection audit-trail crash-recovery iteration-safety; do
     grep -q "autoresearch-skill/references/${ref}.md" "$skill_md"
@@ -152,7 +133,7 @@ CORE_REFS_DIR="$SKILLS_DIR/autoresearch-skill/references"
 }
 
 # =============================================================================
-# Tier 2: partial pattern — 8 skills × 3 assertions = 24 tests
+# Tier 2: partial pattern — 6 skills × 3 assertions = 18 tests
 # Each Tier 2 skill cites a SPECIFIC subset of references (not all 5).
 # =============================================================================
 
@@ -194,19 +175,19 @@ CORE_REFS_DIR="$SKILLS_DIR/autoresearch-skill/references"
   done
 }
 
-# --- opencode-skills-maintainer (evaluator-contract + stuck-detection) ---
-@test "tier2_opencode-skills-maintainer_has_iteration_protocol_section" {
-  skill_md="$SKILLS_DIR/opencode-skills-maintainer-skill/SKILL.md"
+# --- civiltekk-skills-assistant (evaluator-contract + stuck-detection) ---
+@test "tier2_civiltekk-skills-assistant_has_iteration_protocol_section" {
+  skill_md="$SKILLS_DIR/civiltekk-skills-assistant/SKILL.md"
   [ -f "$skill_md" ]
   grep -q '^## Iteration Protocol (opt-in)' "$skill_md"
 }
-@test "tier2_opencode-skills-maintainer_has_opt_in_metadata" {
-  skill_md="$SKILLS_DIR/opencode-skills-maintainer-skill/SKILL.md"
+@test "tier2_civiltekk-skills-assistant_has_opt_in_metadata" {
+  skill_md="$SKILLS_DIR/civiltekk-skills-assistant/SKILL.md"
   [ -f "$skill_md" ]
   python3 -c "import yaml; d=open('$skill_md').read(); fm=yaml.safe_load(d.split('---')[1]); assert fm['metadata'].get('protocol')=='autoresearch-opt-in'"
 }
-@test "tier2_opencode-skills-maintainer_cites_expected_references" {
-  skill_md="$SKILLS_DIR/opencode-skills-maintainer-skill/SKILL.md"
+@test "tier2_civiltekk-skills-assistant_cites_expected_references" {
+  skill_md="$SKILLS_DIR/civiltekk-skills-assistant/SKILL.md"
   [ -f "$skill_md" ]
   for ref in evaluator-contract stuck-detection; do
     grep -q "autoresearch-skill/references/${ref}.md" "$skill_md"
@@ -273,7 +254,7 @@ CORE_REFS_DIR="$SKILLS_DIR/autoresearch-skill/references"
 }
 
 # =============================================================================
-# Tier 3: light treatment — 15 skills × 3 assertions = 45 tests
+# Tier 3: light treatment — 12 skills × 3 assertions = 36 tests
 # Each Tier 3 skill cites ONLY iteration-safety.md.
 # =============================================================================
 

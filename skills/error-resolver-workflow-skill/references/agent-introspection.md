@@ -75,19 +75,19 @@ For each needed tool: allowed in `permissions`? Any `deny` overriding it? `task`
 
 ## Debugging Efficiency
 
-Config first (most common), permissions second (quick win), behavior last. One change at a time, re-test after each. Compare against a working agent/skill as reference. Persist fixes as learnings.
+Config first (most common), permissions second (quick win), behavior last. One change at a time, re-test after each. Compare against a working agent/skill as reference. Capture fixes through `civiltekk-memory-skill`.
 
 ## Integration
 
 - `civiltekk-context-optimization-skill` — context bloat is a diagnosis outcome
-- `opencode-skills-maintainer-skill` — post-fix format validation
-- `opencode-skills-maintainer-skill` (create route) — agent/skill authoring rules referenced when fixing
-- `continuous-learning-skill` — store diagnosed anti-patterns
+- `civiltekk-skills-assistant` — post-fix format validation (audit route)
+- `civiltekk-skills-assistant` (create route) — agent/skill authoring rules referenced when fixing
+- `civiltekk-memory-skill` — capture diagnosed anti-patterns (a repeat becomes a gate)
 
 ## References
 
-- `opencode-skills-maintainer-skill` (create route) — agent and skill authoring best practices
-- `opencode-skills-maintainer-skill` — skill format validation
-- `continuous-learning-skill` — debugging-pattern storage
+- `civiltekk-skills-assistant` (create route) — agent and skill authoring best practices
+- `civiltekk-skills-assistant` — skill format validation (audit route)
+- `civiltekk-memory-skill` — where debugging patterns are captured
 
 > **Removal note (2026-09-19, #409 trim per LEARNINGS #383 recipe):** dropped the three worked debugging examples, Best Practices prose (compressed into "Debugging Efficiency"), verbose checklist markdown, and the `metadata.audience`/`metadata.workflow` checklist item (deliberate — the v2 frontmatter contract **at the time** reserved metadata sub-keys `protocol`/`pattern`; pre-#510 — the contract now defines `protocol`, `pattern`, `os`, `harness`). Also corrected legacy v1 `permission`-block references to the v2 `permissions` rules array (post-#380 shape). Kept verbatim: frontmatter, symptom table, permission-issue table, output contract, pattern list.

@@ -65,8 +65,8 @@ improvising.
   runtime compression) — that boundary is internal now; the route table
   above is the boundary logic.
 - Acting on audit findings (merging, archiving, or refactoring
-  overlapping skills) → `opencode-skills-maintainer-skill`; persisting
-  optimization patterns → `continuous-learning-skill`.
+  overlapping skills) → `civiltekk-skills-assistant` (audit route); persisting
+  optimization patterns → `civiltekk-memory-skill`.
 - Token estimates are approximations — use audit reports for relative
   comparison and rankings, not absolute measurements (values-file
   doctrine).

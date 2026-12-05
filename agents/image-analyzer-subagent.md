@@ -175,7 +175,7 @@ suggest extracting key frames as images.
 ## Harness bindings
 
 Capabilities (delegation, clarification, memory, vision) bind per harness via install-time overlays — see `docs/subagent-portability-contract.md`.
-Other/none: with no harness overlay, run the fallbacks inline — do delegation work inline, expect no mid-run clarification channel, recall patterns from `LEARNINGS/` when present, and use bundled fallback procedures when a native capability is missing.
+Other/none: with no harness overlay, run the fallbacks inline — do delegation work inline, expect no mid-run clarification channel, and use bundled fallback procedures when a native capability is missing.
 
 ## Return Contract
 

@@ -143,7 +143,7 @@ Agents >200 lines inflate context when spawned via Task tool. Each line costs to
 ### Redundant Components
 Multiple skills covering the same domain create confusion for agent selection and waste context.
 
-**Fix**: Consolidate into one authoritative skill. Use `opencode-skills-maintainer-skill` to detect overlaps.
+**Fix**: Consolidate into one authoritative skill. Use `civiltekk-skills-assistant` (audit route) to detect overlaps.
 
 ### MCP Over-subscription
 Each MCP server adds tool descriptions to the context. A server with 20 tools costs ~2,000-4,000 tokens.
@@ -219,13 +219,13 @@ The route will:
 | Skill | Integration |
 |-------|-------------|
 | `references/compact.md` (`compaction-strategy` route, this skill) | Budget audit identifies bloat sources; compaction addresses runtime context compression |
-| `continuous-learning-skill` | Store audit findings as optimization patterns for future reference |
+| `civiltekk-memory-skill` | Capture audit findings as a dated decision or a gate rule |
 | `eval-harness-skill` | Use eval scoring to assess whether removing a component impacts quality |
-| `opencode-skills-maintainer-skill` | Act on redundancy findings — merge, archive, or refactor overlapping skills |
+| `civiltekk-skills-assistant` | Act on redundancy findings — merge, archive, or refactor overlapping skills |
 | `civiltekk-documentation-sync-skill` | Cross-validate counts between budget report and documentation |
 
 ## References
 
 - `references/compact.md` (this skill's `compaction-strategy` route) — runtime context compression, companion to this audit
-- `opencode-skills-maintainer-skill` — act on redundancy findings
-- `continuous-learning-skill` — persist optimization patterns
+- `civiltekk-skills-assistant` — act on redundancy findings
+- `civiltekk-memory-skill` — capture optimization patterns

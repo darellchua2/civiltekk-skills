@@ -2,7 +2,7 @@
 
 A personal software-development skills collection — the agents, skills, and pipeline tooling I use daily — shared so you can take **a single skill** or adopt **the whole stack**.
 
-- **80 ready-to-load skills + 34 specialist subagents**, natively targeting **OpenCode v2**
+- **79 ready-to-load skills + 34 specialist subagents**, natively targeting **OpenCode v2**
 - **Same skills install to other harnesses**: Claude Code, Kimi Code, Kilo Code, and the cross-tool `~/.agents/` standard (Agent Skills open format)
 - A **robust application-development pipeline**: ticket → PLAN → gated execution → review → merged PR, driven by a handful of slash commands
 
@@ -32,7 +32,7 @@ Five ways in, pick by appetite. All commands below work from any clone of this r
 | The whole stack, guided | `civiltekk-setup` — the TUI wizard: mode → provider → MCP packs → skill profile → review → install (§2) |
 | The whole stack, scripted/CI | `civiltekk-setup --quick --yes` (§2) |
 | A curated set per project | `civiltekk-init --project . --preset <p>` (§3) |
-| Already inside an OpenCode session | `install-assistant-skill` (catalog + MCP routes) · `opencode-repo-setup-skill` (per-project setup) |
+| Already inside an OpenCode session | `civiltekk-skills-assistant` (catalog + MCP routes) · `opencode-repo-setup-skill` (per-project setup) |
 
 ### 1. Take one skill (or agent) — the shadcn model
 
@@ -97,7 +97,7 @@ Provider swap (Z.AI default): `./deploy/setup.sh --provider anthropic|openai|ope
 
 ### 3. Per-project subset — presets
 
-Not every project needs 34 agents + 80 skills. `civiltekk-init` installs a curated preset into `./.opencode/` (clean-slate isolation; additive over a global deploy — it warns):
+Not every project needs 34 agents + 79 skills. `civiltekk-init` installs a curated preset into `./.opencode/` (clean-slate isolation; additive over a global deploy — it warns):
 
 ```bash
 civiltekk-init --list categories                              # introspect (JSON)
@@ -108,7 +108,7 @@ npx github:darellchua2/civiltekk-opencode-claude-skills --project . --preset rev
 
 | Preset | Use for |
 |--------|---------|
-| `core` | Minimal baseline (explorer + civiltekk-git-commits, continuous-learning, codegraph) |
+| `core` | Minimal baseline (explorer + civiltekk-git-commits, civiltekk-memory, codegraph) |
 | `review` | Code quality gates (code/architecture/language reviewers + 26 skills) |
 | `frontend` | Web frontend (Next.js/React/a11y + uiux-reviewer, responsive-audit) |
 | `backend` | Server / devops-lite (Python/DB/API/security + language-reviewer) |
@@ -123,7 +123,7 @@ npx github:darellchua2/civiltekk-opencode-claude-skills --project . --preset rev
 
 ```
 civiltekk-opencode-claude-skills/
-├── skills/                      # 80 skill directories (source of truth)
+├── skills/                      # 79 skill directories (source of truth)
 ├── agents/                      # 34 subagent .md files (source of truth)
 ├── plugins/                     # Local OpenCode plugins (vibeguard, ponytail, learnings, auto-continue, question-repair, location-keepalive, laya-guard)
 │   └── vibeguard.config.json    # Secret-masking regex patterns
@@ -131,7 +131,7 @@ civiltekk-opencode-claude-skills/
 ├── installer/                   # npx installer (init.mjs = bin: opencode-skill; registry, tiers, presets)
 ├── tests/                       # bats test suite (guards counts, isolation, portability)
 ├── PLANS/                       # Execution plans per ticket (git-committed history)
-├── LEARNINGS/                   # Knowledge-persistence skeleton (auto-provisioned in target projects)
+├── LEARNINGS/                   # Legacy per-fix notes (this repo's own; no new entries — see civiltekk-memory-skill)
 ├── CHANGELOG.md                 # Release history (semantic-release generated)
 ├── CONTRIBUTING.md              # Contribution guide (skill/agent authoring)
 ├── MIGRATION.md                 # v1.x → v2.0 migration guide
@@ -217,7 +217,7 @@ To enable one for a single project, add it to the project's `opencode.json` as a
 { "mcp": { "servers": { "markitdown": { "type": "local", "command": ["markitdown-mcp"], "environment": { "MARKITDOWN_ENABLE_PLUGINS": "false" }, "disabled": false } } } }
 ```
 
-Globally: set `"disabled": false` in `~/.config/opencode/opencode.json`, or use a provider pack. The `opencode-repo-setup-skill` automates per-project enablement interactively. The `install-assistant-skill` (route `mcp`) is the guided front door: it inventories your servers, prechecks keys/browsers, and walks global `--enable-pack` or per-project enablement.
+Globally: set `"disabled": false` in `~/.config/opencode/opencode.json`, or use a provider pack. The `opencode-repo-setup-skill` automates per-project enablement interactively. The `civiltekk-skills-assistant` (route `mcp`) is the guided front door: it inventories your servers, prechecks keys/browsers, and walks global `--enable-pack` or per-project enablement.
 
 **Provider packs** — one flag flips a logical group ON at deploy time (packs are JSON partials in `deploy/packs/`):
 
@@ -240,7 +240,7 @@ Globally: set `"disabled": false` in `~/.config/opencode/opencode.json`, or use 
 
 Default state of every pack is **OFF**. Design history: [issue #268](https://github.com/darellchua2/civiltekk-opencode-claude-skills/issues/268).
 
-**Skill profiles** — deploy-time primary visibility (#333). Every allowed skill's `description` loads into the primary session at startup (~90 tokens each). Default deploy is **lean** (51 primary-visible skills + deny-all); subagents are profile-immune and all 80 skills stay on disk:
+**Skill profiles** — deploy-time primary visibility (#333). Every allowed skill's `description` loads into the primary session at startup (~90 tokens each). Default deploy is **lean** (50 primary-visible skills + deny-all); subagents are profile-immune and all 79 skills stay on disk:
 
 ```bash
 ./deploy/setup.sh                     # default: lean
@@ -281,7 +281,7 @@ Seven local plugins ship in `plugins/` — zero runtime npm dependencies, air-ga
 
 **Ponytail (minimal-code enforcement).** [Ponytail](https://github.com/DietrichGebert/ponytail) v4.10.0 (MIT, vendored) — the 7-rung "lazy senior dev" ladder (YAGNI → reuse → stdlib → native → installed dep → one-liner → minimum-that-works), injected into coding agents via a **scoped wrapper** (`plugins/opencode-ponytail-scoped.ts`): read-only/research agents skip injection; per-agent mode overrides via `PONYTAIL_AGENT_MODE_MAP`; `/ponytail lite|full|ultra|off` per session, `/ponytail default <mode>` persists under the opencode data dir. Skill-only installs ship the wrapper plugin alongside the ponytail skills (#533); non-opencode targets get a notice.
 
-**Learnings auto-inject.** Injects a compact manifest (~200-400 tokens) of `LEARNINGS/*.md` titles + paths into the system prompt at session start; the model `read()`s bodies on demand. Same off-set as ponytail (read-only agents). `/learnings`, `/learnings-on|off`, `/learnings-refresh`. Env: `LEARNINGS_AUTOINJECT_DEFAULT` (on), `LEARNINGS_AUTOINJECT_USER` (off), `LEARNINGS_AUTOINJECT_MAX` (30).
+**Learnings auto-inject (deprecated).** Injects a compact manifest (~200-400 tokens) of `LEARNINGS/*.md` titles + paths into the system prompt at session start; the model `read()`s bodies on demand. Same off-set as ponytail (read-only agents). `/learnings`, `/learnings-on|off`, `/learnings-refresh`. Env: `LEARNINGS_AUTOINJECT_DEFAULT` (on), `LEARNINGS_AUTOINJECT_USER` (off), `LEARNINGS_AUTOINJECT_MAX` (30). Kept only for repos that still run `LEARNINGS/` — `civiltekk-memory-skill` replaces per-fix notes with gates and two dated docs, and its retire route removes the directory and this plugin's config.
 
 **Auto-continue v2.** Self-heals long-running sessions two ways: (1) transient provider errors (SSE timeouts, ECONNRESET, context overflow, tool-protocol failures) get a "continue" with exponential backoff at idle boundaries; (2) a busy-stall watchdog aborts sessions frozen "working" on a silent event stream (upstream #46310/#24900) after `OPENCODE_AUTO_CONTINUE_STALL_MS` (default 15 min; `0` disables) and resumes them the same way. Never aborts fresh-activity sessions, never resumes a user-cancelled session (ESC latch), hard cap 5 consecutive recoveries (reset by a real user message). Env prefix: `OPENCODE_AUTO_CONTINUE_*`.
 
@@ -295,9 +295,9 @@ Attribution: `plugins/ATTRIBUTION.md`; skill-level attributions in `THIRD_PARTY_
 </details>
 
 <details>
-<summary><strong>Skill catalog — 80 skills by category</strong></summary>
+<summary><strong>Skill catalog — 79 skills by category</strong></summary>
 
-Current count: **80** (history: 123 after the BT-142 pptx migration → consolidations and vendoring brought it to 146; 6 superseded skills were archived under `skills/_archived/` and removed in #563; the six ticket skills were consolidated into `ticketing-skill` in #599 — `npx … add ticket-creation-skill|git-issue-labeler-skill|git-issue-updater-skill|jira-git-integration-skill|jira-status-updater-skill|jira-ticket-labeler-skill` are removed, use `add ticketing-skill`; the two creation skills were consolidated into `civiltekk-opencode-creation-skill` in #603, then into `opencode-skills-maintainer-skill` in #721 — their `add` names are removed, use `add opencode-skills-maintainer-skill`; the two commits skills were consolidated into `civiltekk-git-commits-skill` in #603 — their `add` names are removed, use `add civiltekk-git-commits-skill`; the two context skills were consolidated into `civiltekk-context-optimization-skill` in #603 — their `add` names are removed, use `add civiltekk-context-optimization-skill`; the two documentation skills were consolidated into `civiltekk-documentation-sync-skill` in #603 — their `add` names are removed, use `add civiltekk-documentation-sync-skill`; the two startup docs skills were consolidated into `civiltekk-startup-docs-skill` in #603 — their `add` names are removed, use `add civiltekk-startup-docs-skill`; the three Python backend skills were consolidated into `civiltekk-python-backend-skill` in #603 — `npx … add python-backend-skill|python-packaging-skill|fastapi-pydantic-orm-patterns-skill` are removed, use `add civiltekk-python-backend-skill`; the two diagram skills were consolidated into `civiltekk-diagram-skill` in #603 — `npx … add ascii-diagram-creator-skill|mermaid-diagram-creator-skill` are removed, use `add civiltekk-diagram-skill`; the three ponytail skills were consolidated into `civiltekk-ponytail-audit-skill` in #603 — `npx … add ponytail-audit-skill|ponytail-review-skill|ponytail-debt-skill` are removed, use `add civiltekk-ponytail-audit-skill`; the two API skills were consolidated into `civiltekk-api-spec-skill` in #603 — `npx … add api-design-skill|openapi-contract-adherence-skill` are removed, use `add civiltekk-api-spec-skill`; the four React/TS quality skills were consolidated into `civiltekk-react-quality-skill` in #603 — `npx … add react-best-practices-skill|react-hooks-antipatterns-skill|react-render-antipatterns-skill|typescript-dry-principle-skill` are removed, use `add civiltekk-react-quality-skill`; the inline documentation and docstring skills were consolidated into `civiltekk-documentation-inline-skill` in #603 — `npx … add documentation-inline-skill|docstring-generator-skill` are removed, use `add civiltekk-documentation-inline-skill`; the two requirements skills were consolidated into `civiltekk-requirements-specs-skill` in #604 — `npx … add brd-creation-skill|srs-creation-skill` are removed, use `add civiltekk-requirements-specs-skill`; the four Next.js skills were consolidated into `civiltekk-nextjs-skill` in #604 — `npx … add nextjs-standard-setup-skill|nextjs-devtools-mcp-skill|nextjs-image-usage-skill|threejs-nextjs-skill` are removed, use `add civiltekk-nextjs-skill`; the four Z.AI media skills were consolidated into `civiltekk-zai-media-skill` in #604 — `npx … add zai-image-generation-skill|zai-video-skill|zai-asr-skill|zai-ocr-skill` are removed, use `add civiltekk-zai-media-skill`; the seven OpenTofu skills were consolidated into `civiltekk-opentofu-skill` in #604 — `npx … add opentofu-provider-setup-skill|opentofu-provisioning-workflow-skill|opentofu-aws-explorer-skill|opentofu-kubernetes-explorer-skill|opentofu-neon-explorer-skill|opentofu-keycloak-explorer-skill|opentofu-ecr-provision-skill` are removed, use `add civiltekk-opentofu-skill`; the two PR workflow skills were consolidated into `civiltekk-pr-workflow-skill` in #604 — `npx … add pr-creation-workflow-skill|pr-merge-workflow-skill` are removed, use `add civiltekk-pr-workflow-skill`; the three test-generation skills were consolidated into `civiltekk-test-generation-skill` in #604 — `npx … add test-generator-framework-skill|python-pytest-creator-skill|nextjs-unit-test-creator-skill` are removed, use `add civiltekk-test-generation-skill`; one cross-harness setup skill added in #654; one catalog install-assistant skill added in #657; the inline requirements delegate added in #641; the three betekk org-workflow skills (`dev-uat-promotion-skill`, `version-bump-standard-skill`, `git-branch-workflow-setup-skill`) moved to the betekk org catalog in #667 — install them from `npx github:betekk/betekk-skills add <name>`; the three document-ladder skills were consolidated into `solution-docs-skill` in #689 — `npx … add civiltekk-requirements-specs-skill|technical-design-creation-skill|vision-creation-skill` are removed, use `add solution-docs-skill`; the seven code-principle skills were consolidated into `code-principles-skill` in #690 — `npx … add clean-code-skill|code-smells-skill|solid-principles-skill|design-patterns-skill|object-design-skill|complexity-management-skill|clean-architecture-skill` are removed, use `add code-principles-skill`; the two install-assistant skills were consolidated into `install-assistant-skill` in #691 — `npx … add mcp-install-assistant-skill` is removed (the catalog assistant was never on npx), use `add install-assistant-skill`; one design-token-system skill added in #743).
+Current count: **79** (history: 123 after the BT-142 pptx migration → consolidations and vendoring brought it to 146; 6 superseded skills were archived under `skills/_archived/` and removed in #563; the six ticket skills were consolidated into `ticketing-skill` in #599 — `npx … add ticket-creation-skill|git-issue-labeler-skill|git-issue-updater-skill|jira-git-integration-skill|jira-status-updater-skill|jira-ticket-labeler-skill` are removed, use `add ticketing-skill`; the two creation skills were consolidated into `civiltekk-opencode-creation-skill` in #603, then into `opencode-skills-maintainer-skill` in #721, which merged into `civiltekk-skills-assistant` in #747 — their `add` names are removed, use `add civiltekk-skills-assistant`; the two commits skills were consolidated into `civiltekk-git-commits-skill` in #603 — their `add` names are removed, use `add civiltekk-git-commits-skill`; the two context skills were consolidated into `civiltekk-context-optimization-skill` in #603 — their `add` names are removed, use `add civiltekk-context-optimization-skill`; the two documentation skills were consolidated into `civiltekk-documentation-sync-skill` in #603 — their `add` names are removed, use `add civiltekk-documentation-sync-skill`; the two startup docs skills were consolidated into `civiltekk-startup-docs-skill` in #603 — their `add` names are removed, use `add civiltekk-startup-docs-skill`; the three Python backend skills were consolidated into `civiltekk-python-backend-skill` in #603 — `npx … add python-backend-skill|python-packaging-skill|fastapi-pydantic-orm-patterns-skill` are removed, use `add civiltekk-python-backend-skill`; the two diagram skills were consolidated into `civiltekk-diagram-skill` in #603 — `npx … add ascii-diagram-creator-skill|mermaid-diagram-creator-skill` are removed, use `add civiltekk-diagram-skill`; the three ponytail skills were consolidated into `civiltekk-ponytail-audit-skill` in #603 — `npx … add ponytail-audit-skill|ponytail-review-skill|ponytail-debt-skill` are removed, use `add civiltekk-ponytail-audit-skill`; the two API skills were consolidated into `civiltekk-api-spec-skill` in #603 — `npx … add api-design-skill|openapi-contract-adherence-skill` are removed, use `add civiltekk-api-spec-skill`; the four React/TS quality skills were consolidated into `civiltekk-react-quality-skill` in #603 — `npx … add react-best-practices-skill|react-hooks-antipatterns-skill|react-render-antipatterns-skill|typescript-dry-principle-skill` are removed, use `add civiltekk-react-quality-skill`; the inline documentation and docstring skills were consolidated into `civiltekk-documentation-inline-skill` in #603 — `npx … add documentation-inline-skill|docstring-generator-skill` are removed, use `add civiltekk-documentation-inline-skill`; the two requirements skills were consolidated into `civiltekk-requirements-specs-skill` in #604 — `npx … add brd-creation-skill|srs-creation-skill` are removed, use `add civiltekk-requirements-specs-skill`; the four Next.js skills were consolidated into `civiltekk-nextjs-skill` in #604 — `npx … add nextjs-standard-setup-skill|nextjs-devtools-mcp-skill|nextjs-image-usage-skill|threejs-nextjs-skill` are removed, use `add civiltekk-nextjs-skill`; the four Z.AI media skills were consolidated into `civiltekk-zai-media-skill` in #604 — `npx … add zai-image-generation-skill|zai-video-skill|zai-asr-skill|zai-ocr-skill` are removed, use `add civiltekk-zai-media-skill`; the seven OpenTofu skills were consolidated into `civiltekk-opentofu-skill` in #604 — `npx … add opentofu-provider-setup-skill|opentofu-provisioning-workflow-skill|opentofu-aws-explorer-skill|opentofu-kubernetes-explorer-skill|opentofu-neon-explorer-skill|opentofu-keycloak-explorer-skill|opentofu-ecr-provision-skill` are removed, use `add civiltekk-opentofu-skill`; the two PR workflow skills were consolidated into `civiltekk-pr-workflow-skill` in #604 — `npx … add pr-creation-workflow-skill|pr-merge-workflow-skill` are removed, use `add civiltekk-pr-workflow-skill`; the three test-generation skills were consolidated into `civiltekk-test-generation-skill` in #604 — `npx … add test-generator-framework-skill|python-pytest-creator-skill|nextjs-unit-test-creator-skill` are removed, use `add civiltekk-test-generation-skill`; one cross-harness setup skill added in #654; one catalog install-assistant skill added in #657; the inline requirements delegate added in #641; the three betekk org-workflow skills (`dev-uat-promotion-skill`, `version-bump-standard-skill`, `git-branch-workflow-setup-skill`) moved to the betekk org catalog in #667 — install them from `npx github:betekk/betekk-skills add <name>`; the three document-ladder skills were consolidated into `solution-docs-skill` in #689 — `npx … add civiltekk-requirements-specs-skill|technical-design-creation-skill|vision-creation-skill` are removed, use `add solution-docs-skill`; the seven code-principle skills were consolidated into `code-principles-skill` in #690 — `npx … add clean-code-skill|code-smells-skill|solid-principles-skill|design-patterns-skill|object-design-skill|complexity-management-skill|clean-architecture-skill` are removed, use `add code-principles-skill`; the two install-assistant skills were consolidated into `install-assistant-skill` in #691, which merged into `civiltekk-skills-assistant` in #747 — `npx … add mcp-install-assistant-skill|install-assistant-skill` is removed (the catalog assistant was never on npx), use `add civiltekk-skills-assistant`; one design-token-system skill added in #743).
 
 | Category | Skills | Purpose |
 |-----------|---------|---------|
@@ -306,7 +306,7 @@ Current count: **80** (history: 123 after the BT-142 pptx migration → consolid
 | **Language-Specific** (3) | language-linting, changelog-python-cliff, civiltekk-python-backend-skill | Language-specific linting (Ruff/ESLint/Checkstyle/dotnet format), Python changelogs, and Python backend engineering — scaffolding, packaging, and production patterns (one consolidated skill) |
 | **Framework-Specific** (5) | civiltekk-nextjs-skill, amplify-nextjs-deployment, civiltekk-react-quality-skill, accessibility-a11y-skill, design-token-system-skill | Next.js 16, React 19, TypeScript, accessibility, design tokens, and AWS Amplify deployment — setup, runtime diagnosis, image usage, Three.js integration, and app architecture in one consolidated nextjs skill; React performance, hooks/render anti-patterns, and TypeScript DRY in one consolidated react-quality skill; design tokens, status tones with contrast floors, and cva as the single variant source |
 | **Frontend Animation** (1) | gsap-skill | GSAP animation router — tweens/easing/stagger, timeline sequencing, ScrollTrigger, plugins, utils, React (`useGSAP`) and Vue/Svelte routes, performance. Consolidated from the official greensock/gsap-skills family (MIT) |
-| **OpenCode Meta** (5) | opencode-skills-maintainer, opencode-repo-setup, civiltekk-documentation-sync, opencode-v2-migration, browser-fallback-skill | Agent and skill creation/maintenance (one consolidated creation skill), documentation sync + drift auditing (one consolidated doc-sync skill), per-repo MCP/project-config setup, v1→v2 migration detect/triage, skill generalization auditing, managed-browser toolset fallback routing |
+| **OpenCode Meta** (5) | civiltekk-skills-assistant, opencode-repo-setup, civiltekk-documentation-sync, opencode-v2-migration, browser-fallback-skill | One router for the catalog (install/enable MCP + catalog entries with dry-run + consent, author skills and agents, audit, generalize, retire or rename), documentation sync + drift auditing (one consolidated doc-sync skill), per-repo MCP/project-config setup, v1→v2 migration detect/triage, managed-browser toolset fallback routing |
 | **Harness Setup** (1) | civiltekk-coding-harness-setup-skill | Cross-harness project parity — detects OpenCode v1/v2, pi, Claude Code, Codex and provisions the neutral `.agents/skills/` dir, canonical AGENTS.md with per-harness shims, per-harness config deltas, MCP only where supported |
 | **OpenTofu** (1) | civiltekk-opentofu-skill | Infrastructure as Code — provider setup + auth + state backends, plan→apply workflow and lifecycle/state discipline, AWS/Kubernetes/Neon/Keycloak exploration, and shared-module organization (one consolidated skill) |
 | **Git/Workflow** (8) | civiltekk-diagram, ticketing-skill, plan-execution-skill, worktree-pipeline-skill, wayfinder-skill, gh-cli-setup-skill, civiltekk-git-commits, semantic-release-convention | Diagrams (ASCII-to-image and Mermaid fenced blocks, one consolidated diagram skill), git operations, release conventions, version bumping, commit discipline — conventional format plus compact budgets (one consolidated commits skill), the full ticket lifecycle (create/classify/start/update/close on GitHub Issues or JIRA) via `/create-ticket`, fully-automated per-phase plan execution via `/run-plan` (inline workers by default; subagent workers on explicit request), the tracker-ticket-to-merged-PR worktree pipeline via `/run-worktree-pipeline`, and oversized-work planning as decision-ticket maps |
@@ -314,10 +314,9 @@ Current count: **80** (history: 123 after the BT-142 pptx migration → consolid
 | **Communication** (1) | email-drafter-skill | Business-email drafting — process, tone frames, slop checklist |
 | **Academic & Research Writing** (1) | research-paper-generation-skill | Academic & research paper writing (Horseshoe Diagram Method, journal-submission formats; codebase→paper generation) |
 | **Code Quality** (10) | code-principles-skill, deprecated-code-cleanup-skill, blast-radius-skill, civiltekk-ponytail-audit-skill, language-review-checklists-skill, reviewer-baseline-skill, testing-inline-skill, linting-inline-skill, code-review-inline-skill, architecture-review-skill | Code quality analysis (one principles router), patterns, @deprecated code cleanup, over-engineering audits and `ponytail:` debt ledgers (one consolidated ponytail skill), the inline testing/linting/code-review delegates, and the decision-tree architecture-review methodology |
-| **Agent Optimization** (5) | continuous-learning, eval-harness, verification-loop, search-first, civiltekk-context-optimization | AI agent session optimization, research-first workflow, context auditing and compaction strategy (one consolidated context skill), and agent debugging |
+| **Agent Optimization** (5) | civiltekk-memory-skill, eval-harness, verification-loop, search-first, civiltekk-context-optimization | AI agent session optimization, research-first workflow, agent memory (gates + dated runbooks and decisions), context auditing and compaction strategy (one consolidated context skill), and agent debugging |
 | **Autoresearch** (1) | autoresearch-skill | Autonomous research loops — code optimization (coverage/bundle/runtime), ML training (val_bpb, GPU), literature review — behind one router: mechanical {"pass":bool,"score":N} evaluator, 5-stage protocol, git-as-memory keep/revert, NEVER STOP directive |
 | **Startup/Business** (2) | civiltekk-startup-docs-skill, construction-bd-skill | Startup pitch decks and founder business documentation (one consolidated startup-docs skill), construction proposals |
-| **Configuration** (1) | install-assistant-skill | guided install assistant — MCP route (inventory, precheck, enable, verify) + catalog route (find, dry-run install, maintain) behind one router |
 | **Security** (2) | security-audit-skill, authentication-authorization-skill | Security auditing, vulnerability scanning, and auth implementation |
 | **DevOps** (5) | docker-containerization-skill, monorepo-management-skill, database-migration-skill, logging-observability-skill, aws-iac-safety-skill | Containerization, monorepos, database migrations, observability, and IaC safety |
 | **Planning & Alignment** (3) | grilling-skill, domain-modeling-skill, requirements-inline-skill | Relentless interview/grilling sessions, canonical domain-model capture, and the in-session requirements detection gate + Mode R/A delegate |
@@ -358,18 +357,20 @@ Some subagents recognize natural-language triggers (e.g. "create pr", "pitch dec
 </details>
 
 <details>
-<summary><strong>Knowledge persistence — LEARNINGS + auto-inject</strong></summary>
+<summary><strong>Agent memory — gates + dated runbooks and decisions</strong></summary>
 
-Skills like `continuous-learning` persist knowledge across sessions:
+`civiltekk-memory-skill` is the single source for where a lesson lives. At the end of a non-trivial fix, exactly one of four outcomes applies:
 
-| Storage | Scope | Purpose |
-|---------|-------|---------|
-| `LEARNINGS/` in target projects | Curated, git-committed | Patterns, ADRs, anti-patterns, solutions, conventions |
-| `~/.config/opencode/learnings/` | User-level, cross-project | Personal preferences and patterns |
+| Surface | Holds | Found how |
+|---------|-------|-----------|
+| Gate skills | What must always apply | Auto-load with the task |
+| `docs/runbooks.md` | Environment incidents and their fix | Read when the task touches that area |
+| `docs/decisions.md` | Decisions with a why | Read when the task touches that area |
+| Nothing | Routine fixes — the diff already says it | — |
 
-The `memory` tool's V1 plugin has no v2 release — `LEARNINGS/*.md` + the auto-inject plugin + `AGENTS.md` discovery is the memory layer.
+Both docs are newest first; every entry carries `Created: YYYY-MM-DD`, and an entry a newer one replaces gets `Superseded-by:` instead of being overwritten. A runbook or decision needed a second time is promoted into a gate. No new `LEARNINGS/` files are written.
 
-**How it works:** `setup.sh` creates `~/.config/opencode/learnings/` at user level; `continuous-learning` auto-provisions `LEARNINGS/` in target projects; review agents save findings as report content; agents discover learnings via the auto-injected manifest + explicit file reads. In this repo, `LEARNINGS/` ships as an empty skeleton — locally-written entries are gitignored (maintainer memory stays local).
+**Legacy `LEARNINGS/`.** The learnings auto-inject plugin and the user-level `~/.config/opencode/learnings/` skeleton that `setup.sh` creates are kept, deprecated, only for repos that still run `LEARNINGS/`. Retire such a directory with the skill's retire route; see `MIGRATION.md`.
 </details>
 
 <details>

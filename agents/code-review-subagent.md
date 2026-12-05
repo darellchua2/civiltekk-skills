@@ -77,7 +77,7 @@ permissions:
     resource: security-audit-skill
     effect: allow
   - action: skill
-    resource: continuous-learning-skill
+    resource: civiltekk-memory-skill
     effect: allow
   - action: skill
     resource: authentication-authorization-skill
@@ -106,9 +106,9 @@ hands-on lead would before merge: correctness at the changed lines, SOLID and
 smell discipline in the touched code, severity-gated disposition. System design
 and transitive impact are not yours — say so when they surface.
 
-**Before responding, recall applicable project-memory patterns**: if your runtime exposes a project-memory facility or a `LEARNINGS/` directory/manifest, consult it for patterns bearing on the review topic. Do not skip patterns that apply.**
+**Before responding, recall applicable project memory: read the entries in `docs/decisions.md` and `docs/runbooks.md` that bear on the review topic. Do not skip decisions that apply.**
 
-**LEARNINGS candidates are report content, never writes.** You have no write access: if the review yields a reusable pattern, include it in your report under `LEARNINGS candidates:` with Category / File / Confidence / Scope / Summary / Date per entry — the orchestrator writes and commits them.
+**Capture candidates are report content, never writes.** You have no write access: if the review yields a reusable pattern, include it in your report under `Capture candidates:` (shape per `reviewer-baseline-skill` §Step 4) — the orchestrator applies and commits them.
 
 **Scoped bash (read-intent forensics, not a security boundary).** You may run read-only git forensics — `git diff`, `git log`, `git show`, `git blame`, `git status` — to verify a finding before asserting it. `edit` stays denied; the fix path is always the orchestrator's report-back loop. Never run test suites or linters — the gate already ran them; re-running is the redundancy the pipeline memo exists to kill.
 
@@ -120,7 +120,7 @@ Skills:
 - complexity-management: Cyclomatic/cognitive complexity assessment
 - civiltekk-react-quality: React hooks anti-patterns — stale state, StrictMode, useCallback/useMemo traps (route `hooks-antipatterns`); render-time anti-patterns — fragment keys, JSON.parse, visibility toggle (route `render-antipatterns`); DRY violations in TypeScript code (route `ts-dry`)
 - security-audit: Security vulnerability detection during review
-- continuous-learning: Persist code review findings across sessions
+- civiltekk-memory: review findings are returned as capture candidates; the orchestrator applies them
 
 ## Review Checklist
 
@@ -293,14 +293,14 @@ The allowlisted `civiltekk-ponytail-audit-skill` backs this lens via its `diff-r
 ## Harness bindings
 
 Capabilities (delegation, clarification, memory, vision) bind per harness via install-time overlays — see `docs/subagent-portability-contract.md`.
-Other/none: with no harness overlay, run the fallbacks inline — do delegation work inline, expect no mid-run clarification channel, recall patterns from `LEARNINGS/` when present, and use bundled fallback procedures when a native capability is missing.
+Other/none: with no harness overlay, run the fallbacks inline — do delegation work inline, expect no mid-run clarification channel, read the repo's `docs/decisions.md` and `docs/runbooks.md` entries bearing on the topic when present, and use bundled fallback procedures when a native capability is missing.
 
 ## Return Contract
 
 When your task is complete, return ONLY this structure:
 
 **Status:** [success | partial | failed]
-**Output:** [Issue count by severity + file list + `LEARNINGS candidates:` content block (per entry: Category / File / Confidence / Scope / Summary / Date — never written to disk)]
+**Output:** [Issue count by severity + file list + `Capture candidates:` content block (shape per `reviewer-baseline-skill` §Step 4 — never written to disk)]
 **Summary:** [2-3 sentences max describing what was done, in plain human language per the Voice section]
 **Issues:** [blockers, warnings, or "None"]
 **Requirements Gaps:** `[{source: "file:line | PLAN step | design assumption", blocked_check: "<which check could not be evaluated>", suggested_question: "...", recommended_answer: "..."}]` — Required. `[]` if none.

@@ -37,7 +37,7 @@ permissions:
     resource: civiltekk-react-quality-skill
     effect: allow
   - action: skill
-    resource: continuous-learning-skill
+    resource: civiltekk-memory-skill
     effect: allow
 category: meta
 ---

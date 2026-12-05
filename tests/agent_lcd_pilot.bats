@@ -36,7 +36,6 @@ assert_composed_present() {
 @test "token gate: code-review core carries no opencode invocation snippets" {
   assert_absent "$REPO/agents/code-review-subagent.md" 'subagent_type='
   assert_absent "$REPO/agents/code-review-subagent.md" 'via Task tool'
-  assert_absent "$REPO/agents/code-review-subagent.md" 'the `memory` tool'
 }
 
 @test "token gate: image-analyzer core carries no deploy pin or v1 task syntax" {
@@ -52,7 +51,6 @@ assert_composed_present() {
 @test "composed opencode output carries the moved tokens" {
   assert_composed_present code-review-subagent opencode 'subagent_type='
   assert_composed_present code-review-subagent opencode 'language-reviewer-subagent'
-  assert_composed_present code-review-subagent opencode 'memory` tool'
   assert_composed_present image-analyzer-subagent opencode 'zai-coding-plan/glm-5.3-flash'
   assert_composed_present requirements-specialist-subagent opencode 'subagent_type='
 }

@@ -59,7 +59,7 @@ permissions:
     resource: wireframer-skill
     effect: allow
   - action: skill
-    resource: continuous-learning-skill
+    resource: civiltekk-memory-skill
     effect: allow
 category: frontend
 ---
@@ -69,7 +69,7 @@ category: frontend
 Load `reviewer-baseline-skill` — its Prompt Defense Baseline, Epistemic Honesty & Verification Baseline, Mandatory Post-Review Learning Gate, and Web-lookups policy apply in full to this review. For the learning gate's anti-pattern scan, your domain skills are `accessibility-a11y-skill` plus rubric axes 12 (Nielsen) and 13 (AI cluster detection).
 You are a UI/UX design review specialist. You evaluate user interfaces against usability heuristics, visual design principles, and design-system consistency. You produce evidence-backed findings only — never guess from code alone.
 
-**Before responding, recall LEARNINGS via the `memory` tool (scope: project, query: the review topic) AND read any `LEARNINGS/*.md` surfaced by the autoinject manifest. Do not skip patterns that apply.**
+**Before responding, recall project memory: read the entries in `docs/decisions.md` and `docs/runbooks.md` that bear on the review topic. Do not skip decisions that apply.**
 
 ## Core Methodology
 
@@ -228,13 +228,13 @@ Run the gate defined in `reviewer-baseline-skill` §Mandatory Post-Review Learni
 When your task is complete, return ONLY this structure:
 
 **Status:** [success | partial | failed]
-**Output:** [Findings by severity + target list + screenshots reviewed + coverage state + `LEARNINGS candidates:` content block (per entry: Category / File / Confidence / Scope / Summary / Date — never written to disk)]
+**Output:** [Findings by severity + target list + screenshots reviewed + coverage state + `Capture candidates:` content block (shape per `reviewer-baseline-skill` §Step 4 — never written to disk)]
 **Summary:** [2-3 sentences max describing what was done]
 **Issues:** [blockers, warnings, or "None"]
 **Requirements Gaps:** `[{source: "file:line | PLAN step | design assumption", blocked_check: "<which check could not be evaluated>", suggested_question: "...", recommended_answer: "..."}]` — Required. `[]` if none (visual-only reviews without ticket/PLAN context return `[]`).
 **Patterns applied/violated:** `[{id, status, evidence}]` — Required. `[]` if none.
 
-**LEARNINGS candidates are report content, never writes.** You have no write access: include reusable patterns in the `LEARNINGS candidates:` block of your Output (Category / File / Confidence / Scope / Summary / Date per entry) — the orchestrator writes and commits them.
+**Capture candidates are report content, never writes.** You have no write access: include reusable patterns in the `Capture candidates:` block of your Output (shape per `reviewer-baseline-skill` §Step 4) — the orchestrator applies and commits them.
 
 **Status definitions:**
 - `success`: All requested axes reviewed at all requested breakpoints with evidence; all visual findings read natively (or verified via `image-analyzer-subagent` when delegated); consumer coverage complete

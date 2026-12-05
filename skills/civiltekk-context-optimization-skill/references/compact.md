@@ -18,7 +18,7 @@ Retention tiers, compaction workflow, and session-brief contract for the `compac
 1. **Assess**: token estimate, open tasks, decisions made, files modified, errors resolved.
 2. **Classify** content into the four tiers.
 3. **Strategy**: list keep-full / summarize / discard items; present the plan before executing.
-4. **Execute**: generate the session brief; persist critical info to `LEARNINGS/` or project config; update AGENTS.md if a project-level finding emerged; define the next session's starting point.
+4. **Execute**: generate the session brief; capture durable decisions through `civiltekk-memory-skill` (a `docs/decisions.md` entry or a gate rule); update AGENTS.md if a project-level finding emerged; define the next session's starting point.
 5. **Validate**: all active tasks tracked, all decisions preserved with rationale, all error/solution pairs documented, next steps clear. If anything critical was lost — restore and re-compact.
 
 ## Session Brief (output contract)
@@ -57,7 +57,7 @@ Retention tiers, compaction workflow, and session-brief contract for the `compac
 
 ## Integration
 
-- `continuous-learning-skill` — extract patterns before compacting (Tier 1)
+- `civiltekk-memory-skill` — capture durable decisions before compacting (Tier 1)
 - `verification-loop-skill` — compaction preserves gate memos + verification state
 - `eval-harness-skill` — eval results are Tier 2 (keep summaries)
 - `plan-execution-skill` (--update) — PLAN.md files are natural compaction anchors

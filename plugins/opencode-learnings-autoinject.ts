@@ -1,8 +1,10 @@
 // opencode-learnings-autoinject.ts — OpenCode v2 plugin that auto-injects a compact
 // manifest of a project's LEARNINGS/*.md files into the system prompt.
 //
-// Closes the gap documented in continuous-learning-skill/SKILL.md:
+// Closes the gap the retired per-fix note workflow documented:
 //   "OpenCode does NOT auto-scan LEARNINGS/ directories."
+// Deprecated (#748): kept only for repos that still run LEARNINGS/ —
+// civiltekk-memory-skill replaces it; its retire route removes the config.
 // Injects only the titles+paths index (~200-400 tokens); the model `read()`s
 // full bodies on demand.
 //

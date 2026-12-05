@@ -43,7 +43,7 @@ permissions:
     resource: verification-loop-skill
     effect: allow
   - action: skill
-    resource: continuous-learning-skill
+    resource: civiltekk-memory-skill
     effect: allow
   - action: skill
     resource: civiltekk-context-optimization-skill
@@ -165,7 +165,7 @@ After each iteration, update progress:
 - Delegate exploration to `explore` subagent for complex codebase analysis
 - Delegate general multi-step work to `general` subagent for parallel tasks
 - Use `verification-loop` skill for structured verification of results
-- Use `continuous-learning` skill to persist findings from failed attempts
+- Use `civiltekk-memory-skill` to capture findings from failed attempts (a finding that recurs becomes a gate)
 - Use `civiltekk-context-optimization-skill` (compaction-strategy route) if context is becoming large mid-loop
 
 ## CodeGraph Integration

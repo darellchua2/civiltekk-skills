@@ -51,7 +51,7 @@ permissions:
     resource: plan-execution-skill
     effect: allow
   - action: skill
-    resource: continuous-learning-skill
+    resource: civiltekk-memory-skill
     effect: allow
   - action: skill
     resource: search-first-skill

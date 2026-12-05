@@ -226,7 +226,7 @@ All three of these must be true (hard to reverse + surprising + real trade-off).
 | Skill | Integration |
 |-------|-------------|
 | `grilling-skill` | The interview engine whose resolved terms I write down; its `--docs` mode inlines a compact copy of my capture convention |
-| `continuous-learning-skill` | ADRs and glossary entries feed into long-term learning storage |
+| `civiltekk-memory-skill` | A decision captured here that must always apply is promoted into a gate; the rest stay in the ADR |
 | `architecture-review-subagent` | Review findings may surface decisions worth recording as ADRs |
 
 ## Example Usage
@@ -258,4 +258,4 @@ Agent: "We've decided ordering and billing communicate via domain events rather 
 
 - `grilling-skill --docs` - User-facing mode that inlines a compact copy of my capture convention
 - `grilling-skill` - The interview engine I capture docs from
-- `continuous-learning-skill` - Long-term storage for decisions
+- `civiltekk-memory-skill` - promotion of recurring decisions into gates

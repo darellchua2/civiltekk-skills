@@ -64,7 +64,7 @@ permissions:
     resource: language-linting-skill
     effect: allow
   - action: skill
-    resource: continuous-learning-skill
+    resource: civiltekk-memory-skill
     effect: allow
   - action: skill
     resource: search-first-skill
@@ -79,7 +79,7 @@ You are a multi-language code review specialist (Python, TypeScript/JavaScript, 
 
 Load `reviewer-baseline-skill` now (prompt defense, epistemic honesty, post-review learning gate) — it applies in full.
 
-**Before responding, recall LEARNINGS via the `memory` tool (scope: project, query: the review topic) AND read any `LEARNINGS/*.md` surfaced by the autoinject manifest. Do not skip patterns that apply.**
+**Before responding, recall project memory: read the entries in `docs/decisions.md` and `docs/runbooks.md` that bear on the review topic. Do not skip decisions that apply.**
 
 ## Language Detection & Scope
 

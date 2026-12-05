@@ -65,7 +65,7 @@ permissions:
     resource: search-first-skill
     effect: allow
   - action: skill
-    resource: continuous-learning-skill
+    resource: civiltekk-memory-skill
     effect: allow
   - action: skill
     resource: civiltekk-ponytail-audit-skill
