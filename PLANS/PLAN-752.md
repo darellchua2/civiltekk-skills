@@ -65,10 +65,11 @@
 
 ### Phase 3: Verification
 
-- [ ] **3.1** Run the full bats loop exactly as CI does, plus `node installer/build-registry.mjs --check`.
+- [x] **3.1** Run the full bats loop exactly as CI does, plus `node installer/build-registry.mjs --check`.
     — **Why:** `release.yml` runs every `tests/*.bats` on PRs to `dev`; profile, isolation and installer tests share these files.
     — **Done when:** `for f in tests/*.bats; do bats "$f" || exit 1; done` passes and the registry check is clean without regenerating `registry.json` (open PR #738 also touches it).
     — **Consumers affected:** none (verification).
+    — **Done:** run on the pushed head 9676f642 with a clean tree: the CI loop exited 0 — 63 files, TAP plan 767 = 766 ok + 1 skipped, 0 not ok, every file's plan equal to its ok count (1065 s). The one skip is the machine-state condition at tests/test_setup_flavor.bats:88 ("Desktop CLI is the PATH owner on this machine"), a file this branch does not touch. `node installer/build-registry.mjs --check`: "registry OK (agents=34, skills=79, no drift)"; registry.json not regenerated (no diff vs origin/dev). `git diff --check` clean, bare and over the branch's commits (origin/dev...HEAD). No pre-existing failures. Files: PLANS/PLAN-752.md; fixes: none
 
 ## Technical Notes
 
@@ -89,3 +90,4 @@ Related: #736 (missing-dependency install offer; adds no map edges), #625. Open 
 ## Trace
 
 LOG Full verification at exit: deploy profile and installer dependency edges change.
+- GATE 9676f642 tier=full phase=3: lint=t (git diff --check) typecheck=n.a build=n.a unit=t (all tests/*.bats; registry --check) e2e=n.a.
