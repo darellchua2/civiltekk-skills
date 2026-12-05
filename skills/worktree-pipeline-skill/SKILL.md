@@ -534,6 +534,14 @@ _Every step MUST be atomic and carry rationale. Reject any step missing a "Why".
 - **Rationale mandatory**: every step has **Why**; a step without it is malformed.
 - **Completion signal**: objective **Done when**, never subjective "done".
 - **Consumers explicit**: blast radius visible to reviewers; "none" if isolated.
+- **Checks that can fail**: a step that adds or changes a test or guard
+  names a **Done when** check that fails on the unmodified tree; the
+  execution evidence shows that failure before the step makes it pass. A
+  check that already passes before the edit proves nothing.
+- **Derived guards carry their fixture**: a guard that derives its input
+  (parses a list or var block, scans files) ships a
+  committed negative fixture showing it reports a violation — a manual
+  proof recorded in the PLAN is not regression coverage.
 
 ### 6d. Atomicity self-check (commit gate)
 
@@ -547,7 +555,9 @@ _Every step MUST be atomic and carry rationale. Reject any step missing a "Why".
 4. Also verify: Dependency & Consumer Map section exists; phase ordering
    matches the map's constraints; every Acceptance Criterion is addressed
    by ≥1 implementation step (catches silently forgotten requirements at
-   authoring time — belt for thin-map tickets that select zero reviewers).
+   authoring time — belt for thin-map tickets that select zero reviewers);
+   every test/guard step's **Done when** fails on the unmodified tree, and
+   every derived guard step names its committed negative fixture.
 
 ### 6e. Commit and push the PLAN
 

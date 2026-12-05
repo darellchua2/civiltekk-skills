@@ -119,3 +119,13 @@ plan_template() {
   [ "$status" -eq 0 ]
   [ "$output" -ge 1 ]
 }
+
+@test "pipeline: step authoring rules demand checks that can fail (#758)" {
+  # §6c: a test/guard step's Done-when must fail before the edit; a derived
+  # guard ships a committed negative fixture. §6d's self-check names both.
+  local wp=skills/worktree-pipeline-skill/SKILL.md
+  run grep -c "fails on the unmodified tree" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 2 ]
+  run grep -c "committed negative fixture" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 2 ]
+}
