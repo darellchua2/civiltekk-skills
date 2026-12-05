@@ -2,6 +2,53 @@
 
 All notable changes to this project will be documented in this file.
 
+## [20.0.0](https://github.com/darellchua2/civiltekk-skills/compare/v19.0.0...v20.0.0) (2026-12-05)
+
+### ⚠ BREAKING CHANGES
+
+* consolidate the plan executors into one mode-routed skill (#726)
+* consolidate the two research-paper skills into one (#724)
+* consolidate skill authoring + generalizing into the maintainer (#722)
+* consolidate agent-introspection-debugging into error-resolver (#720)
+* **mcp:** --enable-pack alpha-vantage no longer exists.
+Projects that used it should add a full mcp.servers entry to their
+project opencode.json per the OpenCode MCP docs.
+
+### Features
+
+* **cad-redraw:** add OS-aware headless DXF validation ([#702](https://github.com/darellchua2/civiltekk-skills/issues/702)) ([5845f54](https://github.com/darellchua2/civiltekk-skills/commit/5845f548af6b9cf2d867a837f66ea527ecc0a0c7)), closes [#701](https://github.com/darellchua2/civiltekk-skills/issues/701)
+* **config:** pin built-in opencode.browser plugin as enabled by default ([#706](https://github.com/darellchua2/civiltekk-skills/issues/706)) ([6662ef0](https://github.com/darellchua2/civiltekk-skills/commit/6662ef0b77ff78f97583056073bcb321a896e3d4)), closes [#705](https://github.com/darellchua2/civiltekk-skills/issues/705) [#705](https://github.com/darellchua2/civiltekk-skills/issues/705) [#705](https://github.com/darellchua2/civiltekk-skills/issues/705) [#705](https://github.com/darellchua2/civiltekk-skills/issues/705)
+* **config:** seed the GPT-6.2 Astra context limit override ([#704](https://github.com/darellchua2/civiltekk-skills/issues/704)) ([1d6505c](https://github.com/darellchua2/civiltekk-skills/commit/1d6505c1f98c5129ef0eaf4245cf06c634462091)), closes [#703](https://github.com/darellchua2/civiltekk-skills/issues/703) [#703](https://github.com/darellchua2/civiltekk-skills/issues/703) [#703](https://github.com/darellchua2/civiltekk-skills/issues/703)
+* consolidate agent-introspection-debugging into error-resolver ([#720](https://github.com/darellchua2/civiltekk-skills/issues/720)) ([f6abadd](https://github.com/darellchua2/civiltekk-skills/commit/f6abadd97b717f5b18dd5854154908c42a8af2c0)), closes [#718](https://github.com/darellchua2/civiltekk-skills/issues/718) [#719-rebase](https://github.com/darellchua2/civiltekk-skills/issues/719-rebase)
+* consolidate skill authoring + generalizing into the maintainer ([#722](https://github.com/darellchua2/civiltekk-skills/issues/722)) ([2c7e82e](https://github.com/darellchua2/civiltekk-skills/commit/2c7e82eba42a41c30488101edb0c524b61b3a2e6)), closes [#721](https://github.com/darellchua2/civiltekk-skills/issues/721)
+* consolidate the plan executors into one mode-routed skill ([#726](https://github.com/darellchua2/civiltekk-skills/issues/726)) ([f720596](https://github.com/darellchua2/civiltekk-skills/commit/f7205964c3112ad762365a74e6989843be4c42fc)), closes [#725](https://github.com/darellchua2/civiltekk-skills/issues/725)
+* consolidate the two research-paper skills into one ([#724](https://github.com/darellchua2/civiltekk-skills/issues/724)) ([55e1b60](https://github.com/darellchua2/civiltekk-skills/commit/55e1b60bd396e2a11bd7b37a419672ce349ac89d)), closes [#723](https://github.com/darellchua2/civiltekk-skills/issues/723)
+* **responsive-audit:** adopt authoring-gate practices, fix stale refs ([#708](https://github.com/darellchua2/civiltekk-skills/issues/708)) ([b3da540](https://github.com/darellchua2/civiltekk-skills/commit/b3da5407031e35b465e9a0fee920a206ce6075e4)), closes [#707](https://github.com/darellchua2/civiltekk-skills/issues/707)
+* **setup:** flavor-aware install, desktop mode, doctor ([#729](https://github.com/darellchua2/civiltekk-skills/issues/729)) ([#737](https://github.com/darellchua2/civiltekk-skills/issues/737)) ([889f7c7](https://github.com/darellchua2/civiltekk-skills/commit/889f7c7f57e62e186a0311463276e3deeeced114))
+* **setup:** recognize OpenCode Desktop .deb CLI as a first-class flavor ([#741](https://github.com/darellchua2/civiltekk-skills/issues/741)) ([bb4b001](https://github.com/darellchua2/civiltekk-skills/commit/bb4b001c6c804eba0b6ae80c15f3e219c22889f0)), closes [#740](https://github.com/darellchua2/civiltekk-skills/issues/740) [#740](https://github.com/darellchua2/civiltekk-skills/issues/740) [#740](https://github.com/darellchua2/civiltekk-skills/issues/740) [#740](https://github.com/darellchua2/civiltekk-skills/issues/740) [#740](https://github.com/darellchua2/civiltekk-skills/issues/740) [#739](https://github.com/darellchua2/civiltekk-skills/issues/739) [#740](https://github.com/darellchua2/civiltekk-skills/issues/740) [#740](https://github.com/darellchua2/civiltekk-skills/issues/740) [#739](https://github.com/darellchua2/civiltekk-skills/issues/739) [#739](https://github.com/darellchua2/civiltekk-skills/issues/739)
+* **skills-maintainer:** route decision tree + self-doctrine fixes ([#731](https://github.com/darellchua2/civiltekk-skills/issues/731)) ([42277e8](https://github.com/darellchua2/civiltekk-skills/commit/42277e8bac08e53b24052fdfebd59b12d99aa4f2)), closes [post-#722](https://github.com/darellchua2/post-/issues/722) [#730](https://github.com/darellchua2/civiltekk-skills/issues/730)
+* **skills:** design tokens, app architecture and test-scope guides ([#744](https://github.com/darellchua2/civiltekk-skills/issues/744)) ([c5a1e7f](https://github.com/darellchua2/civiltekk-skills/commit/c5a1e7f24ae0b413a1a0415361f0f59e027a9205)), closes [#743](https://github.com/darellchua2/civiltekk-skills/issues/743)
+* **ticketing:** always default to GitHub Issues, epic as parent ticket ([cf6b9f3](https://github.com/darellchua2/civiltekk-skills/commit/cf6b9f36488df01ee60b92f607f2449d6e73b38a))
+
+### Bug Fixes
+
+* **mcp:** disable unused Atlassian by default ([#700](https://github.com/darellchua2/civiltekk-skills/issues/700)) ([8d0c5b0](https://github.com/darellchua2/civiltekk-skills/commit/8d0c5b0e3a9c2ec09f746788ecceef6c2e360003)), closes [#699](https://github.com/darellchua2/civiltekk-skills/issues/699) [#699](https://github.com/darellchua2/civiltekk-skills/issues/699) [#699](https://github.com/darellchua2/civiltekk-skills/issues/699)
+* **plugins:** laya-guard never scored shell commands under v2 ([085c7fa](https://github.com/darellchua2/civiltekk-skills/commit/085c7fab9cfb864d3a3d2ef29bdf0c89b9aebd14))
+* **skills,agents:** route stale codegraph tool names to explore/CLI ([#713](https://github.com/darellchua2/civiltekk-skills/issues/713)) ([5ac04d9](https://github.com/darellchua2/civiltekk-skills/commit/5ac04d9a1a6bfe31f93001145cffc3d555241830)), closes [#712](https://github.com/darellchua2/civiltekk-skills/issues/712)
+* **skills:** append LEARNINGS negations only for ignored bodies ([#746](https://github.com/darellchua2/civiltekk-skills/issues/746)) ([4f8a238](https://github.com/darellchua2/civiltekk-skills/commit/4f8a238f7b7ddb0e2ab4d20e540336c119d746c5))
+
+### Code Refactoring
+
+* **mcp:** remove the alpha-vantage provider pack and server ([b599a93](https://github.com/darellchua2/civiltekk-skills/commit/b599a9366d200b807aaffa6b95bb2b6ab0de3cde))
+* **setup:** remove ar-enable/ar-disable shell helper installer ([#727](https://github.com/darellchua2/civiltekk-skills/issues/727)) ([#728](https://github.com/darellchua2/civiltekk-skills/issues/728)) ([6e50dda](https://github.com/darellchua2/civiltekk-skills/commit/6e50ddaf96843d4204e33dc10ba5be4a1085cf7b))
+* **skills:** routerize language checklists; sweep origin markers ([#711](https://github.com/darellchua2/civiltekk-skills/issues/711)) ([bd4472f](https://github.com/darellchua2/civiltekk-skills/commit/bd4472fce7bc5ebb3ae9880c59dd433cab1eec54)), closes [#710](https://github.com/darellchua2/civiltekk-skills/issues/710)
+* **skills:** step router for repo-setup; axes split for arch-review ([#717](https://github.com/darellchua2/civiltekk-skills/issues/717)) ([6e3f581](https://github.com/darellchua2/civiltekk-skills/commit/6e3f581318bc7a2657a8bdbc7b569ec1d8f6be05)), closes [#716](https://github.com/darellchua2/civiltekk-skills/issues/716)
+* **skills:** trigger routers for five monolith skills ([#715](https://github.com/darellchua2/civiltekk-skills/issues/715)) ([faaee23](https://github.com/darellchua2/civiltekk-skills/commit/faaee233d8e29fd212092310c25a413cc33e2e44)), closes [#714](https://github.com/darellchua2/civiltekk-skills/issues/714)
+
+### Documentation
+
+* **responsive-audit:** generalizer pass — capability-binding wording for screenshot delegation ([eae7a75](https://github.com/darellchua2/civiltekk-skills/commit/eae7a75fab3e757a02d4de017b592a90175ee5b3))
+
 ## [19.0.0](https://github.com/darellchua2/civiltekk-skills/compare/v18.0.0...v19.0.0) (2026-10-31)
 
 ### ⚠ BREAKING CHANGES
