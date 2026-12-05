@@ -1,0 +1,76 @@
+# PLAN: update keeps what its source cannot supply
+
+**Branch**: feat/757
+**Issue**: https://github.com/darellchua2/civiltekk-skills/issues/757
+**Base**: dev
+
+## Acceptance Criteria
+
+- [ ] `update` run from an npx tree (`npm pack` output) reports an unchanged skill as unchanged and writes nothing into it.
+- [ ] A re-copy, from any source, keeps the installed `.skill-source.json` and the files npm never packs (nested `.gitignore`, `.npmignore`) when the source does not supply them.
+- [ ] Alternating `update` between a checkout and an npx tree does not change the verdict for an unchanged skill.
+- [ ] A bats test runs `update` against an `npm pack` tree and fails on the previous behaviour. Existing suites pass.
+
+## Dependency & Consumer Map
+
+| Node (file/module) | Depends on (must precede) | Consumers (who depends on this) | Change risk |
+|---------------------|---------------------------|---------------------------------|-------------|
+| `installer/init.mjs` `hashSkillDir()` | — | `add` manifest hash (`init.mjs:1089`), legacy-manifest upgrade (`:1626`), `update` source hash (`:1698`, `:1700`) | med: one shared hash; the change only removes two names from it |
+| `installer/init.mjs` `cmdUpdate()` skill re-copy (`:1704-1716`) | `hashSkillDir()` | cross-module: `deploy/setup.sh` calls `update` (`:3751` convergence pass, `:4034`); README `:429-430`; tests `deploy_delegate.bats`, `test_ships_plugins.bats` | med: setup.sh depends on the CLI contract; output lines and exit codes do not change |
+| `tests/test_update_npm_tarball.bats` (new) | `npm` on PATH; `npm pack` of this repo | gate | low |
+
+## Implementation Phases
+
+### Phase 1: Hash only what npm can ship
+
+- [ ] **1.1** Add `NPM_NEVER_PACKS` (`.gitignore`, `.npmignore`) beside `SIDECAR` and skip those names in the `hashSkillDir()` walk; export `hashSkillDir` so a test can call it.
+    — **Why:** an npx tree can never contain those files, so a hash that counts them gives the same content two hashes, one per source.
+    — **Done when:** `hashSkillDir()` returns the same value for `skills/cad-viewer-skill` in the checkout and in a packed tree; `tests/test_update_npm_tarball.bats` case "tree and pack hash the same for every skill" passes.
+    — **Consumers affected:** every `hashSkillDir()` caller (`add` `:1089`, legacy upgrade `:1626`, `update` `:1698`/`:1700`); one-time `updated 1` for a checkout-installed skill that holds a nested ignore file.
+- [ ] **1.2** Add `tests/test_update_npm_tarball.bats` with a `setup_file` that packs the repo once, and the parity case: every `skills/*` dir hashes the same in the tree and in the pack.
+    — **Why:** the fix assumes the two never-packed names are the only difference between a tree and its pack; this case is what fails first if npm ever drops another file class.
+    — **Done when:** the case passes on the fix and fails against the base `init.mjs` for `cad-viewer-skill`.
+    — **Consumers affected:** gate only.
+
+### Phase 2: Keep what the source cannot supply
+
+- [ ] **2.1** In the `cmdUpdate()` skill branch, read the sidecar and any nested `.gitignore` / `.npmignore` from the installed dir before the `rm`, and write back the ones the copied source did not supply.
+    — **Why:** the re-copy mirrors its source. From an npx tree that deletes the stamp and the ignore file; from any source it deletes the stamp.
+    — **Done when:** in a sandbox, a change applied from a packed tree reports `updated 1`, lands the new content, and leaves `.skill-source.json` and `scripts/viewer/.gitignore` in place; the same holds from the checkout.
+    — **Consumers affected:** `deploy/setup.sh` (`update`, `update --prune`), README `:429-430`.
+- [ ] **2.2** Add the behaviour cases to the same file: unchanged skill through the pack tree (`updated 0`, both files intact); changed skill through the pack tree; changed skill from the checkout; checkout run after a pack run stays `unchanged`.
+    — **Why:** a checkout never shows the defect; only a packed tree does, and each case pins one line of the ticket.
+    — **Done when:** the four cases pass on the fix; against the base `init.mjs` the unchanged case, both stamp cases and the flip-flop case fail.
+    — **Consumers affected:** gate only.
+
+### Phase 3: Verification
+
+- [ ] **3.1** Run the full gate on the final tree: `node --check` on the changed `.mjs`, registry `--check`, every `tests/*.bats`, then a live `npx …#feat/757 update --dry-run` against the maintainer's real install.
+    — **Why:** the hash is shared by `add` and `update`, and setup.sh drives `update`; only the whole suite plus a real npx run covers them all.
+    — **Done when:** all bats files green with a count recorded, and the live dry-run reports `cad-viewer-skill` unchanged with no write.
+    — **Consumers affected:** none (verification).
+
+## Technical Notes
+
+Evidence gathered on `dev` at `74a425c4`, sandboxed `HOME`, real `npm pack` (npm 11.19.0, 3 s, 6.8 MB):
+
+- Tree has 803 skill files, the pack 802. The one file in the tree and not in the pack is `skills/cad-viewer-skill/scripts/viewer/.gitignore`. Zero content differences.
+- `npm pack` drops `.gitignore` and `.npmignore` at any depth, root included, and still applies nested ones as exclusion rules.
+- Install from the checkout, then `update` from the pack with no catalog change: `updated 1`; installed copy loses `scripts/viewer/.gitignore` and `.skill-source.json` (the ticket).
+- Same install, `update` again from the pack: `updated 0`. Then from the checkout: `updated 1` (verdict flips with the source).
+- A real change applied from the checkout: `updated 1`, and `.skill-source.json` is gone (every re-copy deletes the stamp, whatever the source).
+- `deploy/setup.sh` has no hashing of its own; it calls `init.mjs update`, `update --prune`, `add`.
+- Nothing outside `init.mjs` reads the sidecar; `list installed` reads the manifest first.
+- Existing manifests hold the old hash. After this change the first `update` reports a checkout-installed skill with a nested ignore file as updated once, then unchanged. That applies to `cad-viewer-skill` only.
+
+## Dependencies
+
+None. #756 touched the `add` router in `init.mjs`, a different region.
+
+## Risks & Mitigation
+
+- npm starts dropping another file class: the parity case (1.2) fails before any user sees a false verdict.
+- The pack step needs `npm`: CI installs Node with npm; `npm pack --pack-destination` writes outside the repo.
+- Flip-flop across sources: covered by the shared hash (1.1), not by source detection.
+
+## Trace
