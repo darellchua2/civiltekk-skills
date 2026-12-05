@@ -5,6 +5,7 @@
 A retired name is a **roster change**: every surface that names the skill
 moves in the same change, or something points at a directory that no longer
 exists. Run the steps in order; each one states what it must leave true.
+Every bash block in this file requires bash (git-bash/WSL on Windows).
 
 ## 0. Decide the successor
 
@@ -60,6 +61,7 @@ Fix every hit outside history. The surfaces, in sweep order:
 | `README.md` | the category-table row, the Installation and preset tables, the "Current count (history: …)" notices |
 | `AGENTS.md`, `MIGRATION.md`, `CONTRIBUTING.md`, `docs/**` | repo-root docs teach the spelling — sweep them explicitly, never by directory scoping |
 | `tests/**`, `tests/fixtures/**` | pins on the old path: re-point them, or delete them as stale |
+| `installer/registry.json` | generated — never edited; the grep lists it, step 3 regenerates it |
 
 Rules:
 

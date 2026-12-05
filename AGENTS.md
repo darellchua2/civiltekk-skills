@@ -70,7 +70,7 @@ Pick by purpose: correctness-critical → `reasoning`; exploratory → `fast`; d
 | New/removed agent | Agent count, help text listing |
 | `opencode.json` config change | MCP server entries if added/removed |
 
-Files: `deploy/setup.sh`, `deploy/setup.ps1` (Windows mirror), `README.md` (Skill Categories + Subagents tables). Then invoke `civiltekk-documentation-sync-skill` or delegate to `opencode-tooling-subagent`.
+Files: `deploy/setup.sh`, `deploy/setup.ps1` (Windows mirror), `README.md` (Skill Categories + Subagents tables). Then invoke `civiltekk-documentation-sync-skill` or delegate to `opencode-tooling-subagent`. Retiring, removing, renaming or merging a skill is a roster change with its own sweep — run the `retire` route of `civiltekk-skills-assistant` (`skills/civiltekk-skills-assistant/references/retire.md`), which carries the registry rebuild and the re-derived counts.
 
 ## Skill / Agent Frontmatter Contract
 

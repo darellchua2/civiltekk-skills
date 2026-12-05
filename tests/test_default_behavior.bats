@@ -308,28 +308,35 @@ extract_section_range() {
   [ "$in_section" -eq "$total" ]
 }
 
-# --- opencode-skills-maintainer ---
-@test "default_behavior_opencode-skills-maintainer_has_imperative_gating_preamble" {
-  skill_md="$SKILLS_DIR/opencode-skills-maintainer-skill/SKILL.md"
+# --- civiltekk-skills-assistant (the former maintainer's protocol obligations
+# live in the host since #747; its audit passes sit behind references/audit.md,
+# so the common "only inside section" assertion applies without exemption) ---
+@test "default_behavior_civiltekk-skills-assistant_has_imperative_gating_preamble" {
+  skill_md="$SKILLS_DIR/civiltekk-skills-assistant/SKILL.md"
   [ -f "$skill_md" ]
   grep -q 'DO NOT execute any of the following unless' "$skill_md"
 }
-@test "default_behavior_opencode-skills-maintainer_preamble_appears_exactly_once" {
-  skill_md="$SKILLS_DIR/opencode-skills-maintainer-skill/SKILL.md"
+@test "default_behavior_civiltekk-skills-assistant_preamble_appears_exactly_once" {
+  skill_md="$SKILLS_DIR/civiltekk-skills-assistant/SKILL.md"
   [ -f "$skill_md" ]
   count=$(grep -c 'DO NOT execute any of the following unless' "$skill_md")
   [ "$count" -eq 1 ]
 }
-@test "default_behavior_opencode-skills-maintainer_evaluator_token_in_section_only" {
-  skill_md="$SKILLS_DIR/opencode-skills-maintainer-skill/SKILL.md"
+@test "default_behavior_civiltekk-skills-assistant_evaluator_token_in_section_only" {
+  skill_md="$SKILLS_DIR/civiltekk-skills-assistant/SKILL.md"
   [ -f "$skill_md" ]
-  # Exemption: opencode-skills-maintainer intentionally references iteration
-  # keywords (`results.tsv`, `Iterations:`, etc.) in its default-mode body —
-  # see "Citation drift audit (autoresearch protocol)" section added by
-  # PLAN-GIT-239 task 6.1. The maintainer is the auditor of those keywords;
-  # their presence in default content is by design, not a leak. Skipping the
-  # "ONLY inside section" assertion for this skill.
-  skip "maintainer-skill audits iteration keywords by design (task 6.1)"
+  range=$(extract_section_range "$skill_md")
+  start=$(echo "$range" | awk '{print $1}')
+  end=$(echo "$range" | awk '{print $2}')
+  [ "$start" -gt 0 ] || skip "no Iteration Protocol section"
+  # PLAN intent (line 217): tokens "appear ONLY inside the Iteration Protocol
+  # section". The literal `>= 1` assertion from the prompt template is too strict
+  # for Tier 2/3 partial-pattern retrofits (e.g. plan-execution-skill cites
+  # stuck-detection.md only and legitimately never mentions results.tsv).
+  # Correct semantics: every occurrence in the file must be inside the section.
+  total=$(grep -c 'results.tsv' "$skill_md" || true)
+  in_section=$(awk -v s="$start" -v e="$end" 'NR>=s && NR<=e' "$skill_md" | grep -c 'results.tsv' || true)
+  [ "$in_section" -eq "$total" ]
 }
 
 # --- plan-execution ---

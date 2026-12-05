@@ -45,7 +45,7 @@ permissions:
     resource: image-analyzer-subagent
     effect: allow
   - action: skill
-    resource: opencode-skills-maintainer-skill
+    resource: civiltekk-skills-assistant
     effect: allow
   - action: skill
     resource: civiltekk-documentation-sync-skill
@@ -125,8 +125,9 @@ If in a configurator repo and user says "user level", the artifact goes into the
 
 | Task | Skill |
 |------|-------|
-| Create new skill or agent | `civiltekk-opencode-creation` (routes to its agent/skill variant) |
-| Audit/validate skills | `opencode-skills-maintainer` |
+| Create new skill or agent | `civiltekk-skills-assistant` (create route — routes to its agent/skill variant) |
+| Audit/validate skills | `civiltekk-skills-assistant` (audit route) |
+| Retire or rename a skill | `civiltekk-skills-assistant` (retire route) |
 | Sync docs (configurator only) | `civiltekk-documentation-sync` |
 
 ## File Locations Reference
@@ -389,7 +390,7 @@ permissions:
 6. Validate
 
 ### Auditing Configuration
-1. Load `opencode-skills-maintainer` skill
+1. Load `civiltekk-skills-assistant` (audit route)
 2. Scan all AGENTS.md, agent, skill files
 3. Check deprecated patterns, naming, required fields
 4. Report inconsistencies with fixes

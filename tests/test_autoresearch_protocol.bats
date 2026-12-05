@@ -194,19 +194,19 @@ CORE_REFS_DIR="$SKILLS_DIR/autoresearch-skill/references"
   done
 }
 
-# --- opencode-skills-maintainer (evaluator-contract + stuck-detection) ---
-@test "tier2_opencode-skills-maintainer_has_iteration_protocol_section" {
-  skill_md="$SKILLS_DIR/opencode-skills-maintainer-skill/SKILL.md"
+# --- civiltekk-skills-assistant (evaluator-contract + stuck-detection) ---
+@test "tier2_civiltekk-skills-assistant_has_iteration_protocol_section" {
+  skill_md="$SKILLS_DIR/civiltekk-skills-assistant/SKILL.md"
   [ -f "$skill_md" ]
   grep -q '^## Iteration Protocol (opt-in)' "$skill_md"
 }
-@test "tier2_opencode-skills-maintainer_has_opt_in_metadata" {
-  skill_md="$SKILLS_DIR/opencode-skills-maintainer-skill/SKILL.md"
+@test "tier2_civiltekk-skills-assistant_has_opt_in_metadata" {
+  skill_md="$SKILLS_DIR/civiltekk-skills-assistant/SKILL.md"
   [ -f "$skill_md" ]
   python3 -c "import yaml; d=open('$skill_md').read(); fm=yaml.safe_load(d.split('---')[1]); assert fm['metadata'].get('protocol')=='autoresearch-opt-in'"
 }
-@test "tier2_opencode-skills-maintainer_cites_expected_references" {
-  skill_md="$SKILLS_DIR/opencode-skills-maintainer-skill/SKILL.md"
+@test "tier2_civiltekk-skills-assistant_cites_expected_references" {
+  skill_md="$SKILLS_DIR/civiltekk-skills-assistant/SKILL.md"
   [ -f "$skill_md" ]
   for ref in evaluator-contract stuck-detection; do
     grep -q "autoresearch-skill/references/${ref}.md" "$skill_md"

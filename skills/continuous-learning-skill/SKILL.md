@@ -53,7 +53,7 @@ Files: [related paths, if any]
 
 `search` scope `project`, limit 5, before any review/plan/debug; empty → proceed silently. Fallback: glob `LEARNINGS/**/*.md` and skim titles (the autoinject manifest lists them each session). High-confidence entries act as defaults; low-confidence as hints.
 
-**Related:** `opencode-skills-maintainer-skill` (citation-drift audit of `Learning:` entries in skills).
+**Related:** `civiltekk-skills-assistant` (audit route — citation-drift audit of `Learning:` entries in skills).
 
 ## Iteration Protocol (opt-in)
 

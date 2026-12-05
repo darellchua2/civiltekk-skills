@@ -391,3 +391,31 @@ contract in `AGENTS.md`.
 
 After pulling: re-run `./deploy/setup.sh` to redeploy — every agent file
 changed (content hashes differ), which is expected and one-time.
+
+---
+
+## Catalog assistants merged into `civiltekk-skills-assistant` (#747)
+
+**Breaking.** `install-assistant-skill` and `opencode-skills-maintainer-skill`
+are removed from the catalog. One router skill, `civiltekk-skills-assistant`,
+now carries both: the install / enable / update / remove routes for MCP
+servers and catalog entries, plus author, audit, generalize and a new
+retire / rename route.
+
+Installed users switch through the installer — never by hand:
+
+```bash
+npx github:darellchua2/civiltekk-opencode-claude-skills remove install-assistant-skill
+npx github:darellchua2/civiltekk-opencode-claude-skills remove opencode-skills-maintainer-skill
+npx github:darellchua2/civiltekk-opencode-claude-skills add civiltekk-skills-assistant --dry-run   # then again without --dry-run
+```
+
+`remove` works from the install manifest at any time. `add` needs a source
+that already lists the new name: the first release that carries #747, or
+`--ref dev` for the unreleased tree. Once that release is out,
+`npx github:darellchua2/civiltekk-opencode-claude-skills prune --dry-run`
+reports the same two names as registry-removed, and `prune` removes them. A
+full `./deploy/setup.sh` re-deploy picks the change up without these steps.
+
+References in your own `AGENTS.md`, command templates or agent allowlists
+that name either old skill must point at `civiltekk-skills-assistant`.
