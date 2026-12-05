@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [21.0.0](https://github.com/darellchua2/civiltekk-skills/compare/v20.0.0...v21.0.0) (2026-12-05)
+
+### ⚠ BREAKING CHANGES
+
+* **skills:** `npx … add install-assistant-skill` and
+`npx … add opencode-skills-maintainer-skill` are removed; use
+`add civiltekk-skills-assistant`.
+* **skills:** `npx … add continuous-learning-skill` is removed; use
+`add civiltekk-memory-skill`. LEARNINGS capture ends.
+
+### Features
+
+* **skills:** civiltekk-memory-skill replaces LEARNINGS capture; merge catalog assistants ([#749](https://github.com/darellchua2/civiltekk-skills/issues/749)) ([f2c95e8](https://github.com/darellchua2/civiltekk-skills/commit/f2c95e87d0b4865a3d83fc4030d5ffae3ddaad21)), closes [#748](https://github.com/darellchua2/civiltekk-skills/issues/748) [#747](https://github.com/darellchua2/civiltekk-skills/issues/747) [#748](https://github.com/darellchua2/civiltekk-skills/issues/748) [#747](https://github.com/darellchua2/civiltekk-skills/issues/747) [#721](https://github.com/darellchua2/civiltekk-skills/issues/721)
+* **skills:** PLAN steps must name checks that fail before the edit ([#760](https://github.com/darellchua2/civiltekk-skills/issues/760)) ([0af7fc8](https://github.com/darellchua2/civiltekk-skills/commit/0af7fc8653c164072dd202cdb4cdd390f7e40211)), closes [#758](https://github.com/darellchua2/civiltekk-skills/issues/758) [#758](https://github.com/darellchua2/civiltekk-skills/issues/758) [#758](https://github.com/darellchua2/civiltekk-skills/issues/758)
+
+### Bug Fixes
+
+* **deploy:** close the lean skill profile under its skills' requirements ([#755](https://github.com/darellchua2/civiltekk-skills/issues/755)) ([a8fe64a](https://github.com/darellchua2/civiltekk-skills/commit/a8fe64ac3cef38a730c3d96bf7041d7e972ed765)), closes [#752](https://github.com/darellchua2/civiltekk-skills/issues/752) [#752](https://github.com/darellchua2/civiltekk-skills/issues/752) [#752](https://github.com/darellchua2/civiltekk-skills/issues/752) [#752](https://github.com/darellchua2/civiltekk-skills/issues/752) [#752](https://github.com/darellchua2/civiltekk-skills/issues/752)
+* **installer:** install from the running tree only when it is the tag ([#756](https://github.com/darellchua2/civiltekk-skills/issues/756)) ([74a425c](https://github.com/darellchua2/civiltekk-skills/commit/74a425c4d19699d4b5eb58789521db9df0490c96)), closes [#753](https://github.com/darellchua2/civiltekk-skills/issues/753) [#753](https://github.com/darellchua2/civiltekk-skills/issues/753) [#753](https://github.com/darellchua2/civiltekk-skills/issues/753) [#753](https://github.com/darellchua2/civiltekk-skills/issues/753) [#753](https://github.com/darellchua2/civiltekk-skills/issues/753)
+* **installer:** run the CLI when a bin symlink launches it ([#754](https://github.com/darellchua2/civiltekk-skills/issues/754)) ([447972e](https://github.com/darellchua2/civiltekk-skills/commit/447972e2204a5288ead9435f2b295dcec183689a))
+* **installer:** stop update from removing files its npx tree cannot supply ([#759](https://github.com/darellchua2/civiltekk-skills/issues/759)) ([8c22573](https://github.com/darellchua2/civiltekk-skills/commit/8c2257348170c30f88f68ddc1bc3058ca94ee69a)), closes [darellchua2/civiltekk-skills#757](https://github.com/darellchua2/civiltekk-skills/issues/757) [#757](https://github.com/darellchua2/civiltekk-skills/issues/757)
+
 ## [20.0.0](https://github.com/darellchua2/civiltekk-skills/compare/v19.0.0...v20.0.0) (2026-12-05)
 
 ### ⚠ BREAKING CHANGES
