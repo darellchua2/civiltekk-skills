@@ -22,14 +22,16 @@
 
 ### Phase 1: Rules and their pin
 
-- [ ] **1.1** Add a `tests/test_v2_pipeline_contract.bats` case pinning both rules in §6c ("fails on the unmodified tree", "committed negative fixture") and their §6d self-check item.
+- [x] **1.1** Add a `tests/test_v2_pipeline_contract.bats` case pinning both rules in §6c ("fails on the unmodified tree", "committed negative fixture") and their §6d self-check item.
     — **Why:** the rule this ticket adds applies to itself: the pin must exist and fail before the skill text changes.
     — **Done when:** the case FAILS on the unmodified `SKILL.md`.
     — **Consumers affected:** gate only.
-- [ ] **1.2** Add the two rules to §6c "Step authoring rules" and a matching check to §6d item 4 in `skills/worktree-pipeline-skill/SKILL.md`.
+    — **Done:** `pipeline: step authoring rules demand checks that can fail (#758)` added; it failed on the unmodified SKILL.md (`not ok 1`); files: `tests/test_v2_pipeline_contract.bats`; fixes: none
+- [x] **1.2** Add the two rules to §6c "Step authoring rules" and a matching check to §6d item 4 in `skills/worktree-pipeline-skill/SKILL.md`.
     — **Why:** both lessons recurred in reviews (#703, #752) without a gate.
     — **Done when:** 1.1 passes and `bats tests/test_v2_pipeline_contract.bats tests/test_tiered_gating.bats` pass.
     — **Consumers affected:** PLAN authoring in every pipeline run.
+    — **Done:** §6c gains "Checks that can fail" and "Derived guards carry their fixture"; §6d item 4 names both; contract + tiered-gating suites 36/36; files: `skills/worktree-pipeline-skill/SKILL.md`; fixes: rewrapped one line so "committed negative fixture" sits on one line for the grep pin
 
 ### Phase 2: Verification
 
