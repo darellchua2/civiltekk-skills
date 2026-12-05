@@ -23,14 +23,16 @@
 
 ### Phase 1: Hash only what npm can ship
 
-- [ ] **1.1** Add `NPM_NEVER_PACKS` (`.gitignore`, `.npmignore`) beside `SIDECAR` and skip those names in the `hashSkillDir()` walk; export `hashSkillDir` so a test can call it.
+- [x] **1.1** Add `NPM_NEVER_PACKS` (`.gitignore`, `.npmignore`) beside `SIDECAR` and skip those names in the `hashSkillDir()` walk; export `hashSkillDir` so a test can call it.
     — **Why:** an npx tree can never contain those files, so a hash that counts them gives the same content two hashes, one per source.
     — **Done when:** `hashSkillDir()` returns the same value for `skills/cad-viewer-skill` in the checkout and in a packed tree; `tests/test_update_npm_tarball.bats` case "tree and pack hash the same for every skill" passes.
     — **Consumers affected:** every `hashSkillDir()` caller (`add` `:1089`, legacy upgrade `:1626`, `update` `:1698`/`:1700`); one-time `updated 1` for a checkout-installed skill that holds a nested ignore file.
-- [ ] **1.2** Add `tests/test_update_npm_tarball.bats` with a `setup_file` that packs the repo once, and the parity case: every `skills/*` dir hashes the same in the tree and in the pack.
+    — **Done:** `NPM_NEVER_PACKS` (`.gitignore`, `.npmignore`) beside `SIDECAR`; `hashSkillDir()` skips those names and is exported; files: `installer/init.mjs`; fixes: none
+- [x] **1.2** Add `tests/test_update_npm_tarball.bats` with a `setup_file` that packs the repo once, and the parity case: every `skills/*` dir hashes the same in the tree and in the pack.
     — **Why:** the fix assumes the two never-packed names are the only difference between a tree and its pack; this case is what fails first if npm ever drops another file class.
     — **Done when:** the case passes on the fix and fails against the base `init.mjs` for `cad-viewer-skill`.
     — **Consumers affected:** gate only.
+    — **Done:** `tests/test_update_npm_tarball.bats` packs the repo once per run; precondition and parity cases pass (`same 79 skills`); with the export but not the skip the parity check prints `DIFF 79 skills: cad-viewer-skill`; files: `tests/test_update_npm_tarball.bats`; fixes: none
 
 ### Phase 2: Keep what the source cannot supply
 
