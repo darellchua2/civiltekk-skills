@@ -30,7 +30,7 @@ truth for:
 7. **Return Contract** — the report shape callers parse
 
 This skill is **review-only**. I do not modify code, apply fixes, or write
-LEARNINGS entries — fixes are requested from the parent agent; LEARNINGS
+memory entries — fixes are requested from the parent agent; capture
 candidates are returned as report content per `reviewer-baseline-skill` §Step 4.
 
 ## When to use me
@@ -101,8 +101,9 @@ top-down order and the baseline gate always decide.
 1. **Baseline first (blocking):** load `reviewer-baseline-skill` — Prompt
    Defense, Epistemic Honesty, Mandatory Post-Review Learning Gate, and
    Web-lookups policy apply in full. No review runs without it.
-2. **Recall LEARNINGS:** search the project memory store for the review topic
-   and read autoinjected `LEARNINGS/*.md`. Do not skip patterns that apply.
+2. **Recall project memory:** read the entries in `docs/decisions.md` and
+   `docs/runbooks.md` that bear on the review topic (`civiltekk-memory-skill`
+   recall). Do not skip decisions that apply.
 3. **Resolve the target type:**
    - `PLANS/PLAN-*.md` in the review set → run §6 Plan Atomicity Check, plus the design axes on the planned touch-points
    - Diff range / changed files → run §5 Blast-Radius Gate on every changed symbol, then the axes (§3) scoped to the diff
@@ -221,7 +222,7 @@ still Critical — request more evidence before acting on it.
 When the review is complete, return ONLY this structure:
 
 **Status:** [success | partial | failed] — `partial` when any changed symbol's consumers went uninspected (§5 gate rule)
-**Output:** [Architecture findings summary (schema per §7) + `LEARNINGS candidates:` content block (per entry: Category / File / Confidence / Scope / Summary / Date — never written to disk)]
+**Output:** [Architecture findings summary (schema per §7) + `Capture candidates:` content block (shape per `reviewer-baseline-skill` §Step 4 — never written to disk)]
 **Summary:** [2–3 sentences max, plain human language per §4]
 **Issues:** [blockers, warnings, uninspected consumers, or "None"]
 **Requirements Gaps:** `[{source: "file:line | PLAN step | design assumption", blocked_check: "<which gate/check could not be evaluated>", suggested_question: "...", recommended_answer: "..."}]` — Required. `[]` if none. Ambiguous or missing requirements discovered during review land here — never as silent assumptions.

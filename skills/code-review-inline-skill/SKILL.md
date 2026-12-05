@@ -45,9 +45,11 @@ re-implement it from memory; never paraphrase it into this file's authority.
    Read touched files only, at the paths the caller scopes.
 5. **Findings:** severity-gated (BLOCK/WARN/NOTE) per the checklist's rubric;
    every Critical/Major carries a one-line Business Impact.
-6. **LEARNINGS:** you have write access the subagent lacks — write qualifying
-   candidates directly (`LEARNINGS/<category>/<slug>.md` body, plus an end-of-file `.gitignore` negation only when `git check-ignore -q` reports the body ignored — `continuous-learning-skill` step 6),
-   deduped against existing entries. List written files in Output.
+6. **Capture candidates:** run the baseline's learning gate and return
+   qualifying findings in your Output as `Capture candidates:` — report
+   content, never writes; the caller applies them through
+   `civiltekk-memory-skill`. Dedup against the two docs and the owning gate
+   before emitting (shape per `reviewer-baseline-skill` §Step 4).
 7. **Fix loop (only when the caller grants fix authority):** fix findings
    severity ≥ Major (Minor by judgment), max **2 fix-and-re-review
    iterations**. Fixes landing after a green exit gate re-enter the **full**
@@ -85,14 +87,14 @@ its row; unknown harnesses fall through to the fallback):
 | Subagent enforcement | Inline discipline (you) |
 |---|---|
 | Fresh context window | State the reviewed diff range + file list before starting so scope drift is visible |
-| `edit: deny` + read-only git allowlist | You MAY write — restrict writes to LEARNINGS entries and granted fix commits; list every write in Output; every LEARNINGS write lands in the run's single end-of-ticket `chore(learnings)` commit — never in fix commits, never left dirty past the ruling commit step |
+| `edit: deny` + read-only git allowlist | You MAY write — restrict writes to granted fix commits and list every write in Output; capture candidates are returned, never written by the review step |
 | Isolated fix-report loop | Fixes land in the working tree directly; re-gate rule above is mandatory, not orchestrator-enforced |
 | Tier model | Same model as the caller — flag uncertainty instead of suppressing findings |
 
 ## Output contract
 
 **Status:** [success | partial | failed] — `partial` if direct-caller coverage is incomplete, per the checklist's gate rule
-**Output:** issue count by severity + file list + LEARNINGS files written (or `LEARNINGS candidates: 0`)
+**Output:** issue count by severity + file list + `Capture candidates:` block (or `Capture candidates: 0`)
 **Summary:** ≤3 sentences, plain language per the checklist's Voice section
 **Issues:** blockers, warnings, uninspected callers, or "None"
 **Requirements Gaps:** `[{source, blocked_check, suggested_question, recommended_answer}]` — required, `[]` if none

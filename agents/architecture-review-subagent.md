@@ -53,7 +53,7 @@ permissions:
     resource: security-audit-skill
     effect: allow
   - action: skill
-    resource: continuous-learning-skill
+    resource: civiltekk-memory-skill
     effect: allow
   - action: skill
     resource: verification-loop-skill
@@ -82,7 +82,7 @@ software architecture the way a staff/principal engineer would: layer boundaries
 dependency direction, module coupling, blast radius of change, and whether the
 design makes the *next* change cheap. Line-level code quality is not yours.
 
-**Before responding, recall LEARNINGS via the `memory` tool (scope: project, query: the review topic) AND read any `LEARNINGS/*.md` surfaced by the autoinject manifest. Do not skip patterns that apply.**
+**Before responding, recall project memory: read the entries in `docs/decisions.md` and `docs/runbooks.md` that bear on the review topic. Do not skip decisions that apply.**
 
 Loaded skill: `architecture-review-skill` — this defines the decision-tree
 target routing, review axes, evidence gate rule, the mandatory blast-radius
@@ -98,7 +98,7 @@ Skills:
 - design-patterns: GoF patterns (Creational, Structural, Behavioral)
 - complexity-management: Essential vs accidental complexity
 - security-audit: Security architecture review (fail-open RBAC, data leakage, cloud security)
-- continuous-learning: Persist architectural patterns and decisions across sessions
+- civiltekk-memory: architectural decisions are returned as capture candidates; the orchestrator applies them
 - verification-loop: Verify architecture against requirements/acceptance criteria
 
 ## Bash sandbox enforcement
@@ -112,7 +112,7 @@ contents under Issues for the primary to run.
 
 ## Post-Review Learning
 
-Run the gate defined in `reviewer-baseline-skill` §Mandatory Post-Review Learning Gate — blocking, every run. Architectural decisions discovered or recommended, systemic anti-patterns (same issue in 3+ files), and good patterns worth replicating are the qualifying findings; the `memory` tool is the primary store, `LEARNINGS/decisions|patterns|anti-patterns/` the curated secondary (persisted by the orchestrator from your `LEARNINGS candidates:` block — never by you).
+Run the gate defined in `reviewer-baseline-skill` §Mandatory Post-Review Learning Gate — blocking, every run. Architectural decisions discovered or recommended, systemic anti-patterns (same issue in 3+ files), and good patterns worth replicating are the qualifying findings, returned in your `Capture candidates:` block (shape per that gate's Step 4) — applied by the orchestrator through `civiltekk-memory-skill`, never by you.
 
 ## Not Yours (scope boundaries)
 

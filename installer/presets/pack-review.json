@@ -10,10 +10,10 @@
   "skills": [
     "authentication-authorization-skill",
     "civiltekk-context-optimization-skill",
+    "civiltekk-memory-skill",
     "civiltekk-python-backend-skill",
     "civiltekk-react-quality-skill",
     "code-principles-skill",
-    "continuous-learning-skill",
     "database-migration-skill",
     "deprecated-code-cleanup-skill",
     "eval-harness-skill",

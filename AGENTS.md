@@ -118,11 +118,11 @@ All subagents return (additive signal fields allowed beyond, never replacing):
 **Summary:** 2–3 sentences max
 **Issues:** blockers, warnings, or "None"
 
-**Reviewer additions** (architecture, code, language, uiux) — required on every review: `Patterns applied/violated: [{id: <LEARNINGS-slug>, status: applied|violated, evidence: <file:line>}]`; emit `[]` if none, never omit.
+**Reviewer additions** (architecture, code, language, uiux) — required on every review: `Patterns applied/violated: [{id: <gate-skill or docs entry>, status: applied|violated, evidence: <file:line>}]`; emit `[]` if none, never omit.
 
-## Project Learnings
+## Project Memory
 
-`LEARNINGS/` is a template in this repo; in target projects, check it before reviewing/planning. Storage, the recall/capture procedure, and the auto-inject manifest live in user-level `deploy/.AGENTS.md` §Memory Hygiene.
+Capture mechanics live in `civiltekk-memory-skill` (single source): a lesson goes to a gate skill, `docs/runbooks.md` or `docs/decisions.md` (dated, newest first), or nowhere. No new `LEARNINGS/` files. This repo's own `LEARNINGS/` entries are legacy — read them if useful, never add to them; retiring the directory is that skill's retire route. The user-level pointer ships in `deploy/.AGENTS.md` §Memory.
 
 ## Office Document Extraction Routing
 

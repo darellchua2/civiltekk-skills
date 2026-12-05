@@ -9,7 +9,7 @@
 # `eval "@test ..."` pattern from older bats versions no longer works.
 # Tests are therefore written as explicit @test blocks (one per skill per
 # assertion) to satisfy bats' parser while still covering all 30 skills
-# (7 + 8 + 15) × 3 assertions = 90 cases.
+# (6 + 6 + 12) × 3 assertions = 72 cases.
 
 SKILLS_DIR="skills"
 
@@ -40,7 +40,7 @@ extract_section_range() {
 # it (bats 1.13+ does NOT honor eval-generated @test syntax).
 
 # =============================================================================
-# Tier 1 — 7 skills × 3 assertions = 21 tests
+# Tier 1 — 6 skills × 3 assertions = 18 tests
 # =============================================================================
 
 # --- verification-loop ---
@@ -115,35 +115,6 @@ extract_section_range() {
 }
 @test "default_behavior_eval-harness_evaluator_token_in_section_only" {
   skill_md="$SKILLS_DIR/eval-harness-skill/SKILL.md"
-  [ -f "$skill_md" ]
-  range=$(extract_section_range "$skill_md")
-  start=$(echo "$range" | awk '{print $1}')
-  end=$(echo "$range" | awk '{print $2}')
-  [ "$start" -gt 0 ] || skip "no Iteration Protocol section"
-  # PLAN intent (line 217): tokens "appear ONLY inside the Iteration Protocol
-  # section". The literal `>= 1` assertion from the prompt template is too strict
-  # for Tier 2/3 partial-pattern retrofits (e.g. plan-execution-skill cites
-  # stuck-detection.md only and legitimately never mentions results.tsv).
-  # Correct semantics: every occurrence in the file must be inside the section.
-  total=$(grep -c 'results.tsv' "$skill_md" || true)
-  in_section=$(awk -v s="$start" -v e="$end" 'NR>=s && NR<=e' "$skill_md" | grep -c 'results.tsv' || true)
-  [ "$in_section" -eq "$total" ]
-}
-
-# --- continuous-learning ---
-@test "default_behavior_continuous-learning_has_imperative_gating_preamble" {
-  skill_md="$SKILLS_DIR/continuous-learning-skill/SKILL.md"
-  [ -f "$skill_md" ]
-  grep -q 'DO NOT execute any of the following unless' "$skill_md"
-}
-@test "default_behavior_continuous-learning_preamble_appears_exactly_once" {
-  skill_md="$SKILLS_DIR/continuous-learning-skill/SKILL.md"
-  [ -f "$skill_md" ]
-  count=$(grep -c 'DO NOT execute any of the following unless' "$skill_md")
-  [ "$count" -eq 1 ]
-}
-@test "default_behavior_continuous-learning_evaluator_token_in_section_only" {
-  skill_md="$SKILLS_DIR/continuous-learning-skill/SKILL.md"
   [ -f "$skill_md" ]
   range=$(extract_section_range "$skill_md")
   start=$(echo "$range" | awk '{print $1}')
@@ -247,7 +218,7 @@ extract_section_range() {
 }
 
 # =============================================================================
-# Tier 2 — 8 skills × 3 assertions = 24 tests
+# Tier 2 — 6 skills × 3 assertions = 18 tests
 # =============================================================================
 
 # --- civiltekk-documentation-sync ---
@@ -429,7 +400,7 @@ extract_section_range() {
 }
 
 # =============================================================================
-# Tier 3 — 15 skills × 3 assertions = 45 tests
+# Tier 3 — 12 skills × 3 assertions = 36 tests
 # =============================================================================
 
 # --- search-first ---

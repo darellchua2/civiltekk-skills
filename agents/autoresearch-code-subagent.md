@@ -45,7 +45,7 @@ permissions:
     resource: autoresearch-skill
     effect: allow
   - action: skill
-    resource: continuous-learning-skill
+    resource: civiltekk-memory-skill
     effect: allow
   - action: skill
     resource: civiltekk-context-optimization-skill
@@ -204,7 +204,7 @@ Per `autoresearch-skill/references/crash-recovery.md`:
 - Delegate parallel independent optimizations to `general` subagent.
 - Load `autoresearch-skill` for the canonical methodology text.
 - Load `autoresearch-skill route `code`` for code-specific overrides and templates.
-- Load `continuous-learning-skill` to persist findings from failed experiments.
+- Load `civiltekk-memory-skill` to capture findings from failed experiments (a finding that recurs becomes a gate).
 - Load `civiltekk-context-optimization-skill` (compaction-strategy route) if your context exceeds 60% mid-loop.
 
 ## CodeGraph Integration

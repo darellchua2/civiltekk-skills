@@ -42,14 +42,14 @@ Criteria starters: code quality — naming per language convention, function ≤
 ## Integration
 
 - `verification-loop-skill` — canonical gate contract; eval supplies scoring rubrics, not gate execution
-- `continuous-learning-skill` — learn which patterns score well
+- `civiltekk-memory-skill` — capture which patterns score well (a dated decision; a repeat becomes a gate)
 - `civiltekk-context-optimization-skill` — compact preserves eval results
 - `linting-workflow-skill` / the `code-smells` route of `code-principles-skill` / the `solid-principles` route of `code-principles-skill` — signals feeding the quality criterion
 
 ## References
 
 - `verification-loop-skill` — gates and verification during implementation
-- `continuous-learning-skill` — learning from evaluation results
+- `civiltekk-memory-skill` — where evaluation results that change behaviour are captured
 - `civiltekk-context-optimization-skill` — preserving eval context
 
 ## Iteration Protocol (opt-in)

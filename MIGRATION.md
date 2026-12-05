@@ -419,3 +419,37 @@ full `./deploy/setup.sh` re-deploy picks the change up without these steps.
 
 References in your own `AGENTS.md`, command templates or agent allowlists
 that name either old skill must point at `civiltekk-skills-assistant`.
+
+---
+
+## `continuous-learning-skill` replaced by `civiltekk-memory-skill`; LEARNINGS capture ends (#748)
+
+**Breaking.** `continuous-learning-skill` is removed. `civiltekk-memory-skill`
+replaces it: a lesson from a non-trivial fix goes to a gate skill,
+`docs/runbooks.md` or `docs/decisions.md` (dated, newest first,
+`Superseded-by:` on replacement), or nowhere. No new `LEARNINGS/` files.
+
+Installed users switch through the installer:
+
+```bash
+npx github:darellchua2/civiltekk-opencode-claude-skills remove continuous-learning-skill
+npx github:darellchua2/civiltekk-opencode-claude-skills add civiltekk-memory-skill --dry-run   # then again without --dry-run
+```
+
+Same timing as above: `remove` works from the install manifest at any time;
+`add` needs the release that carries #748, or `--ref dev`.
+
+**The end of LEARNINGS capture.**
+
+- Reviewers return `Capture candidates:` instead of `LEARNINGS candidates:`;
+  the orchestrating session applies them through `civiltekk-memory-skill`.
+  A pipeline that parses the old block must be updated with it.
+- Stop writing `LEARNINGS/` entries and per-entry `.gitignore` negations. To
+  retire an existing directory, run the skill's retire route
+  (`references/retire-learnings.md`): triage by git creation date, then delete
+  the directory, the ignore lines and the auto-inject config.
+- The learnings auto-inject plugin still ships, deprecated, for repos that
+  still run `LEARNINGS/`; switch it off once the directory is retired
+  (`LEARNINGS_AUTOINJECT_DEFAULT=off`, or `/learnings-off` per session).
+- Redeploy (`./deploy/setup.sh`) to pick up the new user-level `AGENTS.md`
+  memory pointer.

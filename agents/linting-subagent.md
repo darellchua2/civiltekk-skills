@@ -47,7 +47,7 @@ permissions:
     resource: language-linting-skill
     effect: allow
   - action: skill
-    resource: continuous-learning-skill
+    resource: civiltekk-memory-skill
     effect: allow
 category: meta
 ---

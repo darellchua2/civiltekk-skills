@@ -1,5 +1,10 @@
 # learnings-autoinject
 
+> **Deprecated.** Kept only for repos that still run `LEARNINGS/`.
+> `civiltekk-memory-skill` replaces per-fix notes with gate skills and two
+> dated docs (`docs/runbooks.md`, `docs/decisions.md`); its retire route
+> removes the directory and this plugin's config.
+
 A local OpenCode plugin that auto-injects a compact **manifest** of a project's
 `LEARNINGS/*.md` files into the system prompt at session start, so the model
 knows what learned knowledge exists without spending a tool call on `glob`.
@@ -9,10 +14,9 @@ summary. The model `read()`s specific files on demand.
 
 ## Why
 
-OpenCode does not auto-scan `LEARNINGS/` directories — the git-committed
-markdown files are never surfaced automatically. `continuous-learning-skill`
-documents the gap: *"OpenCode does NOT auto-scan LEARNINGS/ directories."*
-This plugin automates the discovery step.
+OpenCode did not auto-scan `LEARNINGS/` directories — the git-committed
+markdown files were never surfaced automatically. This plugin automated that
+discovery step for the retired per-fix note workflow.
 
 ## Toggle (enabled by default)
 

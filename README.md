@@ -108,7 +108,7 @@ npx github:darellchua2/civiltekk-opencode-claude-skills --project . --preset rev
 
 | Preset | Use for |
 |--------|---------|
-| `core` | Minimal baseline (explorer + civiltekk-git-commits, continuous-learning, codegraph) |
+| `core` | Minimal baseline (explorer + civiltekk-git-commits, civiltekk-memory, codegraph) |
 | `review` | Code quality gates (code/architecture/language reviewers + 26 skills) |
 | `frontend` | Web frontend (Next.js/React/a11y + uiux-reviewer, responsive-audit) |
 | `backend` | Server / devops-lite (Python/DB/API/security + language-reviewer) |
@@ -131,7 +131,7 @@ civiltekk-opencode-claude-skills/
 ├── installer/                   # npx installer (init.mjs = bin: opencode-skill; registry, tiers, presets)
 ├── tests/                       # bats test suite (guards counts, isolation, portability)
 ├── PLANS/                       # Execution plans per ticket (git-committed history)
-├── LEARNINGS/                   # Knowledge-persistence skeleton (auto-provisioned in target projects)
+├── LEARNINGS/                   # Legacy per-fix notes (this repo's own; no new entries — see civiltekk-memory-skill)
 ├── CHANGELOG.md                 # Release history (semantic-release generated)
 ├── CONTRIBUTING.md              # Contribution guide (skill/agent authoring)
 ├── MIGRATION.md                 # v1.x → v2.0 migration guide
@@ -281,7 +281,7 @@ Seven local plugins ship in `plugins/` — zero runtime npm dependencies, air-ga
 
 **Ponytail (minimal-code enforcement).** [Ponytail](https://github.com/DietrichGebert/ponytail) v4.10.0 (MIT, vendored) — the 7-rung "lazy senior dev" ladder (YAGNI → reuse → stdlib → native → installed dep → one-liner → minimum-that-works), injected into coding agents via a **scoped wrapper** (`plugins/opencode-ponytail-scoped.ts`): read-only/research agents skip injection; per-agent mode overrides via `PONYTAIL_AGENT_MODE_MAP`; `/ponytail lite|full|ultra|off` per session, `/ponytail default <mode>` persists under the opencode data dir. Skill-only installs ship the wrapper plugin alongside the ponytail skills (#533); non-opencode targets get a notice.
 
-**Learnings auto-inject.** Injects a compact manifest (~200-400 tokens) of `LEARNINGS/*.md` titles + paths into the system prompt at session start; the model `read()`s bodies on demand. Same off-set as ponytail (read-only agents). `/learnings`, `/learnings-on|off`, `/learnings-refresh`. Env: `LEARNINGS_AUTOINJECT_DEFAULT` (on), `LEARNINGS_AUTOINJECT_USER` (off), `LEARNINGS_AUTOINJECT_MAX` (30).
+**Learnings auto-inject (deprecated).** Injects a compact manifest (~200-400 tokens) of `LEARNINGS/*.md` titles + paths into the system prompt at session start; the model `read()`s bodies on demand. Same off-set as ponytail (read-only agents). `/learnings`, `/learnings-on|off`, `/learnings-refresh`. Env: `LEARNINGS_AUTOINJECT_DEFAULT` (on), `LEARNINGS_AUTOINJECT_USER` (off), `LEARNINGS_AUTOINJECT_MAX` (30). Kept only for repos that still run `LEARNINGS/` — `civiltekk-memory-skill` replaces per-fix notes with gates and two dated docs, and its retire route removes the directory and this plugin's config.
 
 **Auto-continue v2.** Self-heals long-running sessions two ways: (1) transient provider errors (SSE timeouts, ECONNRESET, context overflow, tool-protocol failures) get a "continue" with exponential backoff at idle boundaries; (2) a busy-stall watchdog aborts sessions frozen "working" on a silent event stream (upstream #46310/#24900) after `OPENCODE_AUTO_CONTINUE_STALL_MS` (default 15 min; `0` disables) and resumes them the same way. Never aborts fresh-activity sessions, never resumes a user-cancelled session (ESC latch), hard cap 5 consecutive recoveries (reset by a real user message). Env prefix: `OPENCODE_AUTO_CONTINUE_*`.
 
@@ -314,7 +314,7 @@ Current count: **79** (history: 123 after the BT-142 pptx migration → consolid
 | **Communication** (1) | email-drafter-skill | Business-email drafting — process, tone frames, slop checklist |
 | **Academic & Research Writing** (1) | research-paper-generation-skill | Academic & research paper writing (Horseshoe Diagram Method, journal-submission formats; codebase→paper generation) |
 | **Code Quality** (10) | code-principles-skill, deprecated-code-cleanup-skill, blast-radius-skill, civiltekk-ponytail-audit-skill, language-review-checklists-skill, reviewer-baseline-skill, testing-inline-skill, linting-inline-skill, code-review-inline-skill, architecture-review-skill | Code quality analysis (one principles router), patterns, @deprecated code cleanup, over-engineering audits and `ponytail:` debt ledgers (one consolidated ponytail skill), the inline testing/linting/code-review delegates, and the decision-tree architecture-review methodology |
-| **Agent Optimization** (5) | continuous-learning, eval-harness, verification-loop, search-first, civiltekk-context-optimization | AI agent session optimization, research-first workflow, context auditing and compaction strategy (one consolidated context skill), and agent debugging |
+| **Agent Optimization** (5) | civiltekk-memory-skill, eval-harness, verification-loop, search-first, civiltekk-context-optimization | AI agent session optimization, research-first workflow, agent memory (gates + dated runbooks and decisions), context auditing and compaction strategy (one consolidated context skill), and agent debugging |
 | **Autoresearch** (1) | autoresearch-skill | Autonomous research loops — code optimization (coverage/bundle/runtime), ML training (val_bpb, GPU), literature review — behind one router: mechanical {"pass":bool,"score":N} evaluator, 5-stage protocol, git-as-memory keep/revert, NEVER STOP directive |
 | **Startup/Business** (2) | civiltekk-startup-docs-skill, construction-bd-skill | Startup pitch decks and founder business documentation (one consolidated startup-docs skill), construction proposals |
 | **Security** (2) | security-audit-skill, authentication-authorization-skill | Security auditing, vulnerability scanning, and auth implementation |
@@ -357,18 +357,20 @@ Some subagents recognize natural-language triggers (e.g. "create pr", "pitch dec
 </details>
 
 <details>
-<summary><strong>Knowledge persistence — LEARNINGS + auto-inject</strong></summary>
+<summary><strong>Agent memory — gates + dated runbooks and decisions</strong></summary>
 
-Skills like `continuous-learning` persist knowledge across sessions:
+`civiltekk-memory-skill` is the single source for where a lesson lives. At the end of a non-trivial fix, exactly one of four outcomes applies:
 
-| Storage | Scope | Purpose |
-|---------|-------|---------|
-| `LEARNINGS/` in target projects | Curated, git-committed | Patterns, ADRs, anti-patterns, solutions, conventions |
-| `~/.config/opencode/learnings/` | User-level, cross-project | Personal preferences and patterns |
+| Surface | Holds | Found how |
+|---------|-------|-----------|
+| Gate skills | What must always apply | Auto-load with the task |
+| `docs/runbooks.md` | Environment incidents and their fix | Read when the task touches that area |
+| `docs/decisions.md` | Decisions with a why | Read when the task touches that area |
+| Nothing | Routine fixes — the diff already says it | — |
 
-The `memory` tool's V1 plugin has no v2 release — `LEARNINGS/*.md` + the auto-inject plugin + `AGENTS.md` discovery is the memory layer.
+Both docs are newest first; every entry carries `Created: YYYY-MM-DD`, and an entry a newer one replaces gets `Superseded-by:` instead of being overwritten. A runbook or decision needed a second time is promoted into a gate. No new `LEARNINGS/` files are written.
 
-**How it works:** `setup.sh` creates `~/.config/opencode/learnings/` at user level; `continuous-learning` auto-provisions `LEARNINGS/` in target projects; review agents save findings as report content; agents discover learnings via the auto-injected manifest + explicit file reads. In this repo, `LEARNINGS/` ships as an empty skeleton — locally-written entries are gitignored (maintainer memory stays local).
+**Legacy `LEARNINGS/`.** The learnings auto-inject plugin and the user-level `~/.config/opencode/learnings/` skeleton that `setup.sh` creates are kept, deprecated, only for repos that still run `LEARNINGS/`. Retire such a directory with the skill's retire route; see `MIGRATION.md`.
 </details>
 
 <details>

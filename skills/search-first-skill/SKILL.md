@@ -78,14 +78,14 @@ Skip search when: domain-unique functionality, bug fix in existing code, one-lin
 
 ## Integration
 
-- `continuous-learning-skill` — persist decisions as reusable patterns
+- `civiltekk-memory-skill` — record the chosen solution as a dated decision (`docs/decisions.md`)
 - `civiltekk-context-optimization-skill` — compaction preserves search decisions + rationale; the audit route catches dependency bloat
 - `eval-harness-skill` — evaluates whether the chosen solution meets quality thresholds
 
 ## References
 
 - `civiltekk-context-optimization-skill` — dependency context-cost audit
-- `continuous-learning-skill` — decision persistence
+- `civiltekk-memory-skill` — where decisions live
 - `architecture-review-subagent` — consults this skill for stack decisions
 
 ## Iteration Protocol (opt-in)

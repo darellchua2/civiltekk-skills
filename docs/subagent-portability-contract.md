@@ -8,7 +8,7 @@ The authoring standard for `agents/` definitions in this repo, so one source fil
 
 | Layer | Where it lives | Carries |
 |---|---|---|
-| 1. LCD core | `agents/<stem>.md` | Harness-neutral identity, workflow, universal return contract, `Other/none:` fallback rows, runtime fallbacks (vision recipe, LEARNINGS glob) |
+| 1. LCD core | `agents/<stem>.md` | Harness-neutral identity, workflow, universal return contract, `Other/none:` fallback rows, runtime fallbacks (vision recipe, project-memory read) |
 | 2. Install-time composition | `agents/overlays/<stem>.<target>.md` + one shared helper | Harness-specific ergonomics: tool names, invocation syntax, deploy-time model pins, provider auth prose |
 | 3. Runtime self-selection | the LCD's fallback rows | Only what no installer can know: model availability, granted permissions, MCP state at spawn |
 
@@ -20,7 +20,7 @@ The LCD core alone must **work** everywhere — it is what the `agents` (verbati
 - **Body skeleton**: Identity → Capability bindings (as fallback rows) → Workflow → Return contract. The return contract (`Status / Output / Summary / Issues`, plus reviewer additions) is universal and never moves to an overlay.
 - **No harness-only invocation snippets in the core** — no `subagent_type=`, no `via Task tool`, no tool-name-denial clauses tied to one harness ("the `question` tool is deny'd"), no provider/model pins in prose. Enforced mechanically by the moved-token gate (below).
 - **Headless clause** is phrased as a capability fact: "no interactive clarification channel exists in a subagent session — proceed on stated assumptions" — true in every harness.
-- **Every core contains an `Other/none:` fallback row per capability** (delegation → inline; clarification → stated assumptions; memory → glob `LEARNINGS/*.md`; vision → bundled HTTP recipe). Asserted by the guard tests.
+- **Every core contains an `Other/none:` fallback row per capability** (delegation → inline; clarification → stated assumptions; memory → read the repo's `docs/decisions.md` / `docs/runbooks.md`; vision → bundled HTTP recipe). Asserted by the guard tests.
 - **Runtime fallbacks stay in the core** even when harness-specific (e.g. image-analyzer's Z.AI vision recipe): they are the degrade path for deploys without the native capability.
 
 ## Binding matrix
@@ -69,7 +69,7 @@ Initial manifests (finalized as each pilot retrofit lands):
 
 | Agent | Banned in core (→ lives in overlay) | Required in core | Required in opencode overlay |
 |---|---|---|---|
-| code-review-subagent | `subagent_type=`, `via the Task tool`, `the `memory` tool` | `Patterns applied/violated`, `BLOCK`, `Other/none:` | `subagent_type=`, `language-reviewer-subagent` |
+| code-review-subagent | `subagent_type=`, `via the Task tool` | `Patterns applied/violated`, `BLOCK`, `Other/none:` | `subagent_type=`, `language-reviewer-subagent` |
 | image-analyzer-subagent | `zai-coding-plan/glm-5.3-flash` (pin), `permission.task` | fallback-recipe marker (`ZAI_API_KEY`), `Other/none:` | `zai-coding-plan/glm-5.3-flash` |
 | requirements-specialist-subagent | `subagent_type=`, "`question` tool is NOT available" | `Mode R`, `Return Contract`, `Other/none:` | `subagent_type=` |
 

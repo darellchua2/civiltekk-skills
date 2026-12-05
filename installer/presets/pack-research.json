@@ -11,7 +11,7 @@
   "skills": [
     "autoresearch-skill",
     "civiltekk-context-optimization-skill",
-    "continuous-learning-skill",
+    "civiltekk-memory-skill",
     "eval-harness-skill",
     "research-paper-generation-skill",
     "search-first-skill",

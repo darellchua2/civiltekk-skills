@@ -219,7 +219,7 @@ The route will:
 | Skill | Integration |
 |-------|-------------|
 | `references/compact.md` (`compaction-strategy` route, this skill) | Budget audit identifies bloat sources; compaction addresses runtime context compression |
-| `continuous-learning-skill` | Store audit findings as optimization patterns for future reference |
+| `civiltekk-memory-skill` | Capture audit findings as a dated decision or a gate rule |
 | `eval-harness-skill` | Use eval scoring to assess whether removing a component impacts quality |
 | `civiltekk-skills-assistant` | Act on redundancy findings — merge, archive, or refactor overlapping skills |
 | `civiltekk-documentation-sync-skill` | Cross-validate counts between budget report and documentation |
@@ -228,4 +228,4 @@ The route will:
 
 - `references/compact.md` (this skill's `compaction-strategy` route) — runtime context compression, companion to this audit
 - `civiltekk-skills-assistant` — act on redundancy findings
-- `continuous-learning-skill` — persist optimization patterns
+- `civiltekk-memory-skill` — capture optimization patterns

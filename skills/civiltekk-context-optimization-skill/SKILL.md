@@ -66,7 +66,7 @@ improvising.
   above is the boundary logic.
 - Acting on audit findings (merging, archiving, or refactoring
   overlapping skills) → `civiltekk-skills-assistant` (audit route); persisting
-  optimization patterns → `continuous-learning-skill`.
+  optimization patterns → `civiltekk-memory-skill`.
 - Token estimates are approximations — use audit reports for relative
   comparison and rankings, not absolute measurements (values-file
   doctrine).
