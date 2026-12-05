@@ -31,7 +31,7 @@
 // => isolation (curated subset) only holds on a clean slate (no global deploy).
 
 import { readFile, writeFile, mkdir, readdir, rm, cp, copyFile, mkdtemp } from "node:fs/promises";
-import { existsSync, readdirSync, statSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, realpathSync, statSync, readFileSync } from "node:fs";
 import { dirname, join, resolve, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
@@ -2099,7 +2099,9 @@ CONFIG MERGE SEMANTICS
 `);
 }
 
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
+// Symlink-proof: under a bin symlink (npm's .bin links, npx) argv[1] is the link, not this file.
+const isMain = !!process.argv[1] && existsSync(process.argv[1])
+  && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(resolve(process.argv[1]));
 if (isMain) {
   main().catch((e) => { console.error(`opencode-skill: ${e.message}`); process.exit(1); });
 }
