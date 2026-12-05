@@ -1835,10 +1835,10 @@ async function main() {  const opts = parseArgs(process.argv.slice(2));
     let wanted = opts.ref || null;
     if (!wanted) {
       try { wanted = resolveLatestTag(url); } catch (e) {
-        die(`cannot resolve the latest release tag (${e.message.split("\n")[0]}). Pass --ref <tag|main> explicitly, or --source . to install from the running tree.`, 2);
+        die(`cannot resolve the latest release tag (${e.message.split("\n")[0]}). Pass --ref <tag|dev> explicitly, or --source . to install from the running tree.`, 2);
       }
     }
-    if (!wanted) die("no release tags found on the repository — pass --ref main or --source .", 2);
+    if (!wanted) die("no release tags found on the repository — pass --ref dev or --source .", 2);
     if (wanted === `v${local}` && treeIsTag(url, wanted)) {
       installSource = { source: url.replace(/^https:\/\/github\.com\//, "github:").replace(/\.git$/, ""), ref: wanted, version: local };
     } else {
