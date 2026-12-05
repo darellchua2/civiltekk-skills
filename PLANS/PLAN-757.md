@@ -16,7 +16,7 @@
 | Node (file/module) | Depends on (must precede) | Consumers (who depends on this) | Change risk |
 |---------------------|---------------------------|---------------------------------|-------------|
 | `installer/init.mjs` `hashSkillDir()` | — | `add` manifest hash (`init.mjs:1089`), legacy-manifest upgrade (`:1626`), `update` source hash (`:1698`, `:1700`) | med: one shared hash; the change only removes two names from it |
-| `installer/init.mjs` `cmdUpdate()` skill re-copy (`:1704-1716`) | `hashSkillDir()` | cross-module: `deploy/setup.sh` calls `update` (`:3751` convergence pass, `:4034`); README `:429-430`; tests `deploy_delegate.bats`, `test_ships_plugins.bats` | med: setup.sh depends on the CLI contract; output lines and exit codes do not change |
+| `installer/init.mjs` `cmdUpdate()` skill re-copy (`:1704-1716`) | `hashSkillDir()` | cross-module: `deploy/setup.sh` calls `update` (`:3751` convergence pass, `:4034`); README `:429-430`; tests `deploy_delegate.bats`, `test_ships_plugins.bats`, `test_dry_run_leaks.bats` | med: setup.sh depends on the CLI contract; output lines and exit codes (`:3859`) do not change |
 | `tests/test_update_npm_tarball.bats` (new) | `npm` on PATH; `npm pack` of this repo | gate | low |
 
 ## Implementation Phases
@@ -45,9 +45,9 @@
 
 ### Phase 3: Verification
 
-- [ ] **3.1** Run the full gate on the final tree: `node --check` on the changed `.mjs`, registry `--check`, every `tests/*.bats`, then a live `npx …#feat/757 update --dry-run` against the maintainer's real install.
-    — **Why:** the hash is shared by `add` and `update`, and setup.sh drives `update`; only the whole suite plus a real npx run covers them all.
-    — **Done when:** all bats files green with a count recorded, and the live dry-run reports `cad-viewer-skill` unchanged with no write.
+- [ ] **3.1** Run the full gate on the final tree: `node --check` on the changed `.mjs`, registry `--check`, every `tests/*.bats`; then the pushed branch through real npx in a sandbox seeded from the maintainer's manifest and `cad-viewer-skill` copy, and a `--dry-run` against the real install.
+    — **Why:** the hash is shared by `add` and `update`, and setup.sh drives `update`; only the whole suite plus a real npx run covers them all. The seeded sandbox shows what the maintainer's first real run will do.
+    — **Done when:** all bats files green with a count recorded; in the seeded sandbox the first npx run reports `updated 1` and leaves `.skill-source.json` and `scripts/viewer/.gitignore` in place, the second reports `updated 0`; the dry-run against the real install prints a plan and changes no file under `~/.config/opencode`.
     — **Consumers affected:** none (verification).
 
 ## Technical Notes
@@ -74,3 +74,5 @@ None. #756 touched the `add` router in `init.mjs`, a different region.
 - Flip-flop across sources: covered by the shared hash (1.1), not by source detection.
 
 ## Trace
+
+LOG Plan review (2026-12-06): architecture review, inline. Major: 3.1's Done when had no pass path, because the maintainer's manifest stores the old-style hash and the first run reports `updated 1` once. Rewritten around a seeded sandbox. Minor: `test_dry_run_leaks.bats` added to the Consumer Map. All map consumers inspected; no requirements gaps.
