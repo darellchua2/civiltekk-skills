@@ -57,6 +57,11 @@ const RESOLVER = join(INSTALLER, "resolve-models.mjs");
 const SOURCE_OC = join(REPO, "deploy/opencode.json");
 const VERSION_FILE = join(REPO, "VERSION");
 const SIDECAR = ".skill-source.json";
+// npm never packs these names, at any depth, so an npx tree cannot hold them.
+// They take no part in a skill's content hash (the same content gets one hash
+// from a checkout and from a pack), and a re-copy keeps the installed copies
+// when its source has none (#757).
+const NPM_NEVER_PACKS = new Set([".gitignore", ".npmignore"]);
 // Install provenance (recorded in .skill-source.json + manifest entries).
 // Resolved once by the version router in main(); lazily defaulted otherwise.
 let installSource = null; // { source, ref, version }
@@ -243,7 +248,7 @@ const toList = (v) => (v ? String(v).split(",").map((s) => s.trim()).filter(Bool
 // model injection / model-strip differences are tracked per target, never
 // false-positive on deterministic re-runs.
 const sha256Hex = (s) => "sha256:" + createHash("sha256").update(s).digest("hex");
-async function hashSkillDir(dir, transform) {
+export async function hashSkillDir(dir, transform) {
   // deterministic tree hash: sorted relative paths + file contents (no mtimes).
   // transform(rel, buf) lets callers hash WOULD-WRITE content (e.g. claude
   // model-strip) without touching disk.
@@ -254,6 +259,7 @@ async function hashSkillDir(dir, transform) {
       const rel = prefix ? `${prefix}/${e.name}` : e.name;
       if (rel === SIDECAR) continue; // installer-owned provenance stamp — excluded so
       // installed hashes always match source-tree hashes (update stays idempotent)
+      if (NPM_NEVER_PACKS.has(e.name)) continue; // absent from every npx tree (#757)
       if (e.isDirectory()) await walk(join(d, e.name), rel);
       else files.push([rel, await readFile(join(d, e.name))]);
     }
@@ -266,6 +272,28 @@ async function hashSkillDir(dir, transform) {
     h.update(rel); h.update("\0"); h.update(b); h.update("\0");
   }
   return "sha256:" + h.digest("hex");
+}
+async function readKeptFiles(dir) {
+  // { rel: bytes } of what a re-copy must not lose (#757): the provenance
+  // stamp, and the files npm never packs. Empty when dir is absent.
+  const kept = new Map();
+  const walk = async (d, prefix) => {
+    for (const e of await readdir(d, { withFileTypes: true })) {
+      const rel = prefix ? `${prefix}/${e.name}` : e.name;
+      if (e.isDirectory()) await walk(join(d, e.name), rel);
+      else if (e.isFile() && (rel === SIDECAR || NPM_NEVER_PACKS.has(e.name))) kept.set(rel, await readFile(join(d, e.name)));
+    }
+  };
+  if (existsSync(dir)) await walk(dir, "");
+  return kept;
+}
+async function restoreKeptFiles(kept, dir) {
+  // the copy wins: a kept file goes back only where the copy supplied the
+  // folder but not the file
+  for (const [rel, buf] of kept) {
+    const dst = join(dir, rel);
+    if (!existsSync(dst) && existsSync(dirname(dst))) await writeFile(dst, buf);
+  }
 }
 
 // ─────────────────────────── data loading ───────────────────────────────
@@ -1707,8 +1735,13 @@ async function cmdUpdate(args, opts) {
         } else {
           // clean re-copy: rm first so stale files from a thinner source converge
           const skill = await readSkill(name);
+          // keep what this source cannot supply: the stamp, and the files npm
+          // never packs when running from an npx tree (#757). Read before the
+          // rm, so a failed read aborts before anything is deleted.
+          const kept = await readKeptFiles(installedPath);
           await rm(installedPath, { recursive: true, force: true });
           await cp(skill.dir, installedPath, { recursive: true });
+          await restoreKeptFiles(kept, installedPath);
           if (cfg.skillMode === "model-strip") {
             const skillMd = join(installedPath, "SKILL.md");
             if (existsSync(skillMd))
