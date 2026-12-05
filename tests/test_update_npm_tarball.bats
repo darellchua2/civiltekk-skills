@@ -41,3 +41,62 @@ teardown_file() { rm -rf "$PACK"; }
   [ "$status" -eq 0 ]
   echo "$output" | grep -q "^same [0-9]* skills$"
 }
+
+setup() {
+  export SANDBOX="$(mktemp -d)"
+  export HOME="$SANDBOX"
+  export SK="$HOME/.config/opencode/skills/$SKILL"
+}
+teardown() { rm -rf "$SANDBOX"; }
+
+@test "update from the pack tree leaves an unchanged skill untouched (#757)" {
+  run node "${REPO}/installer/init.mjs" add "$SKILL" --yes --no-deps
+  [ "$status" -eq 0 ]
+  [ -f "$SK/scripts/viewer/.gitignore" ]
+  [ -f "$SK/.skill-source.json" ]
+  run node "${PACKED}/installer/init.mjs" update --no-deps
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -q "updated 0"
+  [ -f "$SK/scripts/viewer/.gitignore" ]
+  [ -f "$SK/.skill-source.json" ]
+}
+
+@test "the verdict does not follow the source: pack run, then checkout run" {
+  run node "${REPO}/installer/init.mjs" add "$SKILL" --yes --no-deps
+  [ "$status" -eq 0 ]
+  run node "${PACKED}/installer/init.mjs" update --no-deps
+  echo "$output" | grep -q "updated 0"
+  run node "${REPO}/installer/init.mjs" update --no-deps
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -q "updated 0"
+}
+
+@test "a change applied from the pack tree keeps the stamp and the ignore file" {
+  run node "${REPO}/installer/init.mjs" add "$SKILL" --yes --no-deps
+  [ "$status" -eq 0 ]
+  # a newer release of the skill, in a private copy of the pack tree
+  local tree="$SANDBOX/tree"
+  cp -r "$PACKED" "$tree"
+  printf '\nnew release line\n' >> "$tree/skills/$SKILL/SKILL.md"
+  run node "$tree/installer/init.mjs" update --no-deps
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -q "updated 1"
+  grep -q "new release line" "$SK/SKILL.md"
+  [ -f "$SK/scripts/viewer/.gitignore" ]
+  [ -f "$SK/.skill-source.json" ]
+}
+
+@test "a change applied from a complete tree keeps the stamp" {
+  run node "${REPO}/installer/init.mjs" add "$SKILL" --yes --no-deps
+  [ "$status" -eq 0 ]
+  # complete tree: the pack plus the ignore file npm left out
+  local tree="$SANDBOX/tree"
+  cp -r "$PACKED" "$tree"
+  cp "${REPO}/skills/$SKILL/scripts/viewer/.gitignore" "$tree/skills/$SKILL/scripts/viewer/.gitignore"
+  printf '\nnew release line\n' >> "$tree/skills/$SKILL/SKILL.md"
+  run node "$tree/installer/init.mjs" update --no-deps
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -q "updated 1"
+  grep -q "new release line" "$SK/SKILL.md"
+  [ -f "$SK/.skill-source.json" ]
+}

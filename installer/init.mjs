@@ -273,6 +273,28 @@ export async function hashSkillDir(dir, transform) {
   }
   return "sha256:" + h.digest("hex");
 }
+async function readKeptFiles(dir) {
+  // { rel: bytes } of what a re-copy must not lose (#757): the provenance
+  // stamp, and the files npm never packs. Empty when dir is absent.
+  const kept = new Map();
+  const walk = async (d, prefix) => {
+    for (const e of await readdir(d, { withFileTypes: true })) {
+      const rel = prefix ? `${prefix}/${e.name}` : e.name;
+      if (e.isDirectory()) await walk(join(d, e.name), rel);
+      else if (e.isFile() && (rel === SIDECAR || NPM_NEVER_PACKS.has(e.name))) kept.set(rel, await readFile(join(d, e.name)));
+    }
+  };
+  if (existsSync(dir)) await walk(dir, "");
+  return kept;
+}
+async function restoreKeptFiles(kept, dir) {
+  // the copy wins: a kept file goes back only where the copy supplied the
+  // folder but not the file
+  for (const [rel, buf] of kept) {
+    const dst = join(dir, rel);
+    if (!existsSync(dst) && existsSync(dirname(dst))) await writeFile(dst, buf);
+  }
+}
 
 // ─────────────────────────── data loading ───────────────────────────────
 async function loadRegistry() {
@@ -1713,8 +1735,13 @@ async function cmdUpdate(args, opts) {
         } else {
           // clean re-copy: rm first so stale files from a thinner source converge
           const skill = await readSkill(name);
+          // keep what this source cannot supply: the stamp, and the files npm
+          // never packs when running from an npx tree (#757). Read before the
+          // rm, so a failed read aborts before anything is deleted.
+          const kept = await readKeptFiles(installedPath);
           await rm(installedPath, { recursive: true, force: true });
           await cp(skill.dir, installedPath, { recursive: true });
+          await restoreKeptFiles(kept, installedPath);
           if (cfg.skillMode === "model-strip") {
             const skillMd = join(installedPath, "SKILL.md");
             if (existsSync(skillMd))

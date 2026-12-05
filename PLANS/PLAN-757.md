@@ -36,14 +36,16 @@
 
 ### Phase 2: Keep what the source cannot supply
 
-- [ ] **2.1** In the `cmdUpdate()` skill branch, read the sidecar and any nested `.gitignore` / `.npmignore` from the installed dir before the `rm`, and write back the ones the copied source did not supply.
+- [x] **2.1** In the `cmdUpdate()` skill branch, read the sidecar and any nested `.gitignore` / `.npmignore` from the installed dir before the `rm`, and write back the ones the copied source did not supply.
     — **Why:** the re-copy mirrors its source. From an npx tree that deletes the stamp and the ignore file; from any source it deletes the stamp.
     — **Done when:** in a sandbox, a change applied from a packed tree reports `updated 1`, lands the new content, and leaves `.skill-source.json` and `scripts/viewer/.gitignore` in place; the same holds from the checkout.
     — **Consumers affected:** `deploy/setup.sh` (`update`, `update --prune`), README `:429-430`.
-- [ ] **2.2** Add the behaviour cases to the same file: unchanged skill through the pack tree (`updated 0`, both files intact); changed skill through the pack tree; changed skill from the checkout; checkout run after a pack run stays `unchanged`.
+    — **Done:** `cmdUpdate()` reads the stamp and the never-packed files before the `rm` and writes back the ones the copy did not supply (`readKeptFiles()` / `restoreKeptFiles()`); sandbox: unchanged via the pack `updated 0`, checkout after pack `updated 0`, a change via the pack and via a complete tree `updated 1` with the stamp byte-identical and the ignore file kept; files: `installer/init.mjs`; fixes: none
+- [x] **2.2** Add the behaviour cases to the same file: unchanged skill through the pack tree (`updated 0`, both files intact); changed skill through the pack tree; changed skill from the checkout; checkout run after a pack run stays `unchanged`.
     — **Why:** a checkout never shows the defect; only a packed tree does, and each case pins one line of the ticket.
     — **Done when:** the four cases pass on the fix; against the base `init.mjs` the unchanged case, both stamp cases and the flip-flop case fail.
     — **Consumers affected:** gate only.
+    — **Done:** four behaviour cases in `tests/test_update_npm_tarball.bats` (unchanged via the pack, pack run then checkout run, change via the pack, change via a complete tree); 6 of 6 pass here, 5 of 6 fail on `dev`'s `init.mjs`, and only the two stamp cases fail with the carry-over removed; files: `tests/test_update_npm_tarball.bats`; fixes: none
 
 ### Phase 3: Verification
 
@@ -78,3 +80,6 @@ None. #756 touched the `add` router in `init.mjs`, a different region.
 ## Trace
 
 LOG Plan review (2026-12-06): architecture review, inline. Major: 3.1's Done when had no pass path, because the maintainer's manifest stores the old-style hash and the first run reports `updated 1` once. Rewritten around a seeded sandbox. Minor: `test_dry_run_leaks.bats` added to the Consumer Map. All map consumers inspected; no requirements gaps.
+GATE 6dadd92c tier=light lint=t typecheck=n.a build=- unit=t e2e=-
+LOG Phase 2 gate escalated to full: `cmdUpdate()` has a cross-module consumer (`deploy/setup.sh` calls `update` at `:3751` and `:4034`).
+LOG Phase 2 full gate, fix-on-fail 1/3: the build axis read FAIL because the gate script ran under `pipefail` and `grep -q`'s early exit closed the pipe on its writer. The tree was not at fault: `npm pack --dry-run` exits 0 and lists `skills/`, `agents/` and `installer/`. Script fixed, axis re-run ok on the same tree (the two modified files are dated 05:57 and 05:58, the first gate log 05:59). Unit: 64 files, 790 ok, 0 not ok, 0 skip.
