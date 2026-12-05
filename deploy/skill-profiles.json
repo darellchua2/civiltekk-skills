@@ -1,8 +1,9 @@
 {
-  "_comment": "lean: primary-visible skills for --skill-profile lean. full is NOT duplicated - full = whatever ships in deploy/opencode.json permissions array as action:\"skill\" rules (single source). Every lean key must match a skill dir on disk (guarded by tests/skill_profiles.bats).",
+  "_comment": "lean: primary-visible skills for --skill-profile lean. full is NOT duplicated - full = whatever ships in deploy/opencode.json permissions array as action:\"skill\" rules (single source). Every lean key must match a skill dir on disk, and lean must be closed under installer/dependency-map.json requiresSkills (a lean skill never requires a skill lean refuses; #752). Both are guarded by tests/skill_profiles.bats.",
   "lean": [
     "accessibility-a11y-skill",
     "error-resolver-workflow-skill",
+    "architecture-review-skill",
     "authentication-authorization-skill",
     "blast-radius-skill",
     "civiltekk-api-spec-skill",
@@ -11,6 +12,7 @@
     "civiltekk-documentation-sync-skill",
     "civiltekk-git-commits-skill",
     "civiltekk-ponytail-audit-skill",
+    "civiltekk-pr-workflow-skill",
     "civiltekk-python-backend-skill",
     "code-principles-skill",
     "civiltekk-memory-skill",
@@ -41,6 +43,7 @@
     "reviewer-baseline-skill",
     "search-first-skill",
     "security-audit-skill",
+    "solution-docs-skill",
     "technical-writing-skill",
     "ticketing-skill",
     "uiux-review-skill",

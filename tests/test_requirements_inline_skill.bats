@@ -4,7 +4,7 @@
 # The skill is a thin wrapper: detection tree + invocation loop. Templates
 # stay in civiltekk-requirements-specs-skill, conduct in the agent file.
 # These pins hold the wrapper thin and the wiring complete (map edge ==
-# HANDOFF5 invariant, preset + closure membership, lean visibility, allow
+# HANDOFF4 invariant, preset + closure membership, lean visibility, allow
 # rule).
 
 SKILL_MD="skills/requirements-inline-skill/SKILL.md"
