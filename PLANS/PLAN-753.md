@@ -6,10 +6,10 @@
 
 ## Acceptance Criteria
 
-- [ ] A routed `add` (npx tree without `.git`, or explicit `--ref`) installs from the running tree only when that tree is a clean git checkout whose `HEAD` is the resolved tag's commit; otherwise it clones the tag.
-- [ ] An npx-style tree (no `.git`) whose `VERSION` equals the latest tag clones the tag, so `.skill-source.json` `ref` matches the installed content.
-- [ ] `--source`, `--dry-run`, and maintainer checkouts without `--ref` keep their current behaviour.
-- [ ] A bats test covers: packed tree with an unreleased edit clones; clean tag checkout with `--ref <tag>` installs in place; the same checkout with an edited skill clones. Existing installer suites pass.
+- [x] A routed `add` (npx tree without `.git`, or explicit `--ref`) installs from the running tree only when that tree is a clean git checkout whose `HEAD` is the resolved tag's commit; otherwise it clones the tag.
+- [x] An npx-style tree (no `.git`) whose `VERSION` equals the latest tag clones the tag, so `.skill-source.json` `ref` matches the installed content.
+- [x] `--source`, `--dry-run`, and maintainer checkouts without `--ref` keep their current behaviour.
+- [x] A bats test covers: packed tree with an unreleased edit clones; clean tag checkout with `--ref <tag>` installs in place; the same checkout with an edited skill clones. Existing installer suites pass.
 
 ## Dependency & Consumer Map
 
@@ -40,10 +40,11 @@
 
 ### Phase 2: Verification
 
-- [ ] **2.1** Run the installer suites on the final tree.
+- [x] **2.1** Run the installer suites on the final tree.
     — **Why:** routing is shared by add, update and stamping flows.
     — **Done when:** `bats tests/test_installer_versions.bats tests/init.bats tests/test_requires_skills.bats tests/test_bin_symlink_main_guard.bats` pass and a live add from a packed copy of the branch stamps the latest tag with 0 diff against it.
     — **Consumers affected:** none (verification).
+    — **Done:** full `tests/*.bats` loop on `9f226432`: 63 files, 765 ok, 0 not ok, 1 skip; registry `--check` clean; live npx-style add from a packed copy cloned v20.0.0, stamped ref=v20.0.0, 0 diff vs `git archive v20.0.0`, and a dev-only skill now fails as not found instead of being mislabelled; files: `installer/init.mjs` (ref hints → `dev`), `README.md`; fixes: an earlier loop hit a SIGPIPE flake in `test_backup_rollback.bats` (3/3 reruns pass; unchanged on dev, outside this diff)
 
 ## Technical Notes
 
@@ -62,3 +63,4 @@ None. #752 touches deploy/test/dependency-map files, not `installer/init.mjs`.
 ## Trace
 
 LOG Full verification at exit: installer routing logic changes.
+- GATE 9f226432 tier=full phase=2: lint=t (git diff --check) typecheck=n.a build=n.a unit=t (all tests/*.bats: 765 ok, 0 not ok, 1 skip; registry --check) e2e=t (live packed-tree add, 0 diff vs v20.0.0).
