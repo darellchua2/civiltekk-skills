@@ -22,18 +22,21 @@
 
 ### Phase 1: Route by commit, not by VERSION
 
-- [ ] **1.1** In `init.mjs`, add `remoteTagCommit(url, tag)` (ls-remote `refs/tags/<tag>` + peeled `^{}`) and `treeIsTag(url, tag)` (REPO is its own git toplevel by realpath, `git status --porcelain -- skills agents VERSION` empty, `HEAD` == tag commit), and take the fast path only when `wanted === v${local} && treeIsTag(url, wanted)`.
+- [x] **1.1** In `init.mjs`, add `remoteTagCommit(url, tag)` (ls-remote `refs/tags/<tag>` + peeled `^{}`) and `treeIsTag(url, tag)` (REPO is its own git toplevel by realpath, `git status --porcelain -- skills agents VERSION` empty, `HEAD` == tag commit), and take the fast path only when `wanted === v${local} && treeIsTag(url, wanted)`.
     — **Why:** `VERSION` equals the latest tag on every `dev` commit after a release, so it cannot identify the content.
     — **Done when:** a no-`.git` tree prints `fetching <tag>` and installs the tag's files; a clean tag checkout with `--ref <tag>` installs without fetching.
     — **Consumers affected:** npx `add` (now always one shallow clone); `--ref` installs.
-- [ ] **1.2** Make the clone quiet (`-c advice.detachedHead=false`) and say why it fetched when `VERSION` matched (`…, not a clean checkout of the tag`).
+    — **Done:** `remoteTagCommit()` + `treeIsTag()` (own toplevel by realpath; clean `skills/` `agents/` `VERSION`; `HEAD` == peeled remote tag commit) gate the fast path; files: `installer/init.mjs`; fixes: none
+- [x] **1.2** Make the clone quiet (`-c advice.detachedHead=false`) and say why it fetched when `VERSION` matched (`…, not a clean checkout of the tag`).
     — **Why:** every npx install now takes the clone path; git's detached-HEAD advice is noise.
     — **Done when:** a live npx-style add prints one `fetching` line and no advice block.
     — **Consumers affected:** npx users (output only).
-- [ ] **1.3** Add bats cases to `tests/test_installer_versions.bats` for the three AC scenarios, each comparing the installed `SKILL.md` with the tag's and checking the sidecar `ref`.
+    — **Done:** clone runs with `-c advice.detachedHead=false`; the `fetching` line adds ", not a clean checkout of the tag" when VERSION matched; asserted by the packed-tree test; files: `installer/init.mjs`; fixes: none
+- [x] **1.3** Add bats cases to `tests/test_installer_versions.bats` for the three AC scenarios, each comparing the installed `SKILL.md` with the tag's and checking the sidecar `ref`.
     — **Why:** the bug was a silent mislabel; a regression must fail loudly.
     — **Done when:** the cases pass on the fix and the packed-tree case fails against the base `init.mjs`.
     — **Consumers affected:** gate only.
+    — **Done:** 3 provenance cases in `tests/test_installer_versions.bats` pass (8/8 file); against the base `init.mjs` the packed-tree and edited-checkout cases fail, the clean-checkout case passes; files: `tests/test_installer_versions.bats`; fixes: first run kept the reference SKILL.md under `skills/`, which (correctly) made the checkout dirty — moved outside the tree
 
 ### Phase 2: Verification
 
