@@ -6,9 +6,9 @@
 
 ## Acceptance Criteria
 
-- [ ] §6c lists both rules; §6d's self-check names them
-- [ ] Registry, count and pipeline contract tests pass (registry regenerated only if `--check` reports drift)
-- [ ] The full `tests/*.bats` loop passes
+- [x] §6c lists both rules; §6d's self-check names them
+- [x] Registry, count and pipeline contract tests pass (registry regenerated only if `--check` reports drift)
+- [x] The full `tests/*.bats` loop passes
 
 ## Dependency & Consumer Map
 
@@ -35,10 +35,11 @@
 
 ### Phase 2: Verification
 
-- [ ] **2.1** Run `node installer/build-registry.mjs --check` (regenerate and commit `registry.json` only if it reports drift) and the full `tests/*.bats` loop.
+- [x] **2.1** Run `node installer/build-registry.mjs --check` (regenerate and commit `registry.json` only if it reports drift) and the full `tests/*.bats` loop.
     — **Why:** skill prose edits can drift the registry; the loop is the PR CI.
     — **Done when:** registry check clean and the loop reports 0 not ok.
     — **Consumers affected:** none (verification).
+    — **Done:** registry `--check` clean (no regeneration, no overlap with #738); full loop on `5e14fb13`: 63 files, 785 ok, 0 not ok, 1 skip; files: none; fixes: none
 
 ## Technical Notes
 
@@ -55,3 +56,4 @@ None.
 ## Trace
 
 LOG Full verification at exit: a deployed skill's text changes.
+- GATE 5e14fb13 tier=full phase=2: lint=t (git diff --check) typecheck=n.a build=n.a unit=t (all tests/*.bats: 785 ok, 0 not ok, 1 skip; registry --check) e2e=n.a.
