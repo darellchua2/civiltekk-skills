@@ -92,3 +92,4 @@ Related: #736 (missing-dependency install offer; adds no map edges), #625. Open 
 
 LOG Full verification at exit: deploy profile and installer dependency edges change.
 - GATE 9676f642 tier=full phase=3: lint=t (git diff --check) typecheck=n.a build=n.a unit=t (all tests/*.bats; registry --check) e2e=n.a.
+- GATE 92df02d0 tier=full phase=review: lint=t (git diff --check) typecheck=n.a build=n.a unit=t (all tests/*.bats: 781 ok, 0 not ok, 1 skip; registry --check) e2e=n.a.
