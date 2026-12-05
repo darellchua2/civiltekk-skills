@@ -7,9 +7,9 @@
 ## Acceptance Criteria
 
 - [x] Every skill a lean skill requires is itself in lean: `civiltekk-pr-workflow-skill`, `architecture-review-skill` and `solution-docs-skill` join `deploy/skill-profiles.json` `lean` (50 → 53).
-- [ ] `worktree-pipeline-skill` declares its hard dependencies as a `requiresSkills` edge (`plan-execution-skill`, `code-review-inline-skill`, `civiltekk-pr-workflow-skill`), mirrored by a `HANDOFF5` pair in the isolation guard; `architecture-review-skill` stays a soft route.
+- [x] `worktree-pipeline-skill` declares its hard dependencies as a `requiresSkills` edge (`plan-execution-skill`, `code-review-inline-skill`, `civiltekk-pr-workflow-skill`), mirrored by a `HANDOFF5` pair in the isolation guard; `architecture-review-skill` stays a soft route.
 - [x] A test fails when a lean skill's declared `requiresSkills` target is missing from lean.
-- [ ] Count literals (README, `skill_profiles.bats`) and the AGENTS.md isolation-contract text match; the bats suites below pass.
+- [x] Count literals (README, `skill_profiles.bats`) and the AGENTS.md isolation-contract text match; the bats suites below pass.
 
 ## Dependency & Consumer Map
 
@@ -47,18 +47,21 @@
 
 ### Phase 2: Declare the pipeline's hard dependencies (one commit)
 
-- [ ] **2.1** Make the map==guard pin in `tests/test_requires_skills.bats` derive every `^HANDOFF[0-9]+_(OWNER|TARGETS)=` pair from the guard instead of literal `HANDOFF1..4`, and make `tests/test_skill_isolation.bats` consume its pairs the same derived way.
+- [x] **2.1** Make the map==guard pin in `tests/test_requires_skills.bats` derive every `^HANDOFF[0-9]+_(OWNER|TARGETS)=` pair from the guard instead of literal `HANDOFF1..4`, and make `tests/test_skill_isolation.bats` consume its pairs the same derived way.
     — **Why:** with literal enumeration a new pair can be defined but unwired, or exist in the guard but not the map, and both suites stay green (review finding 2).
     — **Done when:** adding a scratch `HANDOFF9` pair to a copy of the guard without a map entry makes the pin fail; both suites pass unchanged on the current pairs.
     — **Consumers affected:** isolation contract; dependency-map consumers.
-- [ ] **2.2** In the same commit as 2.1, add `HANDOFF5_OWNER="worktree-pipeline-skill"` / `HANDOFF5_TARGETS="plan-execution-skill code-review-inline-skill civiltekk-pr-workflow-skill"` to the guard and the matching `requiresSkills` entry to `installer/dependency-map.json`.
+    — **Done:** HANDOFF9 negative check (run before 2.2, on the four current pairs): guard copied and `HANDOFF9_OWNER="scratch-owner-skill"` / `HANDOFF9_TARGETS="scratch-target-skill"` appended → the pin exits 1 with "guard pair HANDOFF9 (scratch-owner-skill -> scratch-target-skill) has no matching requiresSkills entry (map has: (none))"; the same derivation on the real guard exits 0 ("ok: 4 handoff pairs mirrored (HANDOFF1..HANDOFF4)"). Both suites pass unchanged on the current pairs: 11/11 (was 4 + 5; +2 negative fixtures, incl. the map→guard direction). Isolation guard consumes by derivation — no skill makes a sibling path ref inside a runtime carrier today, so a synthetic two-skill catalog was used: copy of the guard without HANDOFF9 flags `scratch-owner-skill -> scratch-target-skill`; the same copy with the pair appended passes; a copy naming a different owner fails again. Files: tests/test_requires_skills.bats (helper `handoff_map_diff` <guard> <depmap>, both directions), tests/test_skill_isolation.bats (sibling-paths test parses its own var block via `$BATS_TEST_FILENAME`; 8 positional argv removed); fixes: none
+- [x] **2.2** In the same commit as 2.1, add `HANDOFF5_OWNER="worktree-pipeline-skill"` / `HANDOFF5_TARGETS="plan-execution-skill code-review-inline-skill civiltekk-pr-workflow-skill"` to the guard and the matching `requiresSkills` entry to `installer/dependency-map.json`.
     — **Why:** `add worktree-pipeline-skill` should install the skills it aborts without (1 → 10 skills, per review); guard and map must land together.
     — **Done when:** `bats tests/test_skill_isolation.bats tests/test_requires_skills.bats` pass and `init.mjs add worktree-pipeline-skill --project <tmp> --dry-run` lists the three targets plus their own deps.
     — **Consumers affected:** installer add; `installer/deploy-plan-items.mjs` / `deploy/setup.sh --select` (verify they read the map, not a fixed list).
-- [ ] **2.3** Update every enumeration of the pairs: AGENTS.md §Skill Isolation Contract (the "sole declared exception" sentence and `HANDOFF1`–`HANDOFF4`), `installer/dependency-map.json` `$comment`, `tests/test_requires_skills.bats:7-9`, `tests/test_requirements_inline_skill.bats:7`.
+    — **Done:** both suites pass 11/11 (pin: "ok: 5 handoff pairs mirrored (HANDOFF1..HANDOFF5)"). `node installer/init.mjs add worktree-pipeline-skill --project <tmp> --dry-run` exits 0, writes nothing, and lists 10 skills: worktree-pipeline-skill + the three targets + their own deps (testing-inline, linting-inline, civiltekk-documentation-inline, responsive-audit-inline via plan-execution-skill; reviewer-baseline, language-review-checklists via code-review-inline-skill); `--no-deps` still yields 1. Before (map at 4c1d6e73) the same resolver returned 1 skill. Consumers read the map: `deploy/tui.mjs select-items --print-plan --skills worktree-pipeline-skill` (deploy-plan-items.mjs) lists the 10 with `locked-by:worktree-pipeline-skill`; `setup.sh --select` installs direct picks and leaves the closure to `init.mjs add` (deploy/setup.sh `deploy_selected_group`). Files: tests/test_skill_isolation.bats, installer/dependency-map.json; fixes: none. SKILL.md prose untouched — its preflight already names exactly these three as hard deps
+- [x] **2.3** Update every enumeration of the pairs: AGENTS.md §Skill Isolation Contract (the "sole declared exception" sentence and `HANDOFF1`–`HANDOFF4`), `installer/dependency-map.json` `$comment`, `tests/test_requires_skills.bats:7-9`, `tests/test_requirements_inline_skill.bats:7`.
     — **Why:** the contract text lists the declared exceptions; stale lists mislead maintainers and audits.
     — **Done when:** `rg -n "HANDOFF1.{0,4}HANDOFF4|HANDOFF\{1,2\}|sole declared exception"` outside `PLANS/`, `CHANGELOG.md` and `LEARNINGS/` returns nothing stale.
     — **Consumers affected:** maintainers; audits.
+    — **Done:** the rg check returns no match (exit 1), also with `--hidden --no-ignore`; baseline was 3 hits (AGENTS.md:26, test_requires_skills.bats:7 and :67). AGENTS.md now lists all five declared exceptions (the "sole" sentence had been stale since #635) and `HANDOFF1`–`HANDOFF5`; dependency-map `$comment` rewritten (it named a retired `HANDOFF3_OWNERS` multi-owner shape and a HANDOFF5 that never existed); test_requires_skills.bats header describes the derivation; test_requirements_inline_skill.bats:7 said HANDOFF5 where the requirements pair is HANDOFF4 — corrected. Files: AGENTS.md, installer/dependency-map.json, tests/test_requires_skills.bats, tests/test_requirements_inline_skill.bats; fixes: none. Residual (outside this plan, by number only): the per-family greps at test_code_review_inline_skill.bats:48 and test_requirements_inline_skill.bats:52 still cite HANDOFF2/HANDOFF4 literally — valid while pairs are appended, never renumbered
 
 ### Phase 3: Verification
 

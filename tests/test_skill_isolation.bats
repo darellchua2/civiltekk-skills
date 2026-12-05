@@ -17,8 +17,14 @@
 # loads the reviewer baseline + language checklists at runtime (HANDOFF2).
 # #650: the architecture-review-skill decision-tree reviewer loads the
 # reviewer baseline (HANDOFF3). #641: the inline requirements wrapper loads
-# grilling + the specs skill (HANDOFF4). (The #437 pptx and #602 autoresearch
-# pairs retired by consolidation — #680 and #688.)
+# grilling + the specs skill (HANDOFF4). #752: the worktree pipeline aborts
+# without its plan executor, inline code review and PR workflow skills
+# (HANDOFF5 — its architecture review is a soft route, not an edge). (The #437
+# pptx and #602 autoresearch pairs retired by consolidation — #680 and #688.)
+# Every HANDOFF<n>_OWNER/HANDOFF<n>_TARGETS pair below is consumed by
+# derivation: the sibling-paths test reads this var block, and so does the
+# map==guard pin in tests/test_requires_skills.bats (#752). A pair declared
+# here is wired into both guards with no positional argument to renumber.
 # Any other edge must be declared the same way or duplicated.
 HANDOFF1_OWNER="plan-execution-skill"
 HANDOFF1_TARGETS="testing-inline-skill linting-inline-skill civiltekk-documentation-inline-skill responsive-audit-inline-skill"
@@ -28,6 +34,8 @@ HANDOFF3_OWNER="architecture-review-skill"
 HANDOFF3_TARGETS="reviewer-baseline-skill"
 HANDOFF4_OWNER="requirements-inline-skill"
 HANDOFF4_TARGETS="grilling-skill solution-docs-skill"
+HANDOFF5_OWNER="worktree-pipeline-skill"
+HANDOFF5_TARGETS="plan-execution-skill code-review-inline-skill civiltekk-pr-workflow-skill"
 
 @test "skill_isolation_no_shared_common_references" {
   # Catches both repo paths (skills/_common/...) and deploy strings
@@ -103,17 +111,29 @@ PYEOF
 }
 
 @test "skill_isolation_no_sibling_skill_paths_outside_declared_handoff" {
-  run python3 - "$HANDOFF1_OWNER" "$HANDOFF1_TARGETS" "$HANDOFF2_OWNER" "$HANDOFF2_TARGETS" "$HANDOFF3_OWNER" "$HANDOFF3_TARGETS" "$HANDOFF4_OWNER" "$HANDOFF4_TARGETS" <<'PYEOF'
+  run python3 - "$BATS_TEST_FILENAME" <<'PYEOF'
 import re, sys
 from pathlib import Path
 
-owner1, targets1, owner2, targets2, owner3, targets3, owner4, targets4 = sys.argv[1:9]
-allowed = {
-    owner1: set(targets1.split()),
-    owner2: set(targets2.split()),
-    owner3: set(targets3.split()),
-    owner4: set(targets4.split()),
-}
+# Derive every declared handoff pair from this file's own var block
+# (HANDOFF<n>_OWNER / HANDOFF<n>_TARGETS) — the same derivation the map==guard
+# pin in tests/test_requires_skills.bats runs (#752), so a new pair is
+# allowed here the moment it is declared.
+owner_re = re.compile(r'^HANDOFF([0-9]+)_OWNER="([^"]*)"$')
+targets_re = re.compile(r'^HANDOFF([0-9]+)_TARGETS="([^"]*)"$')
+owners, targets = {}, {}
+for line in Path(sys.argv[1]).read_text(encoding="utf-8").splitlines():
+    m = owner_re.match(line)
+    if m:
+        owners[m.group(1)] = m.group(2).split()
+        continue
+    m = targets_re.match(line)
+    if m:
+        targets[m.group(1)] = m.group(2).split()
+allowed = {}
+for num in owners.keys() & targets.keys():
+    for owner in owners[num]:
+        allowed[owner] = set(targets[num])
 root = Path("skills")
 catalog = {d.name for d in root.iterdir()
            if d.is_dir() and not d.name.startswith("_")}
