@@ -104,9 +104,11 @@ assert any(r['action']=='skill' and r['resource']=='office-document-router-skill
 
 @test "configuration_category_count_is_three" {
   # Category counts drift as skills are merged/recategorized (BT-157);
-  # README's Configuration count must equal registry.json's.
+  # README's Configuration count must equal registry.json's. An empty
+  # category has no README row (#747 emptied this one) — read an absent
+  # row as 0, so a stale row or an unlisted skill still fails the parity.
   actual=$(grep -oE '\*\*Configuration\*\* \([0-9]+\)|Configuration \([0-9]+\)' README.md | grep -oE '[0-9]+' | head -1)
   expected=$(node -e "const r=require('./installer/registry.json'); console.log((r.skills||[]).filter(s=>s.category==='Configuration').length)")
-  echo "README.md Configuration count: $actual, registry: $expected" >&3
-  [ "$actual" = "$expected" ]
+  echo "README.md Configuration count: ${actual:-0}, registry: $expected" >&3
+  [ "${actual:-0}" = "$expected" ]
 }
