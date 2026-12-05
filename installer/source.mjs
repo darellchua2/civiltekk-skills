@@ -11,7 +11,7 @@
 //   listAvailable(type, sourceRoot?) → string[]   ("skills" | "agents")
 
 import { readFile, readdir } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -62,7 +62,9 @@ export async function readAgent(stem, sourceRoot = DEFAULT_SOURCE_ROOT) {
 }
 
 // ponytail: self-check — `node installer/source.mjs` exercises all three exports.
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
+// Symlink-proof: under a bin symlink (npm's .bin links, npx) argv[1] is the link, not this file.
+const isMain = !!process.argv[1] && existsSync(process.argv[1])
+  && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(resolve(process.argv[1]));
 if (isMain) {
   const assert = (cond, msg) => { if (!cond) { console.error(`FAIL: ${msg}`); process.exit(1); } };
   const skills = await listAvailable("skills");

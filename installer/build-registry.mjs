@@ -33,7 +33,7 @@
 //        node installer/build-registry.mjs --check    # exit non-zero if output would differ (CI drift guard)
 
 import { readFile, writeFile, readdir } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -269,7 +269,9 @@ async function build() {
   }
 }
 
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
+// Symlink-proof: under a bin symlink (npm's .bin links, npx) argv[1] is the link, not this file.
+const isMain = !!process.argv[1] && existsSync(process.argv[1])
+  && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(resolve(process.argv[1]));
 if (isMain) {
   build().catch((e) => { console.error(`build-registry error: ${e.message}`); process.exit(1); });
 }
