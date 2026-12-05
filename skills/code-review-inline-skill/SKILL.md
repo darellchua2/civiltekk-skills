@@ -46,7 +46,7 @@ re-implement it from memory; never paraphrase it into this file's authority.
 5. **Findings:** severity-gated (BLOCK/WARN/NOTE) per the checklist's rubric;
    every Critical/Major carries a one-line Business Impact.
 6. **LEARNINGS:** you have write access the subagent lacks — write qualifying
-   candidates directly (`LEARNINGS/<category>/<slug>.md` body + end-of-file `.gitignore` negation),
+   candidates directly (`LEARNINGS/<category>/<slug>.md` body, plus an end-of-file `.gitignore` negation only when `git check-ignore -q` reports the body ignored — `continuous-learning-skill` step 6),
    deduped against existing entries. List written files in Output.
 7. **Fix loop (only when the caller grants fix authority):** fix findings
    severity ≥ Major (Minor by judgment), max **2 fix-and-re-review
