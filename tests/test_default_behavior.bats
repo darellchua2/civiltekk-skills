@@ -7,8 +7,8 @@
 # NOTE: bats 1.13+ parses `@test` blocks textually (the preprocessor extracts
 # them via regex on source text before any shell evaluation), so the
 # `eval "@test ..."` pattern from older bats versions no longer works.
-# Tests are therefore written as explicit @test blocks (one per skill per
-# assertion) to satisfy bats' parser while still covering all 30 skills
+# Tests are therefore written as explicit @test blocks (one per document per
+# assertion) to satisfy bats' parser while still covering all 24 documents
 # (6 + 6 + 12) × 3 assertions = 72 cases.
 
 SKILLS_DIR="skills"

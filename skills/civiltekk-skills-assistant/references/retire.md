@@ -38,11 +38,12 @@ Then make the moved tree true to its new home:
 ## 2. Reference sweep
 
 Find every reference to the old name — long and short forms — with a
-lookbehind anchor, so a longer legitimate name that merely contains it does
-not false-hit:
+bracketing character class instead of a bare substring, so a longer
+legitimate name that merely contains it does not false-hit (POSIX `grep -E`;
+`-P` is absent from BSD grep):
 
 ```bash
-grep -rnP '(?<![A-Za-z-])<old-name-without-its-skill-suffix>(-skill)?(?![A-Za-z-])' \
+grep -rnE '(^|[^A-Za-z-])<old-name-without-its-skill-suffix>(-skill)?($|[^A-Za-z-])' \
   --exclude-dir=node_modules --exclude-dir=.git . | grep -v '^./PLANS/\|^./LEARNINGS/\|^./CHANGELOG.md'
 ```
 

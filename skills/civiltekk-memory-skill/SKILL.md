@@ -49,6 +49,10 @@ separate from agent-written notes, and a note that recurs becomes a gate.
 Never captured: secrets, personal data, file contents, anything the diff
 already records.
 
+Match honestly: an incident's fix is outcome 2 on its first capture. It
+reaches outcome 1 through the promotion rule, unless it is a rule every
+change in that area must follow from the start.
+
 **Installed gates are changed at their source.** A gate installed from a
 skills catalog is never hand-edited: open the change in the catalog's repo and
 name it from the entry's `Superseded-by:` line until the update lands.

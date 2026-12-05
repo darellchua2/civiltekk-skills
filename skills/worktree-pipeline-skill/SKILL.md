@@ -269,11 +269,11 @@ Usage: `/run-worktree-pipeline [--dry-run] [base-branch] <ticket-refs...>`
    before Step 10a, triage every candidate through `civiltekk-memory-skill`
    — a gate edit, a `docs/runbooks.md` or `docs/decisions.md` entry, or
    nothing — and commit what survives: a doc entry rides a `docs(…)`
-   commit; a gate edit is code-shaped and takes the re-gate rule. Any PLAN
-   re-ticks / gate-memo appends from review fixes fold into that docs commit
-   — its tree is docs-only and its memo names the gated implementation SHA
-   Step 10a cites. If any tracked file restates the capture rule, refresh it
-   in this same commit.
+   commit, together with any PLAN re-ticks / gate-memo appends from review
+   fixes — that commit's tree is docs-only and its memo names the gated
+   implementation SHA Step 10a cites. A gate edit is code-shaped: it lands
+   as its own fix commit and takes the re-gate rule. If any tracked file
+   restates the capture rule, refresh it in the docs commit.
    **Bounded loop: max 2
    fix-and-re-review iterations** — exhaustion → halt per §Failure Policy.
 10. **PR + merge watching** — split: 10a foreground, 10b background.

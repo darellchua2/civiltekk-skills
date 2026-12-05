@@ -46,7 +46,7 @@ Present the top 2–3 matches: name, one-line "why this fits", and (from
 - Claude Code: `AskUserQuestion`, same options
 - Other/none: number the options in a plain reply
 
-"Yes" → route `install` (`references/install.md`). Headless/CI: present the
+"Yes" → route `install` (`references/routes/catalog/install.md`). Headless/CI: present the
 matches and stop — never install without an explicit ask.
 
 ## Output contract
