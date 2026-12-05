@@ -39,6 +39,33 @@ plan_template() {
   [[ "$output" == *"reviewer-baseline-skill"* ]]
 }
 
+@test "pipeline: named skills are lean-visible with shipped allows" {
+    # #752: the template and worktree-pipeline-skill name these skills, so a
+    # lean deploy (deny-all-first + allows) must be able to load every one.
+    # architecture-review-skill is a soft Step 7 route with no requiresSkills
+    # edge — the lean-closure guard (skill_profiles.bats) stays green if it is
+    # dropped from lean, so membership is pinned here by name.
+    # Pattern: test_code_review_inline_skill.bats "lean profile + runtime allow rule".
+    run node -e "
+    const lean = require('./deploy/skill-profiles.json').lean;
+    const rules = require('./deploy/opencode.json').permissions;
+    const named = [
+      'worktree-pipeline-skill',
+      'plan-execution-skill',
+      'code-review-inline-skill',
+      'civiltekk-pr-workflow-skill',
+      'architecture-review-skill',
+    ];
+    const notLean = named.filter(s => !lean.includes(s));
+    const noAllow = named.filter(s => !rules.some(r => r.action === 'skill' && r.resource === s && r.effect === 'allow'));
+    if (notLean.length || noAllow.length) {
+      console.error('not in lean: ' + (notLean.join(', ') || 'none') + '; no shipped allow: ' + (noAllow.join(', ') || 'none'));
+      process.exit(1);
+    }
+    "
+    [ "$status" -eq 0 ]
+}
+
 @test "pipeline: template carries the explicit opt-in arm sentence" {
   run pipe_template
   [[ "$output" == *"explicit user request"* ]]

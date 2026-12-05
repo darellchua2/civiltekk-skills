@@ -6,9 +6,9 @@
 
 ## Acceptance Criteria
 
-- [ ] Every skill a lean skill requires is itself in lean: `civiltekk-pr-workflow-skill`, `architecture-review-skill` and `solution-docs-skill` join `deploy/skill-profiles.json` `lean` (50 → 53).
+- [x] Every skill a lean skill requires is itself in lean: `civiltekk-pr-workflow-skill`, `architecture-review-skill` and `solution-docs-skill` join `deploy/skill-profiles.json` `lean` (50 → 53).
 - [ ] `worktree-pipeline-skill` declares its hard dependencies as a `requiresSkills` edge (`plan-execution-skill`, `code-review-inline-skill`, `civiltekk-pr-workflow-skill`), mirrored by a `HANDOFF5` pair in the isolation guard; `architecture-review-skill` stays a soft route.
-- [ ] A test fails when a lean skill's declared `requiresSkills` target is missing from lean.
+- [x] A test fails when a lean skill's declared `requiresSkills` target is missing from lean.
 - [ ] Count literals (README, `skill_profiles.bats`) and the AGENTS.md isolation-contract text match; the bats suites below pass.
 
 ## Dependency & Consumer Map
@@ -29,18 +29,21 @@
 
 ### Phase 1: Close the lean profile (test first)
 
-- [ ] **1.1** Add a `tests/skill_profiles.bats` case asserting lean is closed under `installer/dependency-map.json` `requiresSkills` (for every lean owner, every target is in lean), plus a negative fixture proving the check reports a removed target.
+- [x] **1.1** Add a `tests/skill_profiles.bats` case asserting lean is closed under `installer/dependency-map.json` `requiresSkills` (for every lean owner, every target is in lean), plus a negative fixture proving the check reports a removed target.
     — **Why:** nothing enforced closure, which is how the gap shipped; written first so it fails on today's tree.
     — **Done when:** the case FAILS on the unmodified lean list (reports `solution-docs-skill`) and the negative fixture reports its removed target.
     — **Consumers affected:** gate only.
-- [ ] **1.2** Add a lean-membership pin for the pipeline's named skills to `tests/test_v2_pipeline_contract.bats` (pattern: `tests/test_code_review_inline_skill.bats:61`): `worktree-pipeline-skill`, `plan-execution-skill`, `code-review-inline-skill`, `civiltekk-pr-workflow-skill`, `architecture-review-skill` are in lean and have shipped allows.
+    — **Done:** failing-first on the unmodified list (50 keys): `not ok 1 skill-profiles: lean is closed under requiresSkills` — "required skill refused by lean (owner -> target): requirements-inline-skill -> solution-docs-skill"; negative fixture ok in the same run — "removed testing-inline-skill from lean; guard reported: plan-execution-skill -> testing-inline-skill". Files: tests/skill_profiles.bats (helper `lean_closure_gaps`, 2 cases, header items 7–8); fixes: none
+- [x] **1.2** Add a lean-membership pin for the pipeline's named skills to `tests/test_v2_pipeline_contract.bats` (pattern: `tests/test_code_review_inline_skill.bats:61`): `worktree-pipeline-skill`, `plan-execution-skill`, `code-review-inline-skill`, `civiltekk-pr-workflow-skill`, `architecture-review-skill` are in lean and have shipped allows.
     — **Why:** `architecture-review-skill` is a soft route with no map edge, so the closure test alone stays green if it is dropped (review finding 1).
     — **Done when:** the pin FAILS on the unmodified lean list (missing `civiltekk-pr-workflow-skill`, `architecture-review-skill`).
     — **Consumers affected:** gate only.
-- [ ] **1.3** Add `civiltekk-pr-workflow-skill`, `architecture-review-skill` and `solution-docs-skill` to `lean` in `deploy/skill-profiles.json`, and update the count literals: `tests/skill_profiles.bats` (header, count test, apply test expected output) and README §Skill profiles `(50 primary-visible skills` → 53.
+    — **Done:** failing-first on the unmodified list: `not ok 4 pipeline: named skills are lean-visible with shipped allows` — "not in lean: civiltekk-pr-workflow-skill, architecture-review-skill; no shipped allow: none" (11 pre-existing cases ok). Files: tests/test_v2_pipeline_contract.bats; fixes: none
+- [x] **1.3** Add `civiltekk-pr-workflow-skill`, `architecture-review-skill` and `solution-docs-skill` to `lean` in `deploy/skill-profiles.json`, and update the count literals: `tests/skill_profiles.bats` (header, count test, apply test expected output) and README §Skill profiles `(50 primary-visible skills` → 53.
     — **Why:** lean skills need them, a `deny *` profile refuses anything unlisted, and the count tests pin the literal.
     — **Done when:** `lean` has 53 unique keys; 1.1 and 1.2 now pass; `bats tests/skill_profiles.bats tests/test_count_drift.bats tests/test_v2_pipeline_contract.bats` pass.
     — **Consumers affected:** every lean deploy; readers of README.
+    — **Done:** lean 50 → 53 (length 53, 53 unique; closure gaps `[]`); all six 50-literals moved to 53 (skill_profiles.bats header ×2, count test name + `-eq`, apply test name + expected string) and README:243; the three suites pass 29/29. Landed atomically with 1.1/1.2 in one `fix(deploy)` commit so no commit in the history is red. Files: deploy/skill-profiles.json (3 keys + `_comment` names the closure rule), tests/skill_profiles.bats, README.md, PLANS/PLAN-752.md; fixes: none
 
 ### Phase 2: Declare the pipeline's hard dependencies (one commit)
 
