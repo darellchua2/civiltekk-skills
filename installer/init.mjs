@@ -85,6 +85,27 @@ function resolveLatestTag(url) {
   if (r.error || r.status !== 0) throw new Error(`git ls-remote --tags ${url} failed: ${(r.stderr || r.error || "").toString().trim()}`);
   return parseTagLines(r.stdout);
 }
+function remoteTagCommit(url, tag) {
+  // Commit a release tag points at (the peeled `^{}` line for annotated tags).
+  const r = spawnSync("git", ["ls-remote", url, `refs/tags/${tag}`, `refs/tags/${tag}^{}`], { encoding: "utf8" });
+  if (r.error || r.status !== 0) return null;
+  const rows = r.stdout.split("\n").map((l) => l.split("\t")).filter((c) => c.length === 2);
+  const peeled = rows.find((c) => c[1].trim().endsWith("^{}"));
+  return (peeled || rows[0] || [])[0] || null;
+}
+// #753: the running tree may stand in for a tag only if it IS that tag — its
+// own clean checkout at the tag commit. VERSION alone matches on every dev
+// commit after a release, and npx trees have no .git, so both clone.
+function treeIsTag(url, tag) {
+  const git = (...a) => spawnSync("git", ["-C", REPO, ...a], { encoding: "utf8" });
+  const top = git("rev-parse", "--show-toplevel");
+  if (top.status !== 0 || realpathSync(top.stdout.trim()) !== realpathSync(REPO)) return false;
+  const head = git("rev-parse", "HEAD");
+  const dirty = git("status", "--porcelain", "--", "skills", "agents", "VERSION");
+  if (head.status !== 0 || dirty.status !== 0 || dirty.stdout.trim()) return false;
+  const want = remoteTagCommit(url, tag);
+  return Boolean(want) && head.stdout.trim() === want;
+}
 async function stampMissingRef(ref, changedNames) {
   // Post-exec provenance sweep for installs done by an older tagged inner
   // installer: ONLY entries the inner run actually wrote (hash changed or new
@@ -1814,16 +1835,16 @@ async function main() {  const opts = parseArgs(process.argv.slice(2));
     let wanted = opts.ref || null;
     if (!wanted) {
       try { wanted = resolveLatestTag(url); } catch (e) {
-        die(`cannot resolve the latest release tag (${e.message.split("\n")[0]}). Pass --ref <tag|main> explicitly, or --source . to install from the running tree.`, 2);
+        die(`cannot resolve the latest release tag (${e.message.split("\n")[0]}). Pass --ref <tag|dev> explicitly, or --source . to install from the running tree.`, 2);
       }
     }
-    if (!wanted) die("no release tags found on the repository — pass --ref main or --source .", 2);
-    if (wanted === `v${local}`) {
+    if (!wanted) die("no release tags found on the repository — pass --ref dev or --source .", 2);
+    if (wanted === `v${local}` && treeIsTag(url, wanted)) {
       installSource = { source: url.replace(/^https:\/\/github\.com\//, "github:").replace(/\.git$/, ""), ref: wanted, version: local };
     } else {
       const tmp = await mkdtemp(join(os.tmpdir(), "opencode-skill-"));
-      console.error(`fetching ${wanted} (running tree: v${local})…`);
-      const clone = spawnSync("git", ["clone", "--depth", "1", "--branch", wanted, url, tmp], { stdio: ["ignore", "ignore", "inherit"] });
+      console.error(`fetching ${wanted} (running tree: v${local}${wanted === `v${local}` ? ", not a clean checkout of the tag" : ""})…`);
+      const clone = spawnSync("git", ["-c", "advice.detachedHead=false", "clone", "--depth", "1", "--branch", wanted, url, tmp], { stdio: ["ignore", "ignore", "inherit"] });
       if (clone.status !== 0) { await rm(tmp, { recursive: true, force: true }); die(`clone of ${wanted} failed — check the ref name and your credentials, or use --source . to install from the running tree`, 2); }
       const before = await skillEntryHashes();
       const r = spawnSync(process.execPath, [join(tmp, "installer", "init.mjs"), ...process.argv.slice(2), "--source", tmp, "--install-ref", wanted], { stdio: "inherit" });

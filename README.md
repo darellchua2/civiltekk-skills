@@ -45,7 +45,7 @@ npx github:darellchua2/civiltekk-opencode-claude-skills                         
 npx github:darellchua2/civiltekk-opencode-claude-skills remove code-principles-skill
 ```
 
-**Versioning & rollback** — `add` installs from the **latest release tag** by default, never an untagged moving tree. Every installed skill dir carries a `.skill-source.json` provenance stamp (`source`, `ref`, `version`, `installedAt`, `files`), and `list installed` shows what you have vs. the latest release:
+**Versioning & rollback** — `add` installs from the **latest release tag** by default, never an untagged moving tree: it clones that tag unless the running tree is a clean checkout of the tag commit, so a skill that exists only on `dev` needs `--ref dev`. Every installed skill dir carries a `.skill-source.json` provenance stamp (`source`, `ref`, `version`, `installedAt`, `files`), and `list installed` shows what you have vs. the latest release:
 
 ```bash
 npx github:darellchua2/civiltekk-opencode-claude-skills add <skill>                 # latest vX.Y.Z release
