@@ -45,21 +45,22 @@ PRESETS="installer/provider-presets.json"
 }
 
 @test "register_provider_auth_merge_never_clobbers_existing_entries" {
-  local d; d="$(mktemp -d)"
+  local d="$BATS_TEST_TMPDIR"
   mkdir -p "$d/.local/share/opencode"
   printf '{"existing_provider": {"type": "api", "key": "keep"}}' > "$d/.local/share/opencode/auth.json"
-  HOME="$d" bash -c "source '$SETUP_SH' >/dev/null 2>&1; DRY_RUN=false; register_provider_auth new-provider newkey" >/dev/null 2>&1
+  env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u XDG_CACHE_HOME -u XDG_STATE_HOME HOME="$d" \
+    bash -c "source '$SETUP_SH' >/dev/null 2>&1; DRY_RUN=false; register_provider_auth new-provider newkey" >/dev/null 2>&1
   node -e '
     const a = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
     if (a.existing_provider.key !== "keep") throw new Error("clobbered existing entry");
     if (!a["new-provider"] || a["new-provider"].key !== "newkey") throw new Error("new entry missing");
   ' "$d/.local/share/opencode/auth.json"
-  rm -rf "$d"
 }
 
 @test "zai_capture_seeds_both_distinct_auth_ids" {
   local d; d="$(mktemp -d)"
   bash -c "export HOME='$d'; unset XDG_DATA_HOME XDG_CONFIG_HOME; export ZAI_API_KEY='testkey123'; source '$SETUP_SH' >/dev/null 2>&1
+           command_exists(){ return 1; }
            DRY_RUN=false; AUTO_ACCEPT=true; PROVIDER=zai; setup_provider_credentials" >/dev/null 2>&1
   node -e '
     const a = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
@@ -83,6 +84,7 @@ PRESETS="installer/provider-presets.json"
 @test "headless_env_var_seeds_openrouter_credential" {
   local d; d="$(mktemp -d)"
   bash -c "export HOME='$d'; unset XDG_DATA_HOME XDG_CONFIG_HOME; export OPENROUTER_API_KEY='or-key-1'; source '$SETUP_SH' >/dev/null 2>&1
+           command_exists(){ return 1; }
            DRY_RUN=false; AUTO_ACCEPT=true; PROVIDER=openrouter; setup_provider_credentials" >/dev/null 2>&1
   node -e '
     const a = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
