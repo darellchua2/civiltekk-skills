@@ -8,7 +8,7 @@
 
 - [x] `remove <skill> --dry-run` prints one JSON plan that carries `"dryRun": true` and the paths it would remove, and leaves the skill folder and its manifest entry in place
 - [ ] A dry-run `remove` writes nothing: no delete, no manifest rewrite, no by-product
-- [ ] Every other `init.mjs` subcommand that can write honours `--dry-run`; a gap the sweep finds is fixed the same way or reported
+- [x] Every other `init.mjs` subcommand that can write honours `--dry-run`; a gap the sweep finds is fixed the same way or reported
 - [x] A bats case in `tests/` asserts that the skill folder and its manifest entry survive `remove <skill> --dry-run` and that the output carries `"dryRun": true`
 - [ ] The repo's own gate is green on the final tree (registry `--check`, `node --check`, tarball guard, every `tests/*.bats`), with counts compared against the untouched base
 
@@ -39,14 +39,16 @@
 
 ### Phase 2: the preset-flow prune honours --dry-run
 
-- [ ] **2.1** Add the case `--prune --dry-run prunes nothing (#750)` to `tests/init.bats`, after the #561 case: install `tdd-workflow-skill` into `$TMP_PROJ`, preview a switch to `core` with `--prune --dry-run` (stdout must be one JSON doc whose skills do not hold the name), then prune-only `--prune --dry-run`; assert both notices name the folder and the folder and a byte-identical manifest survive.
+- [x] **2.1** Add the case `--prune --dry-run prunes nothing (#750)` to `tests/init.bats`, after the #561 case: install `tdd-workflow-skill` into `$TMP_PROJ`, preview a switch to `core` with `--prune --dry-run` (stdout must be one JSON doc whose skills do not hold the name), then prune-only `--prune --dry-run`; assert both notices name the folder and the folder and a byte-identical manifest survive.
     — **Why:** the sweep found the same gap one verb away: `--prune --dry-run` deleted every entry outside the new set and then printed `"dryRun": true`.
     — **Done when:** `bats tests/init.bats` reports this case `not ok` on the unmodified `installer/init.mjs` (stdout starts with `pruned 1 previously-installed entries`, so the JSON parse fails).
     — **Consumers affected:** gate only.
-- [ ] **2.2** Gate `doPrune()`: read `opts.dryRun`, skip the two `rm` calls and the legacy-dir sweep (new optional `dry` argument on `sweepLegacySkillCopies()`), and report the would-prune list on stderr; the real run is unchanged.
+    — **Done:** the case sits after the #561 case and failed on the unmodified `doPrune()` (`not ok 33`, at the stdout JSON parse, 47 of 48 ok); files: `tests/init.bats`; fixes: none
+- [x] **2.2** Gate `doPrune()`: read `opts.dryRun`, skip the two `rm` calls and the legacy-dir sweep (new optional `dry` argument on `sweepLegacySkillCopies()`), and report the would-prune list on stderr; the real run is unchanged.
     — **Why:** stderr keeps a `--prune --dry-run` preset flow's stdout the one JSON doc `writeInstall` prints after the prune.
     — **Done when:** the 2.1 case passes and the real-prune cases still pass (`tests/init.bats` #561 and the `:129` preset-prune case).
     — **Consumers affected:** preset/init flow `--prune` users: a dry run no longer deletes and its notice moves to stderr.
+    — **Done:** `doPrune()` reads `opts.dryRun`: no `rm`, the legacy sweep reports instead of deleting (its new `dry` argument), and the would-prune list goes to stderr; the 2.1 case passes and the real-prune cases pass (#561 and the `:129` preset-prune case; 10 affected files, 126 ok, 0 not ok); files: `installer/init.mjs`; fixes: none
 
 ### Phase 3: Verification
 
@@ -89,3 +91,4 @@ None.
 
 LOG Plan review (2026-12-06): triage selected no reviewer. No cross-module consumer: every caller of `cmdRemove()`, `doPrune()` and `sweepLegacySkillCopies()` is in `installer/init.mjs`, and `deploy/setup.sh` reaches the installer only through `add`, `update` and `prune`. No frontend files. Requirements gate skipped: five concrete ACs on a bug ticket, and the "or reported" branch of AC 3 is settled by the sweep table in Technical Notes.
 LOG Phase 1 gate, fix-on-fail 1/3: the lint axis read FAIL on `PLANS/PLAN-750.md:87: new blank line at EOF`, the PLAN commit's trailing blank line. Removed in this commit; the range check reads the fix only once committed, so the lint axis was re-run on the commit before the push.
+GATE 1fd65c37 tier=light lint=t typecheck=n.a build=- unit=t e2e=-

@@ -876,14 +876,15 @@ function generateAgentsMd(sel, reg) {
 // silently orphan pre-flip copies — both dirs stay discovered (OpenCode
 // unions skills across locations; pi scans .agents/skills too). Only
 // prev-manifest-owned names being (re)installed or pruned are swept;
-// anything this tool didn't write is never touched.
-async function sweepLegacySkillCopies(project, pCfg, names, mode) {
+// anything this tool didn't write is never touched. `dry` reports a legacy copy
+// without deleting it (#750).
+async function sweepLegacySkillCopies(project, pCfg, names, mode, dry = false) {
   const swept = [];
   for (const legacyDir of pCfg.legacyProjectSkillsDirs || []) {
     for (const sname of names) {
       const d = join(project, legacyDir, sname);
       if (existsSync(d)) {
-        await rm(d, { recursive: true, force: true });
+        if (!dry) await rm(d, { recursive: true, force: true });
         swept.push(mode === "prune" ? `skills/${sname}/ (legacy ${legacyDir}/)` : `skills/${sname}/ migrated from ${legacyDir}/`);
       }
     }
@@ -891,7 +892,8 @@ async function sweepLegacySkillCopies(project, pCfg, names, mode) {
   return swept;
 }
 
-// Phase 3.7: prune manifest-owned entries not in the new set
+// Phase 3.7: prune manifest-owned entries not in the new set. Honors --dry-run
+// (#750): the would-prune list is reported and nothing is deleted.
 export async function doPrune(sel, opts) {
   const project = resolve(opts.project || process.cwd());
   if (opts.target && !TARGET_VALUES.includes(opts.target))
@@ -907,19 +909,28 @@ export async function doPrune(sel, opts) {
   const manifestFile = join(dirname(agentsDir), ".opencode-init.manifest.json");
   const prev = await readJsonMaybe(manifestFile);
   if (!prev) die("no manifest found — nothing to prune (civiltekk-init has not installed here).");
+  const dry = !!opts.dryRun;
   const keep = { agents: new Set(sel.agents), skills: new Set(sel.skills) };
   const removed = [];
   for (const stem of (prev.agents || [])) {
     if (keep.agents.has(stem)) continue;
     const f = join(agentsDir, `${stem}.md`);
-    if (existsSync(f)) { await rm(f, { force: true }); removed.push(`agents/${stem}.md`); }
+    if (existsSync(f)) { if (!dry) await rm(f, { force: true }); removed.push(`agents/${stem}.md`); }
   }
   for (const sname of (prev.skills || [])) {
     if (keep.skills.has(sname)) continue;
     const d = join(skillsDir, sname);
-    if (existsSync(d)) { await rm(d, { recursive: true, force: true }); removed.push(`skills/${sname}/`); }
+    if (existsSync(d)) { if (!dry) await rm(d, { recursive: true, force: true }); removed.push(`skills/${sname}/`); }
   }
-  removed.push(...await sweepLegacySkillCopies(project, pCfg, (prev.skills || []).filter((n) => !keep.skills.has(n)), "prune"));
+  removed.push(...await sweepLegacySkillCopies(project, pCfg, (prev.skills || []).filter((n) => !keep.skills.has(n)), "prune", dry));
+  if (dry) {
+    // stderr, so a --prune --dry-run preset flow keeps stdout the one JSON doc
+    // writeInstall prints after this
+    console.error(`would prune ${removed.length} previously-installed entries not in the new set (dry run: nothing removed):`);
+    for (const r of removed) console.error(`  - ${r}`);
+    if (!removed.length) console.error("  (nothing to prune)");
+    return;
+  }
   console.log(`pruned ${removed.length} previously-installed entries not in the new set:`);
   for (const r of removed) console.log(`  - ${r}`);
   if (!removed.length) console.log("  (nothing to prune)");
