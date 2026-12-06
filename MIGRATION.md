@@ -453,3 +453,28 @@ Same timing as above: `remove` works from the install manifest at any time;
   (`LEARNINGS_AUTOINJECT_DEFAULT=off`, or `/learnings-off` per session).
 - Redeploy (`./deploy/setup.sh`) to pick up the new user-level `AGENTS.md`
   memory pointer.
+
+---
+
+## `learnings-autoinject` defaults to off; `setup.sh` stops provisioning `LEARNINGS` (#751)
+
+**Behavior change.** Two leftovers of the retired `LEARNINGS` workflow close:
+
+- `deploy/setup.sh` no longer has a learnings step. No deploy (full, quick or
+  `--skills-only`) creates `~/.config/opencode/learnings/` or its `_index.md`
+  template any more.
+- The `learnings-autoinject` plugin still ships, deprecated, but now defaults
+  to **off**. A fresh install injects no `LEARNINGS` manifest.
+
+**Affected:** only repos that still keep a `LEARNINGS/` directory and relied
+on the manifest reaching the system prompt. Everyone else sees no change.
+
+To keep auto-inject for such a repo, enable it explicitly:
+
+- per environment: `LEARNINGS_AUTOINJECT_DEFAULT=on` (global default), or
+- per session: `/learnings-on` (`/learnings-off` turns it back off,
+  `/learnings-refresh` rebuilds the manifest).
+
+A user-level `~/.config/opencode/learnings/` directory created by an earlier
+deploy is left in place; `setup.sh` no longer creates or manages it. Retire it
+with the retire route of `civiltekk-memory-skill`, or delete it by hand.
