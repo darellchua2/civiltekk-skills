@@ -7,10 +7,10 @@
 ## Acceptance Criteria
 
 - [x] `remove <skill> --dry-run` prints one JSON plan that carries `"dryRun": true` and the paths it would remove, and leaves the skill folder and its manifest entry in place
-- [ ] A dry-run `remove` writes nothing: no delete, no manifest rewrite, no by-product
+- [x] A dry-run `remove` writes nothing: no delete, no manifest rewrite, no by-product
 - [x] Every other `init.mjs` subcommand that can write honours `--dry-run`; a gap the sweep finds is fixed the same way or reported
 - [x] A bats case in `tests/` asserts that the skill folder and its manifest entry survive `remove <skill> --dry-run` and that the output carries `"dryRun": true`
-- [ ] The repo's own gate is green on the final tree (registry `--check`, `node --check`, tarball guard, every `tests/*.bats`), with counts compared against the untouched base
+- [x] The repo's own gate is green on the final tree (registry `--check`, `node --check`, tarball guard, every `tests/*.bats`), with counts compared against the untouched base
 
 ## Dependency & Consumer Map
 
@@ -52,10 +52,11 @@
 
 ### Phase 3: Verification
 
-- [ ] **3.1** Run the full gate on the final tree with `HOME` under `/tmp/opencode/`: `node --check` on the `.mjs` files, `jq . package.json`, the npx tarball guard, `build-registry --check`, every `tests/*.bats` file; then the end-to-end proof (`npm pack` the tree, run the packed CLI through `npm exec`): `remove --dry-run` prints the plan and leaves a size+mtime snapshot of the throwaway `HOME` unchanged, a real `remove` deletes, and both `--prune --dry-run` forms leave the project snapshot unchanged.
+- [x] **3.1** Run the full gate on the final tree with `HOME` under `/tmp/opencode/`: `node --check` on the `.mjs` files, `jq . package.json`, the npx tarball guard, `build-registry --check`, every `tests/*.bats` file; then the end-to-end proof (`npm pack` the tree, run the packed CLI through `npm exec`): `remove --dry-run` prints the plan and leaves a size+mtime snapshot of the throwaway `HOME` unchanged, a real `remove` deletes, and both `--prune --dry-run` forms leave the project snapshot unchanged.
     — **Why:** `cmdRemove` and `doPrune` are the only writers on their paths, but the suite is the PR CI and nothing else exercises the packed tree users actually run; the snapshot is the "writes nothing" proof, not a folder check.
     — **Done when:** the non-bats axes pass; every bats file exits 0 with `not ok` 0 and `ok` equal to the baseline plus the two new cases; in the packed-tree proof each `SNAPSHOT-OK` line reads `unchanged` for a dry run and the real `remove` reports the folder gone.
     — **Consumers affected:** none (verification).
+    — **Done:** full gate on the clean tree `65d32e8c`: `node --check`, `jq . package.json`, `git diff --check` and the tarball guard ok; registry `--check` ok; 64 bats files 793 ok, 0 not ok, 1 skip (the baseline's 791 plus the two new cases); packed-tree proof through `npm exec` on the `npm pack` output: eight dry-run snapshots unchanged (packed and checkout `remove --dry-run`, not found, no manifest, `pluginsRemain`, a two-target agent, preset `--prune`, prune-only), the real `remove` deleted the folder and the real prune-only deleted everything; files: none; fixes: none
 
 ## Technical Notes
 
@@ -92,3 +93,7 @@ None.
 LOG Plan review (2026-12-06): triage selected no reviewer. No cross-module consumer: every caller of `cmdRemove()`, `doPrune()` and `sweepLegacySkillCopies()` is in `installer/init.mjs`, and `deploy/setup.sh` reaches the installer only through `add`, `update` and `prune`. No frontend files. Requirements gate skipped: five concrete ACs on a bug ticket, and the "or reported" branch of AC 3 is settled by the sweep table in Technical Notes.
 LOG Phase 1 gate, fix-on-fail 1/3: the lint axis read FAIL on `PLANS/PLAN-750.md:87: new blank line at EOF`, the PLAN commit's trailing blank line. Removed in this commit; the range check reads the fix only once committed, so the lint axis was re-run on the commit before the push.
 GATE 1fd65c37 tier=light lint=t typecheck=n.a build=- unit=t e2e=-
+GATE 65d32e8c tier=light lint=t typecheck=n.a build=- unit=t e2e=-
+LOG Full verification at exit: ticket exit gate (3.1) on the implementation commit `65d32e8c`; every axis ran in a throwaway HOME under /tmp/opencode/.
+GATE 65d32e8c tier=full lint=t typecheck=n.a build=t unit=t e2e=t
+LOG Code review (2026-12-06), inline, `origin/dev...feat/750`: 0 Critical, 0 Major, 4 Minor (the plan loop joins each path twice; `doPrune()` carries two near-identical report blocks; `manifest.path` is constant per HOME; the dry no-manifest note omits the adoption hint the real run prints). Direct-caller coverage complete: `sweepLegacySkillCopies()` (`writeInstall()`, `doPrune()`), `doPrune()` (both `main()` call sites), `cmdRemove()` (the `remove`/`rm` dispatch). No fix, so no re-gate. No requirements gaps. Capture candidates went back to the orchestrator.
