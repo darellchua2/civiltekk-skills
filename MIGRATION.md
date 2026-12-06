@@ -471,7 +471,8 @@ on the manifest reaching the system prompt. Everyone else sees no change.
 
 To keep auto-inject for such a repo, enable it explicitly:
 
-- per environment: `LEARNINGS_AUTOINJECT_DEFAULT=on` (global default), or
+- per environment: `LEARNINGS_AUTOINJECT_DEFAULT=on` in the environment OpenCode
+  starts from (the plugin reads it once, when it loads), or
 - per session: `/learnings-on` (`/learnings-off` turns it back off,
   `/learnings-refresh` rebuilds the manifest).
 
