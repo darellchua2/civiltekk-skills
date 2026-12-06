@@ -327,6 +327,38 @@ EOC
   [ ! -e "$TMP_PROJ/.opencode/skills/tdd-workflow-skill" ]
 }
 
+@test "--prune --dry-run prunes nothing (#750)" {
+  # #750: doPrune never read opts.dryRun — the same gap one verb away. A preset
+  # switch previewed with --prune --dry-run deleted every entry the new preset
+  # does not hold, then printed "dryRun": true. The real prune stays pinned by
+  # the #561 case above (positive control against an over-gate).
+  export HOME="$TMP_PROJ/home"
+  mkdir -p "$HOME"
+  $INIT add tdd-workflow-skill --project "$TMP_PROJ" --yes >/dev/null 2>&1
+  local skill_dir="$TMP_PROJ/.agents/skills/tdd-workflow-skill"
+  local manifest="$TMP_PROJ/.opencode/.opencode-init.manifest.json"
+  [ -d "$skill_dir" ]
+  local before
+  before=$(cat "$manifest")
+  # core does not hold tdd-workflow-skill, so a real --prune deletes it
+  run bash -c "$INIT --project '$TMP_PROJ' --preset core --yes --prune --dry-run 2>/dev/null"
+  [ "$status" -eq 0 ]
+  # stdout is the one dry-run JSON doc; the would-prune list goes to stderr
+  echo "$output" | python3 -c "
+import json, sys
+doc = json.load(sys.stdin)
+assert doc['dryRun'] is True and 'tdd-workflow-skill' not in doc['skills'], doc
+"
+  run $INIT --project "$TMP_PROJ" --preset core --yes --prune --dry-run
+  echo "$output" | grep -q "dry run: nothing removed"
+  echo "$output" | grep -q "skills/tdd-workflow-skill/"
+  # prune-only mode passes through the same gate
+  run $INIT --project "$TMP_PROJ" --prune --dry-run
+  echo "$output" | grep -q "dry run: nothing removed"
+  [ -d "$skill_dir" ]
+  [ "$(cat "$manifest")" = "$before" ]
+}
+
 @test "add -g/--global installs user scope (npx-skills alias, #563)" {
   export HOME="$TMP_PROJ/home"
   mkdir -p "$HOME"
@@ -398,6 +430,39 @@ EOC
   run $INIT rm tdd-workflow-skill
   [ "$status" -eq 0 ]
   [ ! -e "${HOME}/.config/opencode/skills/tdd-workflow-skill" ]
+}
+
+@test "remove --dry-run prints the plan and writes nothing (#750)" {
+  # #750: cmdRemove never read opts.dryRun, so a preview of a skill-set switch
+  # deleted installed skills for real. The real remove stays pinned by the #564
+  # rm-alias case above (positive control against an over-gate).
+  export HOME="$TMP_PROJ/home"
+  mkdir -p "$HOME"
+  $INIT add tdd-workflow-skill -g --yes >/dev/null 2>&1
+  local skill_dir="$HOME/.config/opencode/skills/tdd-workflow-skill"
+  local manifest="$HOME/.config/opencode/.skill-manifest.json"
+  [ -d "$skill_dir" ]
+  local before
+  before=$(cat "$manifest")
+  run $INIT remove tdd-workflow-skill --dry-run
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -q '"dryRun": true'
+  # bats merges stderr into $output — strip notices so python parses pure JSON
+  echo "$output" | sed -n '/^{/,$p' | python3 -c "
+import json, sys
+plan = json.load(sys.stdin)
+assert plan['dryRun'] is True and plan['scope'] == 'user', plan
+assert plan['paths'] == ['$skill_dir'], plan
+assert plan['manifest']['skills'] is True, plan
+assert plan['manifest']['entry']['type'] == 'skill' and 'opencode' in plan['manifest']['entry']['targets'], plan
+"
+  [ -d "$skill_dir" ]
+  grep -q 'tdd-workflow-skill' "$manifest"
+  [ "$(cat "$manifest")" = "$before" ]
+  # every dry-run outcome is one JSON doc, names the manifest does not know too
+  run $INIT remove no-such-skill --dry-run
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -q '"dryRun": true'
 }
 
 @test "list/ls command spellings mirror --list (#564)" {
