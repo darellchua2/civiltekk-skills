@@ -18,11 +18,11 @@ OpenCode did not auto-scan `LEARNINGS/` directories — the git-committed
 markdown files were never surfaced automatically. This plugin automated that
 discovery step for the retired per-fix note workflow.
 
-## Toggle (enabled by default)
+## Toggle (disabled by default)
 
 | Control | Effect |
 |---------|--------|
-| `LEARNINGS_AUTOINJECT_DEFAULT=off` | Disable globally (default `on`) |
+| `LEARNINGS_AUTOINJECT_DEFAULT=on` | Enable globally (default `off`) |
 | `/learnings-off` | Disable for the current session |
 | `/learnings-on` | Re-enable for the current session |
 | `/learnings` | Report current state + file count |
@@ -34,7 +34,7 @@ Per-session overrides take precedence over the env-var default.
 
 | Var | Default | Purpose |
 |-----|---------|---------|
-| `LEARNINGS_AUTOINJECT_DEFAULT` | `on` | Global on/off |
+| `LEARNINGS_AUTOINJECT_DEFAULT` | `off` | Global on/off |
 | `LEARNINGS_AUTOINJECT_USER` | `off` | Also scan `~/.config/opencode/learnings/` (user-level) |
 | `LEARNINGS_AUTOINJECT_OFF` | *(built-in regex)* | Agent names to exclude (read-only/research agents) |
 | `LEARNINGS_AUTOINJECT_MAX` | `30` | Cap on files included in the manifest |

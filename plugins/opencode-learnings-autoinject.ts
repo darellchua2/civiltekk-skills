@@ -5,6 +5,8 @@
 //   "OpenCode does NOT auto-scan LEARNINGS/ directories."
 // Deprecated (#748): kept only for repos that still run LEARNINGS/ —
 // civiltekk-memory-skill replaces it; its retire route removes the config.
+// Off by default (#751): a fresh install injects nothing. Enable with
+// LEARNINGS_AUTOINJECT_DEFAULT=on or /learnings-on.
 // Injects only the titles+paths index (~200-400 tokens); the model `read()`s
 // full bodies on demand.
 //
@@ -22,7 +24,7 @@
 // glob-discovered by OpenCode v2, same as v1.
 //
 // ── Env vars ───────────────────────────────────────────────────────────────────
-//   LEARNINGS_AUTOINJECT_DEFAULT  — on|off  (default: on)   global default state
+//   LEARNINGS_AUTOINJECT_DEFAULT  — on|off  (default: off)  global default state
 //   LEARNINGS_AUTOINJECT_USER     — on|off  (default: off)  also scan user-level dir
 //   LEARNINGS_AUTOINJECT_OFF      — regex of agent names to EXCLUDE (default: read-only/research agents)
 //   LEARNINGS_AUTOINJECT_MAX      — number  (default: 30)   cap files in manifest
@@ -40,7 +42,7 @@ function parseBoolEnv(name: string, fallback: boolean): boolean {
   return fallback;
 }
 
-const DEFAULT_ENABLED = parseBoolEnv('LEARNINGS_AUTOINJECT_DEFAULT', true);
+const DEFAULT_ENABLED = parseBoolEnv('LEARNINGS_AUTOINJECT_DEFAULT', false);
 const USER_LEVEL_ENABLED = parseBoolEnv('LEARNINGS_AUTOINJECT_USER', false);
 const MAX_FILES = (() => {
   const n = parseInt(process.env.LEARNINGS_AUTOINJECT_MAX || '', 10);
@@ -80,7 +82,7 @@ const MARKER = 'LEARNINGS AUTOINJECT';
 const sessionEnabled = new Map();   // sessionID → boolean (overridden via /learnings-on|off)
 const sessionManifest = new Map();  // sessionID → string | null (cached; rebuilt on /learnings-refresh)
 
-function isOn(sessionID: string): boolean {
+function isOn(sessionID?: string): boolean {
   if (sessionID && sessionEnabled.has(sessionID)) return sessionEnabled.get(sessionID);
   return DEFAULT_ENABLED;
 }
@@ -250,7 +252,9 @@ export default {
     // off-set + idempotency. The v2 event carries agent + sessionID directly.
     await ctx.session.hook('context', (event: any) => {
       const sessionID = event?.sessionID;
-      if (sessionID && !isOn(sessionID)) return;
+      // An event without a session id has no per-session override, so it
+      // follows the global default like every other event (#751).
+      if (!isOn(sessionID)) return;
 
       const agent = event?.agent;
       if (isInOffSet(agent)) return;
