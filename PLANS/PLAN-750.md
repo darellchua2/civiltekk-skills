@@ -1,0 +1,87 @@
+# PLAN: remove --dry-run prints a plan and writes nothing
+
+**Branch**: feat/750
+**Issue**: https://github.com/darellchua2/civiltekk-skills/issues/750
+**Base**: dev (`c42716c4`)
+
+## Acceptance Criteria
+
+- [ ] `remove <skill> --dry-run` prints one JSON plan that carries `"dryRun": true` and the paths it would remove, and leaves the skill folder and its manifest entry in place
+- [ ] A dry-run `remove` writes nothing: no delete, no manifest rewrite, no by-product
+- [ ] Every other `init.mjs` subcommand that can write honours `--dry-run`; a gap the sweep finds is fixed the same way or reported
+- [ ] A bats case in `tests/` asserts that the skill folder and its manifest entry survive `remove <skill> --dry-run` and that the output carries `"dryRun": true`
+- [ ] The repo's own gate is green on the final tree (registry `--check`, `node --check`, tarball guard, every `tests/*.bats`), with counts compared against the untouched base
+
+## Dependency & Consumer Map
+
+| Node (file/module) | Depends on (must precede) | Consumers (who depends on this) | Change risk |
+|---------------------|---------------------------|---------------------------------|-------------|
+| `installer/init.mjs` `cmdRemove()` (`:1577`) | — | CLI `remove` / `rm` dispatch (`:1935-1936`). No script calls it: `deploy/`, `skills/` and `README.md` hold no `remove` invocation. Real run pinned by `tests/init.bats` (#564 rm alias) and the remove cases of `tests/{agents,claude,copilot,kilo,kimi,zcode}_target.bats` | medium: destructive verb; dry-run output goes from one prose line to a JSON doc |
+| `installer/init.mjs` `doPrune()` (`:895`) | — | preset/init flow `--prune` (`main()` `:1981`) and prune-only mode (`:1960`); CLI only. Real run pinned by `tests/init.bats` (#561 and the `:129` preset-prune case) | medium: destructive path |
+| `installer/init.mjs` `sweepLegacySkillCopies()` (`:880`) | — | `writeInstall()` (`:618`, already behind `!dry`) and `doPrune()` (`:922`) | low: one optional argument whose default deletes as before |
+| `skills/civiltekk-skills-assistant/references/retire.md` §4 (`:98-111`) | — | documents `remove <old-name>` and `prune --dry-run` for installed copies, and names the preset flow with `--prune` as the way project installs are removed | none: every statement there stays true, no edit |
+| `tests/init.bats` | 1.2, 2.2 | gate | low |
+
+## Implementation Phases
+
+### Phase 1: remove --dry-run prints a plan and writes nothing
+
+- [ ] **1.1** Add the case `remove --dry-run prints the plan and writes nothing (#750)` to `tests/init.bats`, after the #564 rm-alias case: install `tdd-workflow-skill` in a swapped `HOME`, run `remove tdd-workflow-skill --dry-run`, and assert the output carries `"dryRun": true`, parses as one JSON doc with `scope` `user`, `paths` equal to the installed folder and a manifest record for the name, that the folder and a byte-identical manifest survive, and that a name the manifest does not know also answers with a `"dryRun": true` doc.
+    — **Why:** the regression has to be observable before the fix; on the unmodified tree this exact run deletes the skill.
+    — **Done when:** `bats tests/init.bats` reports this case `not ok` on the unmodified `installer/init.mjs` (it fails at the `"dryRun": true` grep because the run prints `removed 'tdd-workflow-skill' from user scope.`).
+    — **Consumers affected:** gate only.
+- [ ] **1.2** Restructure `cmdRemove()` into plan then apply: compute read-only the agent files and skill folders that exist (every `TARGETS` row), the manifest record and the shipped plugin artifacts that stay; with `opts.dryRun` print `{ dryRun: true, scope: "user", name, paths, manifest, pluginsRemain?, note? }` (update's dry-run shape, `:1778`) and return before the first write; a real run deletes the planned paths and keeps its prose.
+    — **Why:** every write now sits after one dry return, so a later edit cannot add an ungated delete ahead of it, and the JSON doc is what `--help` already promises every command ("preview, write nothing").
+    — **Done when:** the 1.1 case passes and the real-remove cases still pass (`tests/init.bats` #564, the remove cases of `tests/{agents,claude,copilot,kilo,kimi,zcode}_target.bats`).
+    — **Consumers affected:** people running `remove`/`rm --dry-run`: the output changes from one prose line to a JSON doc and nothing parses it; the real run's output is unchanged.
+
+### Phase 2: the preset-flow prune honours --dry-run
+
+- [ ] **2.1** Add the case `--prune --dry-run prunes nothing (#750)` to `tests/init.bats`, after the #561 case: install `tdd-workflow-skill` into `$TMP_PROJ`, preview a switch to `core` with `--prune --dry-run` (stdout must be one JSON doc whose skills do not hold the name), then prune-only `--prune --dry-run`; assert both notices name the folder and the folder and a byte-identical manifest survive.
+    — **Why:** the sweep found the same gap one verb away: `--prune --dry-run` deleted every entry outside the new set and then printed `"dryRun": true`.
+    — **Done when:** `bats tests/init.bats` reports this case `not ok` on the unmodified `installer/init.mjs` (stdout starts with `pruned 1 previously-installed entries`, so the JSON parse fails).
+    — **Consumers affected:** gate only.
+- [ ] **2.2** Gate `doPrune()`: read `opts.dryRun`, skip the two `rm` calls and the legacy-dir sweep (new optional `dry` argument on `sweepLegacySkillCopies()`), and report the would-prune list on stderr; the real run is unchanged.
+    — **Why:** stderr keeps a `--prune --dry-run` preset flow's stdout the one JSON doc `writeInstall` prints after the prune.
+    — **Done when:** the 2.1 case passes and the real-prune cases still pass (`tests/init.bats` #561 and the `:129` preset-prune case).
+    — **Consumers affected:** preset/init flow `--prune` users: a dry run no longer deletes and its notice moves to stderr.
+
+### Phase 3: Verification
+
+- [ ] **3.1** Run the full gate on the final tree with `HOME` under `/tmp/opencode/`: `node --check` on the `.mjs` files, `jq . package.json`, the npx tarball guard, `build-registry --check`, every `tests/*.bats` file; then the end-to-end proof (`npm pack` the tree, run the packed CLI through `npm exec`): `remove --dry-run` prints the plan and leaves a size+mtime snapshot of the throwaway `HOME` unchanged, a real `remove` deletes, and both `--prune --dry-run` forms leave the project snapshot unchanged.
+    — **Why:** `cmdRemove` and `doPrune` are the only writers on their paths, but the suite is the PR CI and nothing else exercises the packed tree users actually run; the snapshot is the "writes nothing" proof, not a folder check.
+    — **Done when:** the non-bats axes pass; every bats file exits 0 with `not ok` 0 and `ok` equal to the baseline plus the two new cases; in the packed-tree proof each `SNAPSHOT-OK` line reads `unchanged` for a dry run and the real `remove` reports the folder gone.
+    — **Consumers affected:** none (verification).
+
+## Technical Notes
+
+- Line references are on `dev` at `c42716c4` (the ticket cites `f2c95e87`): `cmdRemove` `:1577`, dispatch `:1935-1936`, `dryRun` in `BOOL_FLAGS` `:210`, update's dry-run doc `:1778`.
+- **Sweep: every writer in `installer/` against `--dry-run`** (`grep -n 'await \(writeFile\|rm\|mkdir\|cp\|copyFile\|mkdtemp\|rename\)(' installer/*.mjs`, then each site traced to its guard):
+
+  | Writer | Reached from | `--dry-run` |
+  |---|---|---|
+  | `writeInstall()` `:591` | preset/init flow, `add --project` | honours: returns at `:674` before any write; the legacy sweep sits behind `!dry` (`:617`) |
+  | `writeUserScopeInstall()` `:1042` (with `writeSkillSidecar`, `shipPluginArtifacts`, `permitMerge`) | `add`, user scope | honours: returns at `:1052` |
+  | `cmdUpdate()` `:1627` | `update` | honours: `dry` at `:1662`, `prune && !dry` at `:1671`, `!dry` at `:1732`, JSON at `:1777` |
+  | `cmdPrune()` `:1813` | `prune` | honours: `:1826`, `:1840` |
+  | `stampMissingRef()` `:114` | version router only | unreachable: the router needs `!opts.dryRun` (`:1865`) |
+  | `cmdRemove()` `:1577` | `remove`, `rm` | **did not** — the ticket |
+  | `doPrune()` `:895` with `sweepLegacySkillCopies()` `:880` | preset flow `--prune` (`:1981`), prune-only (`:1960`) | **did not** — the sweep finding; reproduced on the base tree: `--preset docs --yes --prune --dry-run` deleted 3 agents and 20 skills, prune-only `--prune --dry-run` deleted the rest |
+
+  `resolve-models.mjs` gates every write on `!O.dryRun` (`:175`, `:400`, `:431`, `:474`). The `tui-primitives.mjs` CLI offers no `--dry-run` flag and writes only its explicit `--out`.
+- **Found and not changed** (no write, outside this ticket): `prune --dry-run` prints its report as prose on stdout (`:1841`), pinned by `tests/test_prune_verb.bats`; `add --dry-run` from a checkout previews the running tree while a real `add` without `--ref` installs the latest tag, because the router skips dry runs (`:1865`).
+- **Safety**: every test, dry run and repro for this ticket runs with `HOME` under `/tmp/opencode/`. The suite is not self-isolating: `tests/test_provider_credentials.bats` writes `auth.json` through `XDG_DATA_HOME` when that variable is exported, so the gate env sets `HOME` and `XDG_CONFIG_HOME` only, as the pipeline rule and CI do.
+- **Baseline on the untouched tree `c42716c4`**, same env and the pinned `tests/lib/bats-core` (`d9faff0d`): 64 files, 791 ok, 0 not ok, 1 skip (`test_setup_flavor.bats`, a desktop-CLI condition this env does not meet); `node --check`, the tarball guard and `build-registry --check` pass. The exit gate must read 793 ok, 0 not ok, 1 skip.
+
+## Dependencies
+
+None.
+
+## Risks & Mitigation
+
+- **Dry-run output changes shape** (prose to JSON for `remove --dry-run`): nothing parses it; the real run's lines are unchanged and pinned by the existing remove cases.
+- **The real run deletes from the computed plan** instead of probing again: same `existsSync` predicate, and the seven real-remove cases run in both the phase gate and the exit gate.
+- **A second ungated writer could be added later**: each fix has a case that fails without its gate, and the sweep table above is the checklist for the next `init.mjs` writer.
+
+## Trace
+
