@@ -66,3 +66,4 @@
 - Step 7: The requirements check found no gaps. Architecture review identified a real npm invocation in the proposed positive control; the test uses a stub instead.
 - Step 8: The final gate is static by user instruction. **Run bats tests** in PR CI supplies the runtime evidence.
 - Step 9: Reviewed credential data flow, both profile branches, the hook handoff, and all direct callers. Added protections for the test subprocesses and checks for unexpected OpenCode and npm calls. No outstanding Critical or Major findings.
+- GATE 2d77c3e4 tier=static lint=t unit=deferred-to-PR-CI shellcheck=unavailable
