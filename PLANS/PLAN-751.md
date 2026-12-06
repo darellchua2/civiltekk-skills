@@ -6,10 +6,10 @@
 
 ## Acceptance Criteria
 
-- [ ] A dry run of `deploy/setup.sh` on a clean `$HOME` creates no `learnings/` directory and no `_index.md`
-- [ ] A fresh install doesn't inject a LEARNINGS manifest unless explicitly enabled
-- [ ] README reviewer-union and protocol counts match disk, guarded by a test
-- [ ] `bats tests/` green; no new tests beyond the guard
+- [x] A dry run of `deploy/setup.sh` on a clean `$HOME` creates no `learnings/` directory and no `_index.md`
+- [x] A fresh install doesn't inject a LEARNINGS manifest unless explicitly enabled
+- [x] README reviewer-union and protocol counts match disk, guarded by a test
+- [x] `bats tests/` green; no new tests beyond the guard
 
 ## AC reconciliation with the ticket's numbers
 
@@ -98,10 +98,11 @@ _Every step MUST be atomic and carry rationale. Reject any step missing a "Why".
 
 ### Phase 4: Verification
 
-- [ ] **4.1** Run the dry-run proof on a clean throwaway `HOME` for the three modes that carry the step today (`--skills-only --dry-run`, `--dry-run --yes`, `--quick --dry-run --yes`), then the full exit gate.
+- [x] **4.1** Run the dry-run proof on a clean throwaway `HOME` for the three modes that carry the step today (`--skills-only --dry-run`, `--dry-run --yes`, `--quick --dry-run --yes`), then the full exit gate.
     — **Why:** AC 1 needs evidence on disk from the real script, and the push invariant needs a green `tier=full` memo on the final implementation commit.
     — **Done when:** the proof reports 0 transcript lines for the learnings step and an empty `find "$HOME" -name _index.md -o -name learnings` in all three modes; the full gate matches the baseline with 0 `not ok`. Fails before the edit: 17 transcript lines per mode (recorded on the base).
     — **Consumers affected:** none (verification).
+    — **Done:** the proof ran on clean throwaway homes at `68bfb98f` in the three modes; each exits 0 with its plan completed, names no learnings step (0 transcript lines, 17 on the base) and an empty `find`; the plugin's 4 deploy lines remain; the exit gate on the same tree reports 64 files, 793 ok, 0 not ok, 1 skip; files: none; fixes: after a server restart the first attempt reported zero cases because nvm's bin dir had dropped from the session PATH; the harness now pins the toolchain and treats a missing runner as inconclusive
 
 ## Technical Notes
 
@@ -130,3 +131,6 @@ LOG Plan review (2026-12-06): triage selected the architecture reviewer (cross-m
 - GATE 08490c00 tier=light phase=1: lint=t (git diff --check) typecheck=n.a build=- unit=t (5 README-reading suites: 52 ok, 0 not ok) e2e=-
 LOG Full gate for Phase 2: a deploy file changes (`deploy/setup.sh`), a critical-area anchor.
 - GATE 1783cc65 tier=full phase=2: lint=t (git diff --check; bash -n; jq) typecheck=t (node --check x3) build=t (registry --check; npm pack --dry-run tarball guard) unit=t (all tests/*.bats: 791 ok, 0 not ok, 1 skip) e2e=n.a
+- GATE 3ab40328 tier=light phase=3: lint=t (git diff --check) typecheck=n.a build=- unit=t (7 suites reading README.md or the plugins dir: 71 ok, 0 not ok) e2e=-
+LOG Full gate at the ticket exit, unconditionally. The base moved first (#750 and #761 merged as da4e54f6) and the branch was rebased onto it: df0f8441→dbe44f6e, 08490c00→22cdeb89, 1783cc65→7c4187f9, 3ab40328→68bfb98f. The base gained only `installer/init.mjs`, `tests/init.bats` and `PLANS/PLAN-750.md`, so no count input moved and the two phase memos above name pre-rebase commits. Test arithmetic: the base went from 791 to 793 ok with its two new cases; this change is −2 + 2.
+- GATE 68bfb98f tier=full phase=4: lint=t (git diff --check; bash -n; jq) typecheck=t (node --check x3) build=t (registry --check; npm pack --dry-run tarball guard) unit=t (all tests/*.bats: 793 ok, 0 not ok, 1 skip) e2e=n.a
