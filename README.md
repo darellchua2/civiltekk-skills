@@ -109,7 +109,7 @@ npx github:darellchua2/civiltekk-opencode-claude-skills --project . --preset rev
 | Preset | Use for |
 |--------|---------|
 | `core` | Minimal baseline (explorer + civiltekk-git-commits, civiltekk-memory, codegraph) |
-| `review` | Code quality gates (code/architecture/language reviewers + 26 skills) |
+| `review` | Code quality gates (code/architecture/language reviewers + 21 skills) |
 | `frontend` | Web frontend (Next.js/React/a11y + uiux-reviewer, responsive-audit) |
 | `backend` | Server / devops-lite (Python/DB/API/security + language-reviewer) |
 | `docs` | Document generation (documentation + coverage + office docs) |
@@ -248,7 +248,7 @@ Default state of every pack is **OFF**. Design history: [issue #268](https://git
 ./deploy/setup.ps1 -SkillProfile full   # Windows parity
 ```
 
-> **Interim workaround (#481):** the 4 reviewer agents' 26-skill union is temporarily primary-visible in lean because opencode v2.0.11 ignores agent-frontmatter `skill` allows in child sessions ([upstream anomalyco/opencode#50149](https://github.com/anomalyco/opencode/issues/50149)). This note is the deferral record.
+> **Interim workaround (#481):** the 4 reviewer agents' 23-skill union is temporarily primary-visible in lean because opencode v2.0.11 ignores agent-frontmatter `skill` allows in child sessions ([upstream anomalyco/opencode#50149](https://github.com/anomalyco/opencode/issues/50149)). This note is the deferral record.
 
 #### Installed a skill the primary session can't see?
 
@@ -353,7 +353,7 @@ Some subagents recognize natural-language triggers (e.g. "create pr", "pitch dec
 
 **Subagent nesting:** the shipped config (`deploy/opencode.json`) sets `subagent_depth: 3` (opencode default is 1) — required for the autoresearch delegation chains. Each level multiplies token cost; lower to 2 for tighter runs.
 
-**Iteration protocol (opt-in):** a 5-stage autoresearch loop (Understand → Hypothesize → Experiment → Evaluate → Log) that 29 skills can opt into — off by default; enable via `AUTORESEARCH_PROTOCOL=1`. Retrofitted skills emit mechanical `{"pass":bool,"score":N}` output and auto-revert failed experiments. Safety: `skills/autoresearch-core-skill/references/iteration-safety.md`.
+**Iteration protocol (opt-in):** a 5-stage autoresearch loop (Understand → Hypothesize → Experiment → Evaluate → Log) that 22 skills can opt into — off by default; enable via `AUTORESEARCH_PROTOCOL=1`. Retrofitted skills emit mechanical `{"pass":bool,"score":N}` output and auto-revert failed experiments. Safety: `skills/autoresearch-core-skill/references/iteration-safety.md`.
 </details>
 
 <details>

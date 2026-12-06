@@ -41,10 +41,12 @@ what disk says. Open PR #738 edits skill descriptions only: it touches no
 | `plugins/opencode-learnings-autoinject.README.md`, `README.md:284`, `README.md:373`, `MIGRATION.md` | the two behavior changes | readers | low: prose that states the old default or the old provisioning |
 | `README.md` count literals `:112`, `:251`, `:356` | — | `tests/test_count_drift.bats` (new derived guard); readers | low |
 | `tests/test_count_drift.bats` | exported `parseFrontmatter` (`installer/build-registry.mjs`), exported `resolveSelection` (`installer/init.mjs`), `installer/registry.json`, `installer/presets/pack-review.json`, `installer/dependency-map.json`, `agents/*.md`, `skills/*/SKILL.md` | gate (CI `test` job runs this file) | low: derives through the repo's own exports; no file in `installer/` changes |
+| `~/.config/opencode/learnings/` (user-level directory: produced by `setup_learnings_dir()`, read by `plugins/opencode-learnings-autoinject.ts:75,178-179` when `LEARNINGS_AUTOINJECT_USER=on`) | the producer's deletion in 2.1 | the plugin's user-level scan | low: the reader already tolerates a missing directory (`buildSection` returns null, `:159`); a fresh install simply has nothing to scan |
 
-No code change in one module is consumed by another module. Every consumer of
-the deleted function is a test or the executor in the same file, and the new
-guard only reads installer exports.
+Two cross-module edges exist and both are inspected. The plugin reads a
+directory that `setup.sh` stops producing, and it already tolerates its
+absence. The new guard reads installer exports without changing them. Every
+caller of the deleted function is a test or the executor in the same file.
 
 ## Implementation Phases
 
@@ -52,14 +54,16 @@ _Every step MUST be atomic and carry rationale. Reject any step missing a "Why".
 
 ### Phase 1: Guard the README's derived counts, then correct them
 
-- [ ] **1.1** Add to `tests/test_count_drift.bats` a `readme_derived_counts` derivation (review-preset closure, 4-reviewer union, protocol count), a `readme_derived_count_assert` helper pinning each number to its README phrase, the positive case `readme_reviewer_union_preset_closure_and_protocol_match_disk`, and the negative fixture `readme_derived_counts_guard_fails_on_each_drifted_literal`.
+- [x] **1.1** Add to `tests/test_count_drift.bats` a `readme_derived_counts` derivation (review-preset closure, 4-reviewer union, protocol count), a `readme_derived_count_assert` helper pinning each number to its README phrase, the positive case `readme_reviewer_union_preset_closure_and_protocol_match_disk`, and the negative fixture `readme_derived_counts_guard_fails_on_each_drifted_literal`.
     — **Why:** three README literals, covering two quantities, drifted for months without a failing test. The guard must exist and be seen failing on today's README before the README is corrected, which is the only proof it catches this drift class. The fixture is part of the guard (#758: a derived guard carries its committed negative fixture).
     — **Done when:** on the unmodified README, `bats --tap tests/test_count_drift.bats` prints `not ok` for `readme_reviewer_union_preset_closure_and_protocol_match_disk`, `ok` for `readme_derived_counts_guard_fails_on_each_drifted_literal`, and `ok` for every case that exists today. Fails before the edit: the helper does not exist, and `README.md` carries 26 / 26 / 29 against a derivation of 23 / 21 / 22.
     — **Consumers affected:** gate only (CI `test` job runs this file).
-- [ ] **1.2** Correct `README.md:112` from 26 to 21, `:251` from 26 to 23 and `:356` from 29 to 22, leaving each sentence otherwise untouched.
+    — **Done:** `readme_derived_counts` (prints 23 21 22 through `parseFrontmatter` and `resolveSelection`), `readme_derived_count_assert`, the positive case and a synthetic-README negative fixture added; on the unmodified README `bats --tap` printed `not ok 8 readme_reviewer_union_preset_closure_and_protocol_match_disk` and `ok 9 readme_derived_counts_guard_fails_on_each_drifted_literal`, the 7 earlier cases ok; files: `tests/test_count_drift.bats`; fixes: none
+- [x] **1.2** Correct `README.md:112` from 26 to 21, `:251` from 26 to 23 and `:356` from 29 to 22, leaving each sentence otherwise untouched.
     — **Why:** the pinned phrases must stay stable so the guard keeps matching; only the number changes.
-    — **Done when:** `bats --tap tests/test_count_drift.bats` reports 0 `not ok` (the case red in 1.1 turns `ok`), and `git diff --stat -- README.md` shows exactly 3 changed lines for this step. Fails before the edit: the positive case is `not ok` (evidence recorded in 1.1).
+    — **Done when:** `bats --tap tests/test_count_drift.bats` reports 0 `not ok` (the case red in 1.1 turns `ok`), and `git diff --numstat -- README.md` prints `3 3 README.md` (three lines replaced, none added or removed). Fails before the edit: the positive case is `not ok` (evidence recorded in 1.1).
     — **Consumers affected:** README readers; `tests/test_count_drift.bats`.
+    — **Done:** the three literals replaced, numbers only; `git diff --numstat -- README.md` printed `3 3 README.md`; `tests/test_count_drift.bats` 9 ok, 0 not ok; files: `README.md`; fixes: none
 
 ### Phase 2: Stop provisioning the LEARNINGS directory
 
@@ -76,7 +80,7 @@ _Every step MUST be atomic and carry rationale. Reject any step missing a "Why".
 
 - [ ] **3.1** In `plugins/opencode-learnings-autoinject.ts`, pass `false` as the `LEARNINGS_AUTOINJECT_DEFAULT` fallback, update the header comment, and make the `context`-hook gate read `if (!isOn(sessionID)) return;` so an event that carries no session id follows the global default too.
     — **Why:** a fresh install injects a manifest although nothing writes notes any more. The gate change is needed for the AC to hold on every path: with only the fallback flipped, the `sessionID &&` short-circuit still lets a session-less event inject (measured: 1 push).
-    — **Done when:** `grep -cF "parseBoolEnv('LEARNINGS_AUTOINJECT_DEFAULT', false)" plugins/opencode-learnings-autoinject.ts` prints 1; `grep -cF 'if (sessionID && !isOn(sessionID)) return;' plugins/opencode-learnings-autoinject.ts` prints 0; `grep -cF 'if (!isOn(sessionID)) return;' plugins/opencode-learnings-autoinject.ts` prints 1; `grep -cF '(default: on)' plugins/opencode-learnings-autoinject.ts` prints 0; and the fake-context check of the real plugin reports 0 pushes with the env unset and for an event without a session id, 1 push with `LEARNINGS_AUTOINJECT_DEFAULT=on`, 1 after `/learnings-on`, 0 for a read-only agent, 0 after `/learnings-off`, 0 for a project without `LEARNINGS/`. Fails before the edit: the four greps print 0, 1, 0 and 1, and the check reports 1 push for the unset default and for the session-less event.
+    — **Done when:** `grep -cF "parseBoolEnv('LEARNINGS_AUTOINJECT_DEFAULT', false)" plugins/opencode-learnings-autoinject.ts` prints 1; `grep -cF 'if (sessionID && !isOn(sessionID)) return;' plugins/opencode-learnings-autoinject.ts` prints 0; `grep -cF 'if (!isOn(sessionID)) return;' plugins/opencode-learnings-autoinject.ts` prints 1; `grep -cF '(default: on)' plugins/opencode-learnings-autoinject.ts` prints 0; and the seven-scenario fake-context check of the real plugin (`/tmp/opencode/civ751-plugin-check.sh <repo>`, a run artifact that is not committed, per AC 4) reports 0 pushes with the env unset and for an event without a session id, 1 push with `LEARNINGS_AUTOINJECT_DEFAULT=on`, 1 after `/learnings-on`, 0 for a read-only agent, 0 after `/learnings-off`, 0 for a project without `LEARNINGS/`. Fails before the edit: the four greps print 0, 1, 0 and 1, and the check reports 1 push for the unset default and for the session-less event.
     — **Consumers affected:** OpenCode sessions in repos that keep a `LEARNINGS/` directory (manifest no longer injected unless enabled); the `/learnings*` commands (unchanged).
 - [ ] **3.2** Update the plugin README (`plugins/opencode-learnings-autoinject.README.md`: toggle heading, toggle table row, env-table default) and the two README paragraphs that state the old behavior (`README.md:284` says the default is on; `README.md:373` says `setup.sh` creates the user-level skeleton).
     — **Why:** prose that contradicts the shipped default is the same drift class this ticket fixes in the counts.
@@ -116,3 +120,5 @@ None. Parallel work, no shared file: #750 edits `installer/init.mjs` and `tests/
 - `installer/presets/pack-review.json` describes itself as "backed by the 8 Code Quality skills" while listing 15. Not a README count; left alone and reported.
 
 ## Trace
+
+LOG Plan review (2026-12-06): triage selected the architecture reviewer (cross-module edge: the plugin reads the user-level directory `setup.sh` stops producing, tolerated at `buildSection`); no uiux reviewer, no frontend files. Review returned three Minors, applied to this PLAN before execution: the Consumer Map row for that edge, 1.2's `--numstat` check, 3.1's named check script. No structural finding, no re-review. Requirements gate: signal detected (AC 1 already passes on the base as written; AC 3's expected numbers are wrong on two of three literals); a spawned session has no question channel, so three gaps proceeded on documented defaults and are surfaced to the orchestrator. Overlap check: no shared file with #750 (`installer/init.mjs`, `tests/init.bats`) or open PR #738 (skill descriptions, `installer/registry.json`).
