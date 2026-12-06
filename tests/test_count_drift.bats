@@ -102,8 +102,8 @@ readme_count_assert() { # $1 = path to the README under test
 # Each literal is DERIVED through the repo's own tooling and pinned to its
 # README phrase (same pinned-phrase contract as readme_count_assert above).
 # Three different quantities; never collapse them into one number:
-#   preset   — what `--preset review` installs: resolveSelection over the
-#              registry, presets and dependency map (row convention from #622)
+#   preset   — what `--preset review` installs: the installer's own
+#              `--expand review` output (row convention from #622)
 #   union    — named `skill` allow rules across the 4 reviewer agents
 #   protocol — skills whose frontmatter says metadata.protocol:
 #              autoresearch-opt-in
@@ -116,8 +116,8 @@ readme_derived_counts() {
     node --input-type=module -e '
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { execFileSync } from "node:child_process";
 const { parseFrontmatter } = await import("./installer/build-registry.mjs");
-const { resolveSelection } = await import("./installer/init.mjs");
 
 // frontmatterLines() is not exported from build-registry.mjs; same fences.
 const frontmatter = (file) => {
@@ -143,16 +143,14 @@ const protocol = readdirSync("skills")
   .filter((dir) => (frontmatter(join("skills", dir, "SKILL.md"))?.metadata || {}).protocol === "autoresearch-opt-in")
   .length;
 
-const registry = JSON.parse(readFileSync("installer/registry.json", "utf8"));
-const depMap = JSON.parse(readFileSync("installer/dependency-map.json", "utf8"));
-// init.mjs does not export loadPresets(); same pack-*.json + name filter.
-registry.__presets = {};
-for (const file of readdirSync("installer/presets").filter((name) => /^pack-(.+)\.json$/.test(name))) {
-  const preset = JSON.parse(readFileSync(join("installer/presets", file), "utf8"));
-  if (preset && preset.name) registry.__presets[preset.name] = preset;
-}
+// The preset count is what the installer itself prints for --preset review:
+// its real registry + presets + resolveSelection path, with nothing mirrored
+// here that could drift from it. A read mode, so it writes nothing; stderr is
+// dropped because only stdout carries the JSON document.
+const expanded = JSON.parse(execFileSync(process.execPath, ["installer/init.mjs", "--expand", "review"],
+  { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }));
 
-console.log(union.size, resolveSelection({ presets: ["review"] }, registry, depMap).skills.length, protocol);
+console.log(union.size, expanded.skills.length, protocol);
 '
 }
 
