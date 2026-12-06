@@ -67,14 +67,16 @@ _Every step MUST be atomic and carry rationale. Reject any step missing a "Why".
 
 ### Phase 2: Stop provisioning the LEARNINGS directory
 
-- [ ] **2.1** In `deploy/setup.sh`, delete the `learnings` plan step from the skills-only and the full branch of `build_plan`, delete `setup_learnings_dir()`, and drop the "Learnings directory" line from the FILE LOCATIONS block of `show_help()`. Keep the legacy-plugin cleanup loop in `deploy_plugins()` untouched.
+- [x] **2.1** In `deploy/setup.sh`, delete the `learnings` plan step from the skills-only and the full branch of `build_plan`, delete `setup_learnings_dir()`, and drop the "Learnings directory" line from the FILE LOCATIONS block of `show_help()`. Keep the legacy-plugin cleanup loop in `deploy_plugins()` untouched.
     — **Why:** #748 retired LEARNINGS capture, yet every deploy still creates the directory and its `_index.md` template. The step and the function go together: neither has a caller left.
     — **Done when:** `bash -n deploy/setup.sh` passes; `grep -cE 'setup_learnings_dir|Set up learnings directory|Learnings directory:' deploy/setup.sh` prints 0; `grep -c 'learnings-autoinject.ts' deploy/setup.sh` still prints 2 (both cleanup loops); `grep -ci learnings deploy/setup.ps1` prints 0 (the thin launcher has no twin step, so there is nothing to edit). Fails before the edit: the first grep prints 4 (the summary line, the two plan entries and the function definition).
     — **Consumers affected:** `run_plan()` (one fewer non-critical step on the skills-only and full paths); every `deploy/setup.sh` run.
-- [ ] **2.2** Remove the two cases in `tests/test_dry_run_leaks.bats` that call the deleted function (`learnings_dry_run_writes_no_index`, `learnings_real_run_creates_index_positive_control`), mark the header's historical mention as retired with the function, and drop "learnings" from the membership comment at `tests/test_skills_only_parity.bats:5`.
+    — **Done:** the `learnings` plan step removed from both branches of `build_plan`, `setup_learnings_dir()` deleted with its blank line, the "Learnings directory" line dropped from `show_help()`; 58 deletions, 0 insertions; `bash -n` passes; the step-mention grep prints 0 (4 before), the legacy cleanup loop keeps both lines (2), `setup.ps1` has no twin (0); files: `deploy/setup.sh`; fixes: none
+- [x] **2.2** Remove the two cases in `tests/test_dry_run_leaks.bats` that call the deleted function (`learnings_dry_run_writes_no_index`, `learnings_real_run_creates_index_positive_control`), mark the header's historical mention as retired with the function, and drop "learnings" from the membership comment at `tests/test_skills_only_parity.bats:5`.
     — **Why:** once the function is gone the first case passes without testing anything and the second fails; a deletion updates every referencing file in the same change.
     — **Done when:** `grep -c setup_learnings_dir tests/test_dry_run_leaks.bats` prints 0; `bats --tap tests/test_dry_run_leaks.bats tests/test_skills_only_parity.bats` reports 0 `not ok` and 8 `ok` (4 in each file; the first has 6 today). Fails before the edit: the grep prints 2.
     — **Consumers affected:** gate only. AC 1 is left with no automated pin (AC 4 forbids a new test); it is proven by the dry run in 4.1.
+    — **Done:** both stale cases removed, the header names the retired pin, the parity comment no longer lists learnings; `grep -c setup_learnings_dir` prints 0 (2 before); the two suites 8 ok, 0 not ok; files: `tests/test_dry_run_leaks.bats`, `tests/test_skills_only_parity.bats`; fixes: one inverted edit re-inserted the two cases for a moment and was corrected before any gate ran, so the net diff removes each exactly once
 
 ### Phase 3: Default the auto-inject plugin off and document it
 
@@ -122,3 +124,5 @@ None. Parallel work, no shared file: #750 edits `installer/init.mjs` and `tests/
 ## Trace
 
 LOG Plan review (2026-12-06): triage selected the architecture reviewer (cross-module edge: the plugin reads the user-level directory `setup.sh` stops producing, tolerated at `buildSection`); no uiux reviewer, no frontend files. Review returned three Minors, applied to this PLAN before execution: the Consumer Map row for that edge, 1.2's `--numstat` check, 3.1's named check script. No structural finding, no re-review. Requirements gate: signal detected (AC 1 already passes on the base as written; AC 3's expected numbers are wrong on two of three literals); a spawned session has no question channel, so three gaps proceeded on documented defaults and are surfaced to the orchestrator. Overlap check: no shared file with #750 (`installer/init.mjs`, `tests/init.bats`) or open PR #738 (skill descriptions, `installer/registry.json`).
+- GATE 08490c00 tier=light phase=1: lint=t (git diff --check) typecheck=n.a build=- unit=t (5 README-reading suites: 52 ok, 0 not ok) e2e=-
+LOG Full gate for Phase 2: a deploy file changes (`deploy/setup.sh`), a critical-area anchor.

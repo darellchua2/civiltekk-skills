@@ -2,7 +2,7 @@
 
 # Skills-only membership parity (#469): the skills-only path must ship the
 # same auxiliary content — plugins + opencode-init shim — not just
-# config/agents/learnings. Regression being pinned: skills-only silently
+# config/agents. Regression being pinned: skills-only silently
 # omitted the opencode-* plugins (incl. the default-enabled auto-continue
 # hook). #474 re-pinned these against build_plan's LIVE step list after the
 # deploy_skills_only wrapper (zero production callers) was deleted.

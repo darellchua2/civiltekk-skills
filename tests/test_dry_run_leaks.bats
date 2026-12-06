@@ -1,10 +1,10 @@
 #!/usr/bin/env bats
 
 # Dry-run leak pins (#467): every real write reachable under --dry-run must be
-# DRY_RUN-gated. The historical leaks: learnings _index.md heredoc, the (since
-# removed with the LLM stack, #607) local-LLM .env writer, and the models-only
-# init.mjs update that re-applied for real after the resolver had only staged
-# a preview.
+# DRY_RUN-gated. The historical leaks: the learnings _index.md heredoc (its
+# pin left with the function, #751), the (since removed with the LLM stack,
+# #607) local-LLM .env writer, and the models-only init.mjs update that
+# re-applied for real after the resolver had only staged a preview.
 # Each functional pin carries a positive control (the real run MUST change
 # bytes) so a future over-gate cannot silently no-op the fix.
 
@@ -20,22 +20,6 @@ SETUP_PS1="deploy/setup.ps1"
   local out
   out="$(HOME="$d" bash -c "source '$SETUP_SH' >/dev/null 2>&1; DRY_RUN=true; PACKS_DIR='$PWD/deploy/packs'; install_pack_runtime markitdown" 2>&1)"
   [[ "$out" == *'[DRY-RUN] Would install pack runtime: markitdown'* ]]
-  rm -rf "$d"
-}
-
-@test "learnings_dry_run_writes_no_index" {
-  local d
-  d="$(mktemp -d)"
-  HOME="$d" bash -c "source '$SETUP_SH' >/dev/null 2>&1; DRY_RUN=true; setup_learnings_dir" >/dev/null 2>&1
-  [ ! -f "$d/.config/opencode/learnings/_index.md" ]
-  rm -rf "$d"
-}
-
-@test "learnings_real_run_creates_index_positive_control" {
-  local d
-  d="$(mktemp -d)"
-  HOME="$d" bash -c "source '$SETUP_SH' >/dev/null 2>&1; DRY_RUN=false; setup_learnings_dir" >/dev/null 2>&1
-  [ -f "$d/.config/opencode/learnings/_index.md" ]
   rm -rf "$d"
 }
 
