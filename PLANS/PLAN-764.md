@@ -9,7 +9,7 @@
 - [x] The auth merge case preserves the existing fixture entry and adds the dummy entry in its Bats temporary directory even when the caller exports XDG paths.
 - [x] All Bats callers of the XDG-sensitive deploy paths found by the sweep use test-local paths or avoid running the write path. Credential seeding cases use no real OpenCode CLI.
 - [x] One guard runs the provider credential file with exported XDG data and config paths, checks both directories stay empty, and requires the nested suite to pass.
-- [ ] The `Run bats tests` workflow's full Bats loop passes, with no changes to deploy code or release files.
+- [x] The `Run bats tests` workflow's full Bats loop passes, with no changes to deploy code or release files.
 
 ## Dependency & Consumer Map
 
@@ -54,3 +54,9 @@
 - Run the baseline, repros and exit gate with a throwaway home and scrubbed credentials. The guard uses Bats-owned temporary paths.
 
 ## Trace
+
+LOG Full exit gate: the workflow's lint, registry and tarball checks passed.
+The base passed 793 cases across 64 files; the implementation passed 794 cases
+across 65 files. No failures or skips in either run.
+
+GATE 21b2fcde tier=full lint=t typecheck=n.a build=t unit=t e2e=n.a
