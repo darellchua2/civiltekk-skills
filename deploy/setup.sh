@@ -2315,7 +2315,6 @@ setup_zai_api_key() {
 
     if [ -n "$ZAI_API_KEY" ]; then
         echo "ZAI_API_KEY is already set in your environment."
-        echo "Current key (masked): ${ZAI_API_KEY:0:8}...${ZAI_API_KEY: -4}"
         echo ""
 
         if prompt_yes_no "Use existing key?" "y"; then
@@ -2338,7 +2337,7 @@ setup_zai_api_key() {
             return 1
         fi
     else
-        log_success "API Key accepted: ${ZAI_API_KEY:0:8}...${ZAI_API_KEY: -4}"
+        log_success "ZAI_API_KEY accepted"
     fi
 }
 
@@ -3600,7 +3599,7 @@ deploy_plugins() {
         hook="${item}/provision.sh"
         [ -f "$hook" ] || continue
         log_info "Running provision hook: $(basename "$item")/provision.sh"
-        if bash "$hook"; then
+        if DRY_RUN="$DRY_RUN" AUTO_ACCEPT="$AUTO_ACCEPT" REPO_DIR="$REPO_DIR" bash "$hook"; then
             log_info "Provision hook completed: $(basename "$item")"
         else
             log_warn "Provision hook failed for $(basename "$item") (non-fatal) — the plugin may stay inert"
@@ -4796,6 +4795,20 @@ register_provider_auth() {
     fi
 }
 
+# Keep the credential out of the command runner, which logs its arguments.
+append_zai_key_export_line() {
+    if [ "$DRY_RUN" = true ]; then
+        log_info "[DRY-RUN] Would append ZAI_API_KEY export to ${SHELL_CONFIG_FILE}"
+        return 0
+    fi
+
+    # Store a shell literal, escaping any embedded single quotes.
+    local value="${ZAI_API_KEY//\'/\'\\\'\'}"
+    create_backup "$SHELL_CONFIG_FILE"
+    printf "export ZAI_API_KEY='%s'\n" "$value" >> "$SHELL_CONFIG_FILE" || return 1
+    log_success "ZAI_API_KEY added to ${SHELL_CONFIG_FILE}"
+}
+
 # Setup environment variables in shell config (bashrc, zshrc, etc.)
 setup_shell_vars() {
     echo ""
@@ -4826,9 +4839,7 @@ setup_shell_vars() {
                 log_info "ZAI_API_KEY already exists in ${SHELL_CONFIG_FILE}"
             else
                 if prompt_yes_no "Add ZAI_API_KEY to $(basename "${SHELL_CONFIG_FILE}") for persistent access?" "y"; then
-                    create_backup "$SHELL_CONFIG_FILE"
-                    run_cmd "printf '%s\\n' 'export ZAI_API_KEY=\"${ZAI_API_KEY}\"' >> \"${SHELL_CONFIG_FILE}\""
-                    log_success "ZAI_API_KEY added to ${SHELL_CONFIG_FILE}"
+                    append_zai_key_export_line || return 1
                 else
                     log_info "Skipping shell config update for ZAI_API_KEY"
                 fi
