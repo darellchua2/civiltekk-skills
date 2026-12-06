@@ -400,6 +400,39 @@ EOC
   [ ! -e "${HOME}/.config/opencode/skills/tdd-workflow-skill" ]
 }
 
+@test "remove --dry-run prints the plan and writes nothing (#750)" {
+  # #750: cmdRemove never read opts.dryRun, so a preview of a skill-set switch
+  # deleted installed skills for real. The real remove stays pinned by the #564
+  # rm-alias case above (positive control against an over-gate).
+  export HOME="$TMP_PROJ/home"
+  mkdir -p "$HOME"
+  $INIT add tdd-workflow-skill -g --yes >/dev/null 2>&1
+  local skill_dir="$HOME/.config/opencode/skills/tdd-workflow-skill"
+  local manifest="$HOME/.config/opencode/.skill-manifest.json"
+  [ -d "$skill_dir" ]
+  local before
+  before=$(cat "$manifest")
+  run $INIT remove tdd-workflow-skill --dry-run
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -q '"dryRun": true'
+  # bats merges stderr into $output — strip notices so python parses pure JSON
+  echo "$output" | sed -n '/^{/,$p' | python3 -c "
+import json, sys
+plan = json.load(sys.stdin)
+assert plan['dryRun'] is True and plan['scope'] == 'user', plan
+assert plan['paths'] == ['$skill_dir'], plan
+assert plan['manifest']['skills'] is True, plan
+assert plan['manifest']['entry']['type'] == 'skill' and 'opencode' in plan['manifest']['entry']['targets'], plan
+"
+  [ -d "$skill_dir" ]
+  grep -q 'tdd-workflow-skill' "$manifest"
+  [ "$(cat "$manifest")" = "$before" ]
+  # every dry-run outcome is one JSON doc, names the manifest does not know too
+  run $INIT remove no-such-skill --dry-run
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -q '"dryRun": true'
+}
+
 @test "list/ls command spellings mirror --list (#564)" {
   run $INIT list skills
   [ "$status" -eq 0 ]

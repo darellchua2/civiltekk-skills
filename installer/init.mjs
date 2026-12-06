@@ -1574,6 +1574,10 @@ function kiloAgentContent(content, warn) {
   return [...lines.slice(0, 1), ...insert, ...lines.slice(1)].join("\n");
 }
 
+// remove / rm: uninstall ONE manifest-tracked name from user scope. The plan is
+// read-only; --dry-run prints it as JSON (update's dry-run shape) and returns
+// before the first write (#750: the flag was parsed and ignored, so a preview
+// deleted the skill for real).
 async function cmdRemove(args, opts) {
   const name = args[0];
   if (!name) die("remove: specify a skill or agent name.", 2);
@@ -1581,42 +1585,49 @@ async function cmdRemove(args, opts) {
   if (project) {
     die("remove --project: use --prune instead (project-scope removal via manifest).", 2);
   }
+  const dry = !!opts.dryRun;
   const prev = await readJsonMaybe(USER_MANIFEST);
-  if (!prev) {
-    console.log("no user-scope manifest found — nothing to remove.");
-    console.log("(for entries installed before #379's manifest tracking, run `opencode-skill update` once to adopt them)");
-    return;
-  }
-  const wasAgent = (prev.agents || []).includes(name);
-  const wasSkill = (prev.skills || []).includes(name);
-  if (!wasAgent && !wasSkill) {
-    console.log(`'${name}' not found in user-scope manifest — nothing to remove.`);
-    return;
-  }
-  // probe every target dir via TARGETS (#453) — remove cleans all of them
-  // (opencode + claude + shared ~/.agents)
+  const wasAgent = !!prev && (prev.agents || []).includes(name);
+  const wasSkill = !!prev && (prev.skills || []).includes(name);
+  const note = !prev ? "no user-scope manifest found — nothing to remove."
+    : !wasAgent && !wasSkill ? `'${name}' not found in user-scope manifest — nothing to remove.`
+    : null;
+  // plan: probe every target dir via TARGETS (#453) — remove cleans all of them
+  // (opencode + claude + shared ~/.agents); only what exists would be deleted
+  const paths = [];
   for (const cfg of Object.values(TARGETS)) {
-    if (wasAgent && cfg.agentsDir) {
-      const f = join(cfg.agentsDir, `${name}.md`);
-      if (existsSync(f)) await rm(f, { force: true });
-    }
-    if (wasSkill && cfg.skillsDir) {
-      const d = join(cfg.skillsDir, name);
-      if (existsSync(d)) await rm(d, { recursive: true, force: true });
-    }
+    if (wasAgent && cfg.agentsDir && existsSync(join(cfg.agentsDir, `${name}.md`))) paths.push(join(cfg.agentsDir, `${name}.md`));
+    if (wasSkill && cfg.skillsDir && existsSync(join(cfg.skillsDir, name))) paths.push(join(cfg.skillsDir, name));
   }
+  // shipped plugin artifacts (#533) are shared between skills and stay put —
+  // they are inert without the skill; remove them manually if fully desired.
+  // Gated on this name actually shipping plugins, so unrelated removals stay quiet.
+  const dm = await loadDepMap();
+  const pluginsRemain = dm.shipsPlugins[name] ? (prev?.plugins || []) : [];
+  if (dry) {
+    process.stdout.write(JSON.stringify({
+      dryRun: true,
+      scope: "user",
+      name,
+      paths,
+      manifest: prev && { path: USER_MANIFEST, agents: wasAgent, skills: wasSkill, entry: prev.entries?.[name] ?? null },
+      ...(pluginsRemain.length ? { pluginsRemain } : {}),
+      ...(note ? { note } : {}),
+    }, null, 2) + "\n");
+    return;
+  }
+  if (note) {
+    console.log(note);
+    if (!prev) console.log("(for entries installed before #379's manifest tracking, run `opencode-skill update` once to adopt them)");
+    return;
+  }
+  for (const p of paths) await rm(p, { recursive: true, force: true });
   prev.agents = (prev.agents || []).filter((a) => a !== name);
   prev.skills = (prev.skills || []).filter((s) => s !== name);
   if (prev.entries) delete prev.entries[name];
   await writeFile(USER_MANIFEST, JSON.stringify(prev, null, 2) + "\n", "utf8");
   console.log(`removed '${name}' from user scope.`);
-  // shipped plugin artifacts (#533) are shared between skills and stay put —
-  // they are inert without the skill; remove them manually if fully desired.
-  // Gated on this name actually shipping plugins, so unrelated removals stay quiet.
-  const dm = await loadDepMap();
-  if (dm.shipsPlugins[name] && (prev.plugins || []).length) {
-    console.log(`note: shipped plugin artifacts remain (${prev.plugins.join(", ")}).`);
-  }
+  if (pluginsRemain.length) console.log(`note: shipped plugin artifacts remain (${pluginsRemain.join(", ")}).`);
 }
 
 // ─────────────────────────── update (#379) ──────────────────────────────

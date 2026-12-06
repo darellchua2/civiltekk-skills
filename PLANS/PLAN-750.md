@@ -6,10 +6,10 @@
 
 ## Acceptance Criteria
 
-- [ ] `remove <skill> --dry-run` prints one JSON plan that carries `"dryRun": true` and the paths it would remove, and leaves the skill folder and its manifest entry in place
+- [x] `remove <skill> --dry-run` prints one JSON plan that carries `"dryRun": true` and the paths it would remove, and leaves the skill folder and its manifest entry in place
 - [ ] A dry-run `remove` writes nothing: no delete, no manifest rewrite, no by-product
 - [ ] Every other `init.mjs` subcommand that can write honours `--dry-run`; a gap the sweep finds is fixed the same way or reported
-- [ ] A bats case in `tests/` asserts that the skill folder and its manifest entry survive `remove <skill> --dry-run` and that the output carries `"dryRun": true`
+- [x] A bats case in `tests/` asserts that the skill folder and its manifest entry survive `remove <skill> --dry-run` and that the output carries `"dryRun": true`
 - [ ] The repo's own gate is green on the final tree (registry `--check`, `node --check`, tarball guard, every `tests/*.bats`), with counts compared against the untouched base
 
 ## Dependency & Consumer Map
@@ -26,14 +26,16 @@
 
 ### Phase 1: remove --dry-run prints a plan and writes nothing
 
-- [ ] **1.1** Add the case `remove --dry-run prints the plan and writes nothing (#750)` to `tests/init.bats`, after the #564 rm-alias case: install `tdd-workflow-skill` in a swapped `HOME`, run `remove tdd-workflow-skill --dry-run`, and assert the output carries `"dryRun": true`, parses as one JSON doc with `scope` `user`, `paths` equal to the installed folder and a manifest record for the name, that the folder and a byte-identical manifest survive, and that a name the manifest does not know also answers with a `"dryRun": true` doc.
+- [x] **1.1** Add the case `remove --dry-run prints the plan and writes nothing (#750)` to `tests/init.bats`, after the #564 rm-alias case: install `tdd-workflow-skill` in a swapped `HOME`, run `remove tdd-workflow-skill --dry-run`, and assert the output carries `"dryRun": true`, parses as one JSON doc with `scope` `user`, `paths` equal to the installed folder and a manifest record for the name, that the folder and a byte-identical manifest survive, and that a name the manifest does not know also answers with a `"dryRun": true` doc.
     — **Why:** the regression has to be observable before the fix; on the unmodified tree this exact run deletes the skill.
     — **Done when:** `bats tests/init.bats` reports this case `not ok` on the unmodified `installer/init.mjs` (it fails at the `"dryRun": true` grep because the run prints `removed 'tdd-workflow-skill' from user scope.`).
     — **Consumers affected:** gate only.
-- [ ] **1.2** Restructure `cmdRemove()` into plan then apply: compute read-only the agent files and skill folders that exist (every `TARGETS` row), the manifest record and the shipped plugin artifacts that stay; with `opts.dryRun` print `{ dryRun: true, scope: "user", name, paths, manifest, pluginsRemain?, note? }` (update's dry-run shape, `:1778`) and return before the first write; a real run deletes the planned paths and keeps its prose.
+    — **Done:** the case sits after the #564 rm-alias case and failed on the unmodified `init.mjs` (`not ok 40`, at the `"dryRun": true` grep, 46 of 47 ok); files: `tests/init.bats`; fixes: none
+- [x] **1.2** Restructure `cmdRemove()` into plan then apply: compute read-only the agent files and skill folders that exist (every `TARGETS` row), the manifest record and the shipped plugin artifacts that stay; with `opts.dryRun` print `{ dryRun: true, scope: "user", name, paths, manifest, pluginsRemain?, note? }` (update's dry-run shape, `:1778`) and return before the first write; a real run deletes the planned paths and keeps its prose.
     — **Why:** every write now sits after one dry return, so a later edit cannot add an ungated delete ahead of it, and the JSON doc is what `--help` already promises every command ("preview, write nothing").
     — **Done when:** the 1.1 case passes and the real-remove cases still pass (`tests/init.bats` #564, the remove cases of `tests/{agents,claude,copilot,kilo,kimi,zcode}_target.bats`).
     — **Consumers affected:** people running `remove`/`rm --dry-run`: the output changes from one prose line to a JSON doc and nothing parses it; the real run's output is unchanged.
+    — **Done:** `cmdRemove()` computes the plan read-only, prints `{ dryRun, scope, name, paths, manifest, pluginsRemain?, note? }` under `--dry-run` and returns before its first write; the 1.1 case passes and the seven real-remove cases pass (10 affected files, 125 ok, 0 not ok); files: `installer/init.mjs`; fixes: none
 
 ### Phase 2: the preset-flow prune honours --dry-run
 
@@ -85,3 +87,5 @@ None.
 
 ## Trace
 
+LOG Plan review (2026-12-06): triage selected no reviewer. No cross-module consumer: every caller of `cmdRemove()`, `doPrune()` and `sweepLegacySkillCopies()` is in `installer/init.mjs`, and `deploy/setup.sh` reaches the installer only through `add`, `update` and `prune`. No frontend files. Requirements gate skipped: five concrete ACs on a bug ticket, and the "or reported" branch of AC 3 is settled by the sweep table in Technical Notes.
+LOG Phase 1 gate, fix-on-fail 1/3: the lint axis read FAIL on `PLANS/PLAN-750.md:87: new blank line at EOF`, the PLAN commit's trailing blank line. Removed in this commit; the range check reads the fix only once committed, so the lint axis was re-run on the commit before the push.
