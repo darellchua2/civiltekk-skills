@@ -6,10 +6,10 @@
 
 ## Acceptance Criteria
 
-- [ ] **AC1** Each of the four rules appears at the step where it applies, with a one-line why.
-- [ ] **AC2** The 6e snippet works when `docs/brd/` and `docs/srs/` are absent. The repo does not execute skill snippets (bats pins phrases only — `tests/test_v2_pipeline_contract.bats:123-131`), so per the ticket this is a recorded manual run in a throwaway git repo under `/tmp/opencode/770/`, recorded in `## Trace`.
-- [ ] **AC3** No plain `gh issue view N` remains in the skill (grep).
-- [ ] **AC4** Release per the repo's convention: conventional commits feed semantic-release (`.releaserc.json`); report the bump and label in the Return.
+- [x] **AC1** Each of the four rules appears at the step where it applies, with a one-line why.
+- [x] **AC2** The 6e snippet works when `docs/brd/` and `docs/srs/` are absent. The repo does not execute skill snippets (bats pins phrases only — `tests/test_v2_pipeline_contract.bats:123-131`), so per the ticket this is a recorded manual run in a throwaway git repo under `/tmp/opencode/770/`, recorded in `## Trace`.
+- [x] **AC3** No plain `gh issue view N` remains in the skill (grep).
+- [x] **AC4** Release per the repo's convention: conventional commits feed semantic-release (`.releaserc.json`); report the bump and label in the Return.
 
 ## Step 5 re-validation deltas (2026-12-07, worktree at 49d22ed7)
 
@@ -93,21 +93,24 @@ Out of scope (touched by the same ticket text but excluded): `skills/ticketing-s
     — **Done when:** every pin grep returns its required count; `git diff` shows no frontmatter hunk; evidence in Trace.
     — **Consumers affected:** Phase 3 gate (fewer surprises).
     — **Done:** AC3 grep clean (3/3 --json); phrase pins green — --inline=1, resolved-per-arm=1, fails-on-unmodified=2, negative-fixture=2, tiered-gating flattened greps all t (incl. ticket-exit-gate wrap case); frontmatter untouched (first diff hunk at :60); files: skills/worktree-pipeline-skill/SKILL.md; fixes: none
-- [ ] **2.6** Commit the file (PLAN ticks ride this commit): `feat(skills): worktree-pipeline four guards from the IFC run (#770)` — `feat` because the skill's behavior contract changes (minor bump per `.releaserc.json` releaseRules).
+- [x] **2.6** Commit the file (PLAN ticks ride this commit): `feat(skills): worktree-pipeline four guards from the IFC run (#770)` — `feat` because the skill's behavior contract changes (minor bump per `.releaserc.json` releaseRules).
     — **Why:** atomic phase commit; conventional type drives the semantic-release bump.
     — **Done when:** commit exists on `feat/770` containing only `skills/worktree-pipeline-skill/SKILL.md` + this PLAN's tick updates.
     — **Consumers affected:** Step 9 review range; release bump.
+    — **Done:** commit ce3c4074 on feat/770 carrying SKILL.md + PLAN ticks/Done lines; message `feat(skills): worktree-pipeline four guards from the IFC run (#770)`; files: skills/worktree-pipeline-skill/SKILL.md, PLANS/PLAN-770.md; fixes: none
 
 ### Phase 3: Verification gate (exit tier = full) + PLAN memo
 
-- [ ] **3.1** Run the CI-equivalent checks from `.github/workflows/release.yml` (test job), each in a script recording exit codes: `node installer/build-registry.mjs --check`; `node --check installer/init.mjs installer/source.mjs installer/build-site.mjs`; `jq . package.json`; `npm pack --dry-run` tarball guard; `git submodule update --init tests/lib/bats-core` then `bats tests/` (safe locally since #767/#769: `tests/setup_suite.bash` stubs `opencode` and exports `OPENCODE_SETUP_RESTART=never`, failing the suite on any `service` call); `git diff --check`.
+- [x] **3.1** Run the CI-equivalent checks from `.github/workflows/release.yml` (test job), each in a script recording exit codes: `node installer/build-registry.mjs --check`; `node --check installer/init.mjs installer/source.mjs installer/build-site.mjs`; `jq . package.json`; `npm pack --dry-run` tarball guard; `git submodule update --init tests/lib/bats-core` then `bats tests/` (safe locally since #767/#769: `tests/setup_suite.bash` stubs `opencode` and exports `OPENCODE_SETUP_RESTART=never`, failing the suite on any `service` call); `git diff --check`.
     — **Why:** "never push red code" — every CI check proven locally on the gated tree.
     — **Done when:** all exit 0, recorded in Trace; the suite's teardown reports no guard violation.
     — **Consumers affected:** hosted CI (must find the same green).
-- [ ] **3.2** Append the gate memo `GATE <short-sha> tier=full …` (real sha of the Phase 2 commit) to `## Trace`, tick PLAN boxes, commit as `docs(plan): gate memo for #770`.
+    — **Done:** all six checks exit 0 on the ce3c4074 tree (script /tmp/opencode/770/gate-full.sh, log gate-full.log): registry drift 0; node --check ×3; jq package.json; tarball guard t (pipe-free greps — see Phase 1b note); git diff --check origin/dev...HEAD clean; full bats suite 807/807, no SUITE GUARD VIOLATION; files: /tmp/opencode/770/gate-full.log; fixes: none
+- [x] **3.2** Append the gate memo `GATE <short-sha> tier=full …` (real sha of the Phase 2 commit) to `## Trace`, tick PLAN boxes, commit as `docs(plan): gate memo for #770`.
     — **Why:** the memo is the Step 10a citation anchor; docs-only commit needs no re-gate.
     — **Done when:** Trace carries the memo naming the Phase 2 sha; docs-only diff.
     — **Consumers affected:** Step 9 re-gate rule; PR body.
+    — **Done:** memos below name ce3c4074; this commit is docs-only (PLAN + ticks); files: PLANS/PLAN-770.md; fixes: none
 
 ### Phase 4: Code review (Step 9) and push
 
@@ -157,4 +160,6 @@ git push -u origin "feat/${KEY}"
 - Step 5: re-validated the ticket against the worktree at 49d22ed7 — deltas recorded above (single-file skill on this base; three `gh issue view` sites, not two; all four rebase sites confirmed).
 - Step 7: requirements gate SKIP — 4 ACs, each with a verifiable predicate, ≥1 reviewer selected. Reviewers: architecture review SELECTED (Consumer Map has cross-module consumers — the phrase-pin test files), run inline per reviewer-baseline-skill + architecture-review-skill (PLAN route): §6 atomicity 15/15 steps well-formed, §5 all named consumers inspected (pins enumerated, registry mirror + deploy templates untouched). Findings: 0 Critical, 0 Major, 1 Minor (sweep `$(git rev-list …)` empty-range edge — folded into the section's "must print nothing" wording). Requirements Gaps: none. Capture candidates: 0. UI/UX: not selected (no frontend signal).
 - Phase 1 (1.1-1.5): all five proofs green — old snippet reproduces #888 (git add exit 128, staged [], commit exit 1); new snippet commits the PLAN (exit 0, PLAN-only) and fails loudly without it (exit 1 + ERROR line); sweep detects markers (3 hits) and passes clean (no output, exit 1 = zero matches); `git diff --check` verified on a true unmerged state (exit 2, 3 warnings) and shown not to flag merely-staged markers (grep covers those). Commands + full output: /tmp/opencode/770/proof.sh, /tmp/opencode/770/proof.log.
+- Phase 1b (sibling betekk-skills#121 review note): the shipped 6e check is the prescribed pipe-free form (`git diff --cached --quiet` — no `name-only | grep -q` under pipefail); four cases proven green — A both folders absent (exit 0, PLAN-only commit), B docs/brd with 50 files + docs/srs absent (exit 0, PLAN + all 50 staged), C PLAN missing (exit 1 + ERROR line), D PLAN unchanged since last commit (re-run aborts exit 1, no duplicate commit). The gate script's own tarball guard demonstrated the exact SIGPIPE hazard the note warns about (`echo "$tarball" | grep -q` returned 141 with all patterns matching) and was fixed to file greps. Scripts: /tmp/opencode/770/proof1b.sh, proof1b.log.
 - Phase 2 (2.1-2.5): light gate green — lint: `git diff --check` clean; typecheck n.a. (markdown only); affected tests: `bats tests/test_v2_pipeline_contract.bats` (13 ok), `bats tests/test_tiered_gating.bats` (23 ok), `bats tests/test_portability.bats` (5 ok), vendored bats-core at tests/lib/bats-core@d9faff0d; memo line appended at 3.2 with the phase sha.
+- GATE ce3c4074 tier=full lint=t typecheck=n.a build=t unit=t e2e=n.a — full exit gate on the ce3c4074 tree: registry drift 0; node --check installer/{init,source,build-site}.mjs green; jq package.json green; npm pack tarball carries skills/ agents/ installer/ (pipe-free greps); git diff --check origin/dev...HEAD clean; full bats suite 807/807 green (vendored bats-core@d9faff0d), teardown reported no #767 SUITE GUARD VIOLATION. Log: /tmp/opencode/770/gate-full.log. Whitespace check re-runs on the final pushed head after the last docs commit (sibling note 2).
