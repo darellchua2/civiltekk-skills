@@ -3576,15 +3576,13 @@ service_restart_allowed() {
         log_info "[DRY-RUN] Would restart the opencode background service (${reason})"
         return 1
     fi
-    if [ "${OPENCODE_SETUP_RESTART:-auto}" = never ]; then
-        log_info "Service restart skipped (OPENCODE_SETUP_RESTART=never) - activate with: opencode service restart (${reason})"
-        return 1
-    fi
     if [ "${OPENCODE_SETUP_RESTART:-auto}" = always ]; then
         log_info "Restarting opencode background service (${reason}) - live opencode sessions will be interrupted"
         return 0
     fi
-    if [ ! -t 0 ]; then
+    # `never` and a headless `auto` share ONE instruction line, so callers
+    # and tests pin a single "not restarting" message whatever the cause.
+    if [ "${OPENCODE_SETUP_RESTART:-auto}" = never ] || [ ! -t 0 ]; then
         # Portable capitalize: ${reason^} is bash 4+ and macOS still ships
         # bash 3.2 — do not use it anywhere in this script (#767 review).
         local reason_head="${reason:0:1}"
