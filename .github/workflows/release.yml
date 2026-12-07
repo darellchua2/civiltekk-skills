@@ -63,12 +63,12 @@ jobs:
       - name: Run tests
         run: |
           export PATH="$PWD/tests/lib/bats-core/bin:$PATH"
-          # One directory run, NOT the old per-file loop: bats only sources
-          # tests/setup_suite.bash on directory runs, and that file installs
-          # the recording `opencode` stub + OPENCODE_SETUP_RESTART=never that
-          # keep the whole suite away from the user's real service (#767).
-          # Same file set as the old tests/*.bats glob (top level, no
-          # recursion); a failing test still fails the job via bats' exit code.
+          # One `bats tests/` run (the old step invoked `bats "$f"` per file).
+          # Both forms load tests/setup_suite.bash — bats resolves it from the
+          # argument's directory even for a single file — so the recording
+          # `opencode` stub + OPENCODE_SETUP_RESTART=never guard either way
+          # (#767). The directory form is kept for ONE guard report: a single
+          # teardown_suite verdict for the whole suite instead of one per file.
           bats tests/
 
   release:

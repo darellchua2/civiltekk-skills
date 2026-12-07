@@ -4,9 +4,11 @@
 # whole-suite opencode guard must FAIL a suite whose fixture calls
 # `opencode service restart` (the call rides the recording stub, then
 # teardown_suite turns the violation into a failed run) and PASS a suite
-# whose fixture only touches a harmless subcommand. Exercised via nested
-# directory runs on a temp suite dir — the only way to prove the guard
-# without ever touching a real binary.
+# whose fixture only touches a harmless subcommand. Each control nests a
+# `bats` run on a temp dir holding a COPY of setup_suite.bash + a fixture
+# file: the real binary is never touched, and the copy keeps the controls
+# self-contained (a nested run on a file inside tests/ would load the real
+# tests/setup_suite.bash and tangle with the outer guard's state).
 
 GUARD_SRC="$BATS_TEST_DIRNAME/setup_suite.bash"
 
