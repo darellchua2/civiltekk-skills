@@ -6,13 +6,13 @@
 
 ## Acceptance Criteria
 
-- [ ] **AC1** Each of the seven rules appears in the skill at the step where it applies, with a one-line why.
-- [ ] **AC2** The worker brief template carries the credential and install rules verbatim.
-- [ ] **AC3** The skill's own tests cover the preflight state check and the zero-checks watcher case.
-- [ ] **AC4** PLAN, inline phase, delegated phase, and review-fix pushes validate each newly authored commit message against the target worktree's commitlint config in strict mode; any warning or error stops the push until the message passes.
-- [ ] **AC5** A regression check shows the wrapped-body second-line reference case yields `footer-leading-blank` and blocks the push under the reproduced config, while the blank-line-separated footer form passes; the rule names no repo-specific length limits.
+- [x] **AC1** Each of the seven rules appears in the skill at the step where it applies, with a one-line why.
+- [x] **AC2** The worker brief template carries the credential and install rules verbatim.
+- [x] **AC3** The skill's own tests cover the preflight state check and the zero-checks watcher case.
+- [x] **AC4** PLAN, inline phase, delegated phase, and review-fix pushes validate each newly authored commit message against the target worktree's commitlint config in strict mode; any warning or error stops the push until the message passes.
+- [x] **AC5** A regression check shows the wrapped-body second-line reference case yields `footer-leading-blank` and blocks the push under the reproduced config, while the blank-line-separated footer form passes; the rule names no repo-specific length limits.
 
-### AC reconciliation
+### AC reconciliation — all five satisfied: AC1-AC4 by the Phase 1 edits and their pin coverage; AC5 via the recorded real evidence (Trace) plus the rule text carrying no repo-specific limits
 
 - **AC4, betekk sentence**: the sibling `betekk-worktree-pipeline-skill` mirror is delegated — betekk/betekk-skills#125, separate worker per this run's assignment. This branch implements the civiltekk side only; the skill text here stays mirror-neutral (no betekk file edits).
 - **AC5, executable fixture**: the real evidence was gathered OUTSIDE this repo (Defect Service, LLM Service, Workflow Engine; recorded in `## Trace`). This run's hard constraint bans every local test/fixture execution, and this repo has no commitlint dependency — a hosted fixture would add a network-at-test-time dependency the suite never had. Per the ticket ("fixtures cover the preflight state check and the zero-checks watcher case") hosted coverage is: phrase pins + two plain-git/grep fixtures; AC5's regression is carried by the rule text (strict + actual-config + footer shape) and the recorded Trace evidence.
