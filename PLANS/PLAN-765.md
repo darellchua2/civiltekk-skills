@@ -1,0 +1,155 @@
+# PLAN: worktree-pipeline guards from the LEARNINGS retirement run
+
+**Branch**: feat/765
+**Issue**: https://github.com/darellchua2/civiltekk-skills/issues/765
+**Base**: dev
+
+## Acceptance Criteria
+
+- [ ] **AC1** Each of the seven rules appears in the skill at the step where it applies, with a one-line why.
+- [ ] **AC2** The worker brief template carries the credential and install rules verbatim.
+- [ ] **AC3** The skill's own tests cover the preflight state check and the zero-checks watcher case.
+- [ ] **AC4** PLAN, inline phase, delegated phase, and review-fix pushes validate each newly authored commit message against the target worktree's commitlint config in strict mode; any warning or error stops the push until the message passes.
+- [ ] **AC5** A regression check shows the wrapped-body second-line reference case yields `footer-leading-blank` and blocks the push under the reproduced config, while the blank-line-separated footer form passes; the rule names no repo-specific length limits.
+
+### AC reconciliation
+
+- **AC4, betekk sentence**: the sibling `betekk-worktree-pipeline-skill` mirror is delegated — betekk/betekk-skills#125, separate worker per this run's assignment. This branch implements the civiltekk side only; the skill text here stays mirror-neutral (no betekk file edits).
+- **AC5, executable fixture**: the real evidence was gathered OUTSIDE this repo (Defect Service, LLM Service, Workflow Engine; recorded in `## Trace`). This run's hard constraint bans every local test/fixture execution, and this repo has no commitlint dependency — a hosted fixture would add a network-at-test-time dependency the suite never had. Per the ticket ("fixtures cover the preflight state check and the zero-checks watcher case") hosted coverage is: phrase pins + two plain-git/grep fixtures; AC5's regression is carried by the rule text (strict + actual-config + footer shape) and the recorded Trace evidence.
+
+## Step 5 re-validation deltas (2026-12-07, worktree at 3bbacb16)
+
+- Ticket steps map onto the CURRENT dev layout: SKILL.md is single-file, 701 lines, with the #771 four IFC guards present (6e existence-checked staging at :597-616; §Rebase conflict rule at :394-414; 6c "Checks that can fail" at :565-568; 6c "Derived guards carry their fixture" at :569-572; 6d citations item 5 at :589-595). All preserved.
+- Open PR #738 restructures this same file (moves §6 out). Not pre-applied; this branch follows current dev per the run assignment. Conflict at merge time is the orchestrator's concern (same posture as PLAN-770).
+- `deploy/opencode.json` `run-worktree-pipeline` template LOADS the skill and runs it fully — guards flow through; template untouched (prose-parallel, PLAN-770 precedent).
+- Frontmatter untouched → registry mirror unaffected; no count sync (no skill added/removed).
+- The run assignment pins this run's own lane: PR to `dev`, non-closing reference only until the betekk mirror lands, no closing keyword in any commit or prose.
+
+## Preflight record (Step 2/3/5 checks, 2026-12-07)
+
+- Merged-ticket check: `gh pr list --state merged --head feat/765` → empty. Fresh target.
+- Duplicate-target search (open + closed, same repo): only #765 itself for this scope; #770/#771 is the four-IFC-guard scope (different rules); #760 is the #758 check-fail rule. No duplicate.
+- Target-state probes on `origin/dev`: every guard phrase this change introduces is ABSENT on the base (probes listed in `## Trace`) — work undelivered, so a full run is justified. Every existing pin phrase is PRESENT (survival baseline for AC-checks).
+
+## Dependency & Consumer Map
+
+| Node (file/module) | Depends on (must precede) | Consumers (who depends on this) | Change risk |
+|---------------------|---------------------------|---------------------------------|-------------|
+| `skills/worktree-pipeline-skill/SKILL.md` | ticket ACs; pin survival baseline (preflight record) | `tests/test_v2_pipeline_contract.bats` + `tests/test_tiered_gating.bats` phrase pins; `installer/registry.json` (frontmatter mirror — untouched); `deploy/opencode.json` command template (loads this skill — untouched); every pipeline run | med |
+| `tests/test_v2_pipeline_contract.bats` | Phase 1 phrases in place | hosted suite (`.github/workflows/release.yml` test job, PRs to dev) | low |
+| `PLANS/PLAN-765.md` | this authoring | Step 8 executor; Step 9 reviewer | low |
+
+Phrase pins that MUST survive (hand-verified at authoring time): `tests/test_v2_pipeline_contract.bats:109-115` ("plan-execution-skill --inline" ≥1, "resolved per arm" ≥1) and `:123-131` ("fails on the unmodified tree" ≥2, "committed negative fixture" ≥2); `tests/test_tiered_gating.bats:145-166` — "ticket exit gate", "exit gate … is full", "Re-gate after review fixes", "gate once on the fixed tree", "GATE <short-sha> tier=full", "never satisfies this citation", "Step 9 code review", "(unconditional) backstops".
+
+## Implementation Phases
+
+### Canonical step format
+- [ ] **N.M** <single atomic action — verb + target + outcome>
+    — **Why:** <what this unblocks / why it must precede others>
+    — **Done when:** <objective, checkable completion signal>
+    — **Consumers affected:** <who depends on this; none if N/A>
+
+### Phase 1: SKILL.md — the seven guards
+
+- [ ] **1.1** Add the duplicate-target search to Step 3 (after the fetch sentences, :154-163): with the description in hand, search the same repo's tickets open AND closed; a delivered duplicate → verify on the base (Step 5) before any implementation. One-line why: two 18-minutes-apart duplicates (workflow-nodes #816/#817) started a full agent run on finished work because preflight only checked for an existing branch.
+    — **Why:** rule 1a — the stale-target failure class enters at ticket selection.
+    — **Done when:** the Step 3 block carries the open+closed search with its why; fails on the unmodified tree (preflight probe shows the phrase absent on the base).
+    — **Consumers affected:** every pipeline run's Step 3; pins in Phase 2.
+- [ ] **1.2** Extend Step 5 (:197-199) with the fresh-base target-state re-check: probe the concrete target on `origin/<base>` — a file target via the cat-file existence probe, a content target via a base-ref grep; delivered → stop and report, never author a PLAN for finished work. One-line why: preflight checked only for an existing branch while the target was already delivered on the base.
+    — **Why:** rule 1b — work-in-progress detection must happen before PLAN authoring.
+    — **Done when:** Step 5 carries both probe forms (file + content) and the stop-and-report rule with its why.
+    — **Consumers affected:** every pipeline run's Step 5; pins in Phase 2.
+- [ ] **1.3** Add the acceptance-greps-are-referenced rule to the 6c step-authoring bullets (after :572): a PLAN cites where a check's pattern lives (the ticket's AC line, the repo's lint rule) and states the intent; it never spells the raw pattern out. One-line why: a PLAN quoting the pattern verbatim makes a no-exclusion run of that very grep fail on the PLAN itself (three repos in the run).
+    — **Why:** rule 2 — self-failing PLANs are an authoring-time defect.
+    — **Done when:** the 6c bullet exists with the why; this PLAN itself follows it (no raw acceptance pattern quoted in this file).
+    — **Consumers affected:** every PLAN authored through this skill.
+- [ ] **1.4** Add the staged-tree rule to Step 8 (after :256): gate/acceptance greps run on the staged tree — stage everything first, or grep with the untracked-aware form; plain greps skip untracked files and pass for nothing on newly created docs (one run's verification passed on files grep could not see).
+    — **Why:** rule 3 — a green gate on unstaged files is a false pass.
+    — **Done when:** Step 8 carries both allowed forms and the why.
+    — **Consumers affected:** Step 8 executors (inline and delegated); Phase 2/3 hand-greps dogfood it.
+- [ ] **1.5** Insert the §Worker brief section between Step 10's block and §Rebase conflict rule (after :392, before :394): five verbatim hygiene rules — never dump the environment; presence via the expansion-safe form (never the default-expansion form); credential variables unset for subprocesses unless needed; installs into an in-worktree environment verified before installing; HOME-writing tools run with a throwaway HOME and XDG_* — each with its one-line why (two token prints; poetry rewrote user-scope shims). Reference the brief verbatim from Step 7 Task calls (:205) and Step 9 prompts.
+    — **Why:** rules 4+5 — worker prompts never forbade the leaks (AC2 wants the rules verbatim).
+    — **Done when:** the section exists with all five rules + whys; both pointer sites name it.
+    — **Consumers affected:** delegated Step 8, Step 7 reviewers, Step 9 reviewer.
+- [ ] **1.6** Replace the zero-checks sentence in 10b (:350-352) with the lane classification: zero reported checks → inspect workflow triggers on the PR base naming BOTH trigger kinds (checking only the PR-event kind misclassifies a push-only validation lane); no workflow files at all → CI-less, merge with the existing note; lanes present but none fired → trigger gap: stop and report, never merge, with the one-line why (a 21-repo run read exactly this gap as green).
+    — **Why:** rule 6 — zero checks with lane-triggered CI present is a trigger gap, not a pass.
+    — **Done when:** the replacement carries both-trigger naming, the CI-less branch, and the stop-never-merge rule; the green-watch and SKIPPED rules above it are untouched.
+    — **Consumers affected:** every 10b watcher; Phase 2 fixtures exercise the documented detection form.
+- [ ] **1.7** Insert the §Commit-message gate section after §Rebase conflict rule (:414) and before §PLAN Authoring (:416): (a) repos that use commitlint validate every newly authored message inside the target worktree — its own config, limits, presets; never hardcode one repo's lengths — in strict mode, on the exact message text; warnings block like errors; a configured check that cannot run stops the push with the reason (fail closed); (b) ticket references live only in a blank-line-separated footer (e.g. Refs: #123), with the footer-leading-blank why (a wrapped-body second-line reference warned and the strict run exited 2 in three backend repos); (c) non-closing lanes keep the footer rule even without commitlint and never pair a closing keyword with a reference in commit prose — GitHub copies the commit body into the squash message, so a closing prose reference can close the issue even after the PR body was corrected.
+    — **Why:** rule 7 — messages reached pushes unvalidated (AC4/AC5).
+    — **Done when:** the section exists with all three clauses and their whys; no repo-specific limit named anywhere in the section.
+    — **Consumers affected:** 6e, Step 8 (both arms), Step 9 fixes, 10b red-fix pushes; pointer edits in 1.8.
+- [ ] **1.8** Wire the gate pointers: 6e commit line (:614) becomes the two-paragraph footer form and the snippet paragraph names the gate before the push; Step 8 (:256) — every newly authored message passes the gate; Step 9 re-gate paragraph (:264) — fix messages pass the gate; 10b red-fix sentence (~:381) — rides Step 9's re-gate rule including the gate.
+    — **Why:** the gate must sit at every push path the ticket names (AC4).
+    — **Done when:** all four sites reference the gate; the #771 staging guards in the 6e snippet are byte-untouched.
+    — **Consumers affected:** same as 1.7.
+- [ ] **1.9** Self-verify the edited file: every surviving pin hand-greps green (the enumerated baseline); frontmatter hunk absent in the diff; #771 guards intact (6e staging block, §Rebase conflict rule, 6c bullets, 6d item 5); each of the seven rules carries its one-line why (AC1).
+    — **Why:** the pins are this change's consumers — prove them before the commit.
+    — **Done when:** pin greps return their required counts; the diff's first hunk is below the frontmatter; the seven-rule map in `## Trace` is complete.
+    — **Consumers affected:** Phase 2 pins; hosted CI.
+
+### Phase 2: hosted-suite coverage (AC3)
+
+- [ ] **2.1** Append the #765 pin block to `tests/test_v2_pipeline_contract.bats`: greps asserting the duplicate search, the target-state re-check, the referenced-not-quoted rule, the staged-tree rule, the five worker-brief rules, the zero-checks classification (both trigger kinds, CI-less branch, stop-never-merge), and the commit gate clauses (strict actual-config, footer-only rule, fail-closed, no-commitlint lane, squash-copy case). Follow the file's existing #758 pin style; POSIX grep only (CI images lack ripgrep).
+    — **Why:** AC3 + the pins-appropriate rule set; pins fail on the unmodified tree (preflight probes).
+    — **Done when:** the block's greps return their counts against the staged tree (Phase 2 commit staged first); each fails against the `origin/dev` blob.
+    — **Consumers affected:** hosted suite.
+- [ ] **2.2** Append the fixture tests to the same file: (a) a throwaway git repo where the cat-file existence probe detects a delivered target (present on HEAD after one commit, absent after a removal commit); (b) the documented trigger-detection form sees a PR-event lane and a push-only lane alike (two fixture workflow files, both counted); (c) a workflows dir with no lane files counts zero (CI-less). Plain mktemp/git/grep, no network, no ripgrep, per-test cleanup.
+    — **Why:** AC3 wants behavior coverage, not only phrase pins.
+    — **Done when:** the three fixtures are syntactically valid bash (`bash -n`) and their commands match the forms the skill documents.
+    — **Consumers affected:** hosted suite.
+- [ ] **2.3** Static verification only (this run's hard constraint — no bats execution anywhere): `bash -n` the test file; hand-run the pin greps against the staged tree; `git diff --check`.
+    — **Why:** the ban is explicit; hosted CI runs the real suite.
+    — **Done when:** syntax check passes; every pin grep count met; whitespace clean.
+    — **Consumers affected:** Phase 3 gate.
+
+### Phase 3: exit gate (full, static) + memo
+
+- [ ] **3.1** Run the static full gate on the final tree: `git diff --check origin/dev...HEAD`; `bash -n` on every changed executable text file; all pin hand-greps (both pin files' phrase sets); frontmatter byte-identity (no hunk above the body); the PLAN atomicity re-read (every step carries all three rationale lines; every AC addressed by ≥1 step). Hosted CI executes the bats suite — recorded as the deliberate local-coverage gap this run's constraint imposes.
+    — **Why:** the ticket exit gate is full; the static subset is everything runnable under the constraint.
+    — **Done when:** every static axis green, recorded in `## Trace` with counts.
+    — **Consumers affected:** Step 9 re-gate; 10a citation.
+- [ ] **3.2** Append the gate memo naming the Phase-1/2 commit tree, tick the PLAN boxes that evidence supports, commit docs-only (ticks + memo ride it).
+    — **Why:** the memo is the 10a citation anchor; docs-only needs no re-gate.
+    — **Done when:** `## Trace` carries the memo line; the commit's diff is PLAN-only.
+    — **Consumers affected:** Step 10a.
+
+### Phase 4: code review (Step 9) and push
+
+- [ ] **4.1** Inline code review over `origin/dev...feat/765`; fix every Critical/Major (Minor by judgment); fix messages pass the §Commit-message gate (footer form; this repo configures no commitlint → footer rule only) and any fix commit re-runs the full static gate with a memo for the new sha.
+    — **Why:** Step 9 is the unconditional backstop.
+    — **Done when:** no open Critical/Major findings; fixes (if any) committed with re-gate memo.
+    — **Consumers affected:** release notes; 4.2.
+- [ ] **4.2** Push `feat/765` (rebase onto `origin/dev` first if it moved; conflicts per the §Rebase conflict rule; `--force-with-lease` after a rebase), then report the PR, exact head, scope and static-gate evidence to the orchestrator — the parent session watches/merges (no merge watcher in this worker).
+    — **Why:** the final pushed SHA must carry the green full-tier memo; the run assignment gives merge-watching to the parent.
+    — **Done when:** `origin/feat/765` = local HEAD; the last `## Trace` memo names the pushed sha.
+    — **Consumers affected:** PR creation (this worker, next step) and the parent's merge watch.
+
+## Technical Notes
+
+- Worker brief draft (verbatim rules, one-line whys — final wording lands in 1.5):
+  - Never dump the environment — one worker printed a token from an env dump.
+  - Presence with the expansion-safe form, never the default-expansion form — the default form expands to the value when set, which is how a second worker echoed a PAT.
+  - Credential variables unset for subprocesses unless needed — least exposure.
+  - Installs into an in-worktree environment, verified before installing — poetry rewrote user-scope shims.
+  - HOME-writing tools run with a throwaway HOME and XDG_* — state stays inside the run.
+- Commit-gate invocation shape (example only — the contract is strict + the worktree's own config): pipe the exact message into commitlint with the worktree as cwd so its config, limits and presets load.
+- 6e footer form: the commit line gains a second `-m` paragraph carrying the reference — consecutive `-m` paragraphs are blank-line-separated, so the reference rides a footer without touching the #771 staging guards.
+- This repo configures NO commitlint (package.json has semantic-release only) → this run's own commits follow the footer rule only; the strict arm is untested here BY the run but exercised in hosted CI by the pinned phrases.
+- Bats style constraints: POSIX grep/awk only, `run` + `[ "$status" -eq 0 ]` idiom, per-test mktemp cleanup, no `$HOME` writes, no `opencode` invocation (suite guard #767).
+
+## Dependencies
+
+- None blocked-by. Sibling betekk/betekk-skills#125 (mirror) is a separate worker's ticket — not this branch's scope; this PR uses a non-closing reference until it lands.
+
+## Risks & Mitigation
+
+- PR #738 conflict (med): it restructures the same file. Mitigation: follow current dev; conflict resolution is merge-time, orchestrator-owned.
+- Pin drift (med): enumerated at authoring time (Consumer Map); 1.9 + 3.1 re-run them by hand before each commit.
+- Hosted-CI red on my new fixtures (low): plain POSIX constructs only; the parent coordinates any red-fix round (which rides Step 9's re-gate + the commit gate).
+- Squash-close leak (low): no closing keyword appears in any commit message, the PR body, or this PLAN; the PR carries a non-closing reference only.
+
+## Trace
+
+- Preflight (2026-12-07): merged-check empty; duplicate search — open+closed over the same repo returns #765 (this ticket), #770/#771 (four IFC guards, different scope), #760 (#758 rule) → no duplicate; target-state probes on the `origin/dev` blob — all ten introduced-phrase probes ABSENT, all eleven surviving-pin probes PRESENT (counts recorded above in the preflight record).
+- Commitlint real evidence (AC5) — verified OUTSIDE this repo (Defect Service, LLM Service, Workflow Engine, 2026-12-06/07, per the run assignment): with the repo's real config under strict mode, a wrapped commit body whose second line carries an inline synthetic issue reference alongside a correctly spaced footer reports the footer-leading-blank warning and the strict run exits 2 (push blocked); the identical message with the reference moved into the blank-line-separated footer passes. Not reproduced inside this repo — the run's hard constraint bans local test execution here; recorded as hosted-coverage rationale in the AC reconciliation.
