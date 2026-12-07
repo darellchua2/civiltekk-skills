@@ -401,8 +401,8 @@ plan_template() {
   run git -C "$d" log --format=%s
   [ "$status" -eq 0 ]
   [ "${#lines[@]}" -eq 2 ]
-  [ "$lines[0]" = "feat: warn-flag latest message" ]
-  [ "$lines[1]" = "feat: clean older message" ]
+  [ "${lines[0]}" = "feat: warn-flag latest message" ]
+  [ "${lines[1]}" = "feat: clean older message" ]
   [ ! -e "$log" ]
   run env GATE_LOG="$log" PATH="$d/bin:$PATH" bash -c '
     cd -- "$1" || exit 1
