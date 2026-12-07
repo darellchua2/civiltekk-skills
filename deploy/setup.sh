@@ -3558,10 +3558,6 @@ run_migration() {
 # PLUGIN DEPLOYMENT
 # ─────────────────────────────────────────────────────────────────────────────
 
-# Copy repo-owned plugins (plugins/*) into the global
-# plugins dir so opencode auto-loads them. Mirrors the skills deploy pattern.
-# These are NOT npm packages (those live in opencode.json `plugins[]`); they are
-# local TS plugins auto-discovered from ~/.config/opencode/plugins/.
 # #767: the ONE gate for running `opencode service restart` in this script.
 # A restart interrupts every live opencode session, so it must never fire
 # from a headless context (tests, CI, agent-driven runs) — those get the
@@ -3602,6 +3598,10 @@ service_restart_allowed() {
     return 0
 }
 
+# Copy repo-owned plugins (plugins/*) into the global
+# plugins dir so opencode auto-loads them. Mirrors the skills deploy pattern.
+# These are NOT npm packages (those live in opencode.json `plugins[]`); they are
+# local TS plugins auto-discovered from ~/.config/opencode/plugins/.
 deploy_plugins() {
     echo ""
     log_info "Setting up plugins..."
