@@ -158,7 +158,19 @@ Usage: `/run-worktree-pipeline [--dry-run] [base-branch] <ticket-refs...>`
    per `ticketing-skill` §MCP Availability Guard — degrade with a clear
    report when the tracker is unavailable). Always fetch with `--json`:
    the plain form dies on the sunset `projectCards` GraphQL field
-   (Projects classic), the `--json` form never queries it. New work →
+   (Projects classic), the `--json` form never queries it.
+   **Duplicate-target search (same repo, open AND closed)**: with the
+   description in hand, search this repo's tickets for a near-duplicate —
+   `gh search issues --repo <owner/name> "<key phrases>" --state open`
+   then `--state closed` (the search tool has no all-state; add
+   `--include-prs` so a delivered duplicate PR surfaces), or one
+   `gh issue list --repo <owner/name> --state all --search "<key
+   phrases>"` (`-R` on the issue-list form for tracker tickets). A duplicate
+   already delivered means this ticket's work may already be done —
+   verify on the base (Step 5) before any implementation. Why: two
+   18-minutes-apart duplicates (workflow-nodes #816/#817) got a full
+   agent run started on finished work because preflight only checked for
+   an existing branch. New work →
    create the ticket first via `ticketing-skill` (`/create-ticket`), then
    continue.
 4. **Worktree**: locate the **main** checkout via
@@ -196,14 +208,28 @@ Usage: `/run-worktree-pipeline [--dry-run] [base-branch] <ticket-refs...>`
    stop before any mutation and never transition.
 5. **Re-validate**: cross-check the ticket description once more against the
    latest `origin/<base>` content **in the worktree**; if stale, update the
-   ticket and note deltas before proceeding.
+   ticket and note deltas before proceeding. The re-validation includes the
+   **target-state re-check** on the fresh base, read against the ticket's
+   **requested end state**: a **removal target** (delete a file, rule,
+   symbol) is delivered when the probe no longer finds it — a file target:
+   `git cat-file -e "origin/<base>:<path>"`; a content target (a rule,
+   symbol, block): `git grep <pattern> origin/<base> -- <paths>`. An
+   **addition target** (create a missing file or symbol) is expected to be
+   ABSENT on the base — absence there is the precondition, not delivery;
+   it is delivered only when the probe already finds the end-state shape.
+   A **change target** probes the content and compares it to the end
+   state. Delivered → stop and report, never author a PLAN for finished
+   work. Why: a duplicate ticket had already delivered the target on the
+   base, and only a branch-existence check ran first (workflow-nodes
+   #816/#817).
 6. **PLAN authoring** (self-contained — this skill owns it; see §PLAN
    Authoring): adopt/generate the ticket-scoped PLAN in the worktree, run the
    atomicity self-check, commit and push it on `feat/<KEY>`.
 7. **Plan review (§Adaptive Review)**: you triage before delegating — from
    the ticket, the PLAN's Dependency & Consumer Map, and the touched paths,
    select reviewers, then issue **parallel Task calls** for the selected
-   ones only (a selected reviewer absent from this session's agent list →
+   ones only (every Task prompt carries the §Worker brief verbatim; a
+   selected reviewer absent from this session's agent list →
    skip it with a note; per-skill installs may not carry every reviewer):
    - `architecture-review-subagent` iff the Consumer Map has **cross-module
      nodes** (a consumer beyond the node itself). Default (inline arm): run
@@ -255,15 +281,28 @@ Usage: `/run-worktree-pipeline [--dry-run] [base-branch] <ticket-refs...>`
    format come from `verification-loop-skill` §The gate contract (this
    skill defines none of them); the executor commits + pushes per phase and
    writes the gate memo, and the run's last gate — the **ticket exit
-   gate** — is full.
+   gate** — is full. Gate and acceptance greps run against the **staged
+   tree**: stage only the intended phase files, then grep what is staged
+   with `git grep --cached <pattern>` — that is staged-tree evidence.
+   Grepping the working tree after `git add -A` is not staged-tree
+   evidence: a plain grep reads the working tree, including unstaged
+   edits and untracked noise, and `-A` may stage files the phase never
+   intended. `git grep --untracked` remains the form for a working-tree
+   check (an authoring-time grep before staging). Plain `git grep` skips
+   untracked files, so one run's PLAN verification passed on files grep
+   could not see. Every
+   newly authored commit message passes the §Commit-message gate before
+   its push — inline AND delegated executors alike.
 9. **Code review** (default — inline arm: invoke `code-review-inline-skill`; it owns
    baseline-first, checklist resolution, and the review loop; the remainder
    of this section describes the opt-in subagent arm): `code-review-subagent` has `edit: deny` (bash is allowlisted to read-only git, and its cwd is the session checkout, not the worktree) — **you compute
    the diff** (`git diff origin/<base>...feat/<KEY>` and `--stat`) and embed
-   it (file list + hunks) in the Task prompt. Fix findings: severity ≥
+   it (file list + hunks) in the Task prompt — the prompt carries the
+   §Worker brief verbatim. Fix findings: severity ≥
    Major mandatory; Minor by judgment. **Re-gate after review fixes**: fix
    commits land after the exit gate, so before pushing a fix commit re-run
-   the **full** gate once on the fixed tree and append its `tier=full` memo
+   the **full** gate once on the fixed tree, pass the fix message through
+   the §Commit-message gate, and append its `tier=full` memo
    line — the final pushed SHA must carry a green `tier=full` memo (a
    review-fix push without one breaks Step 10's citation). Relay any
    non-empty `Requirements Gaps` array per Step 7's relay rule before fixing.
@@ -347,9 +386,28 @@ Usage: `/run-worktree-pipeline [--dry-run] [base-branch] <ticket-refs...>`
     The `-R <owner/name>` flags are mandatory — the watcher runs
     unattended, so prose scoping rules elsewhere never reach it (session
     repo ≠ ticket repo for `repo/KEY` tickets).
-    Zero configured checks (exits non-zero with "no checks reported") →
-    merge directly with a "no CI configured" note. Red or
-    pending-at-timeout → report and stop. The watcher performs **gh-side
+    Zero reported checks (the watch exits non-zero with "no checks
+    reported") → run the lane discovery on the PR base, matching EITHER
+    trigger kind anywhere in the workflow files, so both block and list
+    YAML forms surface:
+    `git grep -ilE '(pull_request|push)' "origin/<base>" -- .github/workflows`
+    Discovery is deliberately broad — a prose mention such as a `git
+    push` step over-matches, which is the safe direction for discovery.
+    The final decision then separates cleanly:
+    - Any discovery hit — a validation workflow, or an uncertain
+      trigger — means zero fired checks is a trigger gap, not a pass:
+      stop and report, never merge. A push-only validation lane never
+      green-lights a checkless PR: it fires on the base after the merge,
+      not on the PR, so a `push` match alone classifies nothing for the
+      final decision.
+    - No lane at all — no workflow files, or only files without either
+      trigger (a manual-only workflow runs nothing on this head) →
+      genuinely CI-less for this PR → merge directly with the "no CI
+      configured" note — only when the repo verifiably runs no
+      applicable check for this head (the discovery above is that
+      verification) and the local/static gate is green where the run
+      produces one.
+    Red or pending-at-timeout → report and stop. The watcher performs **gh-side
     operations only** — watch → merge → SHA capture → report; it performs
     **no local git mutations** (worktree/ref mutations are the main
     session's, below, keeping them serialized away from concurrent
@@ -380,7 +438,8 @@ Usage: `/run-worktree-pipeline [--dry-run] [base-branch] <ticket-refs...>`
     Done — check the ticket status first, transition only if still open. On
     a red notification: the fix is queued for the next boundary (immediate
     if idle), bounded at **2 fix-and-re-watch rounds per ticket**; red-fix
-    pushes ride Step 9's re-gate rule — run the **full** gate once on the
+    pushes ride Step 9's re-gate rule (re-gate plus the
+    §Commit-message gate) — run the **full** gate once on the
     fixed tree and append its green `tier=full` memo for the new final SHA
     before re-watch (the 10a citation names the final pushed SHA).
     Harness binding (§Portability contract) for the background mechanism:
@@ -390,6 +449,26 @@ Usage: `/run-worktree-pipeline [--dry-run] [base-branch] <ticket-refs...>`
     - Other/none: foreground `timeout 1800 gh pr checks <num> --watch`
       before advancing (the pre-#560 behavior).
     Requires bash (git-bash/WSL on Windows).
+
+## Worker brief (every delegate and Task prompt)
+
+Step 7 reviewer Task calls, Step 9 review prompts, and delegated Step 8
+executors carry this brief verbatim — workers leaked credentials or wrote
+outside the worktree because nothing in their prompt forbade it
+(2026-12-05/06 run):
+
+- Never dump the environment (`env`, `printenv`, unfiltered `set`) — one
+  worker printed a token from an env dump.
+- Test variable presence with `${VAR+x}` — never `${VAR:-…}` for secrets:
+  the default form expands to the VALUE when the variable is set, which
+  is how a second worker echoed a PAT.
+- Run subprocesses with credential variables unset unless the subprocess
+  needs them.
+- Installs go into an in-worktree environment (venv, local
+  `node_modules`), verified before installing — a `poetry install`
+  rewrote `~/.local/bin` shims in user scope (#385 run).
+- Tools that write `$HOME` run with a throwaway `HOME` and `XDG_*`
+  pointed inside the worktree's scratch dir.
 
 ## Rebase conflict rule (resume / 6f / 10a holds)
 
@@ -412,6 +491,38 @@ without stopping the shell staged its half-resolved file and
    `git grep -nE '^(<{7}|={7}|>{7})' $(git rev-list "origin/<base>..HEAD")`
 
 Requires bash (git-bash/WSL on Windows).
+
+## Commit-message gate (6e, Step 8, Step 9, red-fix pushes)
+
+Every newly authored commit message passes this gate before its push —
+the PLAN commit (6e), each phase commit (Step 8, inline AND delegated),
+review fixes (Step 9), and CI red-fix pushes (they ride Step 9's re-gate
+rule). The canonical contract lives in `civiltekk-git-commits-skill`
+(§Commit-message gate); the mode executors (`plan-execution-skill`
+inline and gate) carry the operative check at their own push steps.
+
+- **Repositories that use commitlint**: validate the exact message inside
+  the target worktree — its own config, limits and presets apply; never
+  hardcode one repository's lengths — in strict mode, e.g.
+  `printf '%s\n' "$msg" | npx --no-install commitlint --strict` with the
+  worktree as cwd. Fix every warning and error and re-run until it
+  passes; a warning blocks the push like an error. If the configured
+  check cannot run (commitlint unresolvable, broken config), stop and
+  report why — fail closed, never push unvalidated. Why: an issue
+  reference on the second line of a wrapped body triggered
+  `footer-leading-blank` (a warning) even beside a correctly spaced
+  footer, and the strict run exited 2 — three backend repos let such a
+  message reach the push unvalidated.
+- **Ticket references live only in a blank-line-separated footer**
+  (`Refs: #123`) — never inline in the subject or body. Why: that footer
+  is the form that passes the rule above; inline references warn.
+- **Non-closing lanes keep the footer rule even when
+  the repo has no commitlint**, and never pair a closing keyword
+  (`Closes`, `Fixes`, `Resolves`) with an issue reference in
+  pipeline-authored commit prose on any lane. Why: GitHub copies the
+  commit body into the squash message, so a closing prose reference
+  can close the issue even after the PR body was corrected — the
+  accidentally-closing squash case from the 2026-12-05/06 run.
 
 ## PLAN Authoring (Step 6 detail)
 
@@ -570,6 +681,11 @@ _Every step MUST be atomic and carry rationale. Reject any step missing a "Why".
   (parses a list or var block, scans files) ships a
   committed negative fixture showing it reports a violation — a manual
   proof recorded in the PLAN is not regression coverage.
+- **Acceptance greps are referenced, not quoted**: a PLAN cites where a
+  check's grep pattern lives (the ticket's AC line, the repo's lint rule)
+  and states the intent; it never spells the raw pattern out. Why: a PLAN
+  that quotes the pattern verbatim makes a no-exclusion run of that very
+  grep fail on the PLAN itself (three repos in the 2026-12-05/06 run).
 
 ### 6d. Atomicity self-check (commit gate)
 
@@ -602,7 +718,7 @@ missing, and `2>/dev/null` hid that failure: nothing was staged, the commit
 failed, and the PLAN was never pushed (ifc-service-app #888):
 
 ```bash
-set -e   # one failed check stops the chain — no silent partial staging
+set -e -o pipefail   # one failed check stops the chain — no silent partial staging
 plan="PLANS/PLAN-${KEY}.md"
 if [ -e "$plan" ]; then git add -- "$plan"; fi
 if [ -d docs/brd ]; then git add -- docs/brd/; fi
@@ -611,13 +727,28 @@ if git diff --cached --quiet -- "$plan"; then
     echo "ERROR: $plan was not staged - refusing to commit without the PLAN" >&2
     exit 1
 fi
-git commit -m "docs(plan): add PLAN-${KEY}.md for ${TICKET_ID}"
+git commit -m "docs(plan): add PLAN-${KEY}.md" -m "Refs: ${TICKET_ID}"
+# Commit-message gate (§Commit-message gate): validate the exact queued
+# message before the push — strict, the worktree's own config; any nonzero
+# exit (warning, error, commitlint unresolvable) stops here, fail closed.
+# Detection checks each config pattern on its own: a repo with only
+# commitlint.config.mjs arms the gate even though .commitlintrc* is absent.
+commitlint_gate=0
+for f in commitlint.config.* .commitlintrc*; do
+    if [ -f "$f" ]; then commitlint_gate=1; fi
+done
+if [ "$commitlint_gate" -eq 1 ] || grep -q '"commitlint"' package.json 2>/dev/null; then
+    git show -s --format=%B HEAD | npx --no-install commitlint --strict
+fi
 git push -u origin "feat/${KEY}"
 ```
 
 `/run-plan` commits implementation phases, not an untracked PLAN — an
 untracked PLAN file would be lost on worktree removal, which is why this
-step pushes it.
+step pushes it. The commit message passes the §Commit-message gate before
+the push — the check runs inside the snippet above, before `git push` —
+and the reference rides a blank-line-separated footer (the second `-m`
+paragraph is exactly that), leaving the staging guards above untouched.
 
 > Skipped by design in pipeline context: initial ticket progress comment
 > (execution follows immediately; ticket updates flow through Step 5

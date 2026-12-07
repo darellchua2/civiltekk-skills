@@ -37,6 +37,7 @@ Write, format, or tighten commit messages to this config's commit doctrine:
 |------|------|-----|
 | `references/semantic.md` | route `conventional-format` | Conventional Commits format (types, scope, subject, footers, `!` / `BREAKING CHANGE:`), semver mapping, atomic-commit granularity by layer, project overrides |
 | `references/compact.md` | route `brevity-budget` | length budgets (72-char subject, 150-word body), semantic grouping, compact writing techniques, commitlint enforcement |
+| `references/commit-message-gate.md` | any automated push path (PLAN, phase, review-fix, red-fix commits) | the canonical pre-push commit-message gate: strict validation against the target worktree's own config, footer-only ticket references, fail-closed on an unrunnable check |
 
 Side files carry VALUES only; this file carries the METHOD. A commit
 concern outside formatting/brevity (release PR titles, merge strategy,
