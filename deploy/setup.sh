@@ -3589,7 +3589,13 @@ service_restart_allowed() {
         return 0
     fi
     if [ ! -t 0 ]; then
-        log_info "${reason^} - activate with: opencode service restart (restarts interrupt live opencode sessions)"
+        # Portable capitalize: ${reason^} is bash 4+ and macOS still ships
+        # bash 3.2 — do not use it anywhere in this script (#767 review).
+        local reason_head="${reason:0:1}"
+        case "$reason_head" in
+            [a-z]) reason_head="$(printf '%s' "$reason_head" | tr '[:lower:]' '[:upper:]')" ;;
+        esac
+        log_info "${reason_head}${reason:1} - activate with: opencode service restart (restarts interrupt live opencode sessions)"
         return 1
     fi
     log_info "Restarting opencode background service (${reason}) - live opencode sessions will be interrupted"

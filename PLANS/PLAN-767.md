@@ -17,29 +17,29 @@ is honestly `unit=ci` (hosted "Run bats tests"); never claim `unit=t`.
 
 ## Acceptance Criteria
 
-- [ ] **AC1** `deploy/setup.sh` runs `opencode service restart` ONLY on an
+- [x] **AC1** `deploy/setup.sh` runs `opencode service restart` ONLY on an
       interactive TTY (or explicit `OPENCODE_SETUP_RESTART=always`); headless
       runs print the manual `opencode service restart` instruction instead —
       at BOTH sites (`deploy_plugins()` and the #573 block in
       `setup_provider_credentials()`).
-- [ ] **AC2** One tri-state env var `OPENCODE_SETUP_RESTART` (`auto` default:
+- [x] **AC2** One tri-state env var `OPENCODE_SETUP_RESTART` (`auto` default:
       TTY decides; `never`: never restart, always print the instruction;
       `always`: restart even headless) is honored by BOTH restart sites,
       documented in `show_help()` and README, and keeps every existing pinned
       log string intact (`[DRY-RUN] Would restart the opencode background
       service (plugin set changed)`, `Plugin set changed - activate with:
       opencode service restart`, `live opencode sessions will be interrupted`).
-- [ ] **AC3** The whole bats suite runs against a recording `opencode` stub
+- [x] **AC3** The whole bats suite runs against a recording `opencode` stub
       first on PATH, installed by `tests/setup_suite.bash`, which also exports
       `OPENCODE_SETUP_RESTART=never`; `teardown_suite` FAILS the run if the
       stub was ever called with `service`. CI's test step runs `bats tests/`
       (one directory run) so the suite file actually loads.
-- [ ] **AC4** A static pin test proves every `restart_cmd=(opencode service
+- [x] **AC4** A static pin test proves every `restart_cmd=(opencode service
       restart)` execution site in `deploy/setup.sh` sits in a function gated
       by `service_restart_allowed` (which itself carries `[ ! -t 0 ]`, the
       `OPENCODE_SETUP_RESTART` handling and the DRY-RUN preview). The pin
       FAILS against `origin/dev:deploy/setup.sh`.
-- [ ] **AC5** Restart-path tests are TTY-independent: the two provider restart
+- [x] **AC5** Restart-path tests are TTY-independent: the two provider restart
       tests pin the branch explicitly with `always`; a new provider test pins
       the headless instruction with `never`; `test_plugin_activation.bats`
       pins `never` in `setup()` and gains an `always` branch test. A
@@ -49,6 +49,9 @@ is honestly `unit=ci` (hosted "Run bats tests"); never claim `unit=t`.
       file, `git diff --check`, the pin logic verified (via `python3 -I` text
       check) against both the new tree and `git show origin/dev:deploy/setup.sh`.
       Hosted CI ("Run bats tests") is the unit gate and runs green.
+      _(AC6 stays open until the orchestrator's hosted CI run: the
+      no-local-tests rule makes `unit=ci` a deferred axis — every local leg
+      of this AC is green, the hosted bats run is the remaining evidence.)_
 
 ## Dependency & Consumer Map
 
@@ -413,3 +416,23 @@ Conventional, ≤72 chars._
   tree PASS; `git show origin/dev:deploy/setup.sh` FAIL — "service_restart_allowed()
   missing", "deploy_plugins: restart site not gated", "setup_provider_credentials:
   restart site not gated". A pin that never demonstrably fails pins nothing.
+- LOG exit gate (tree of `docs(deploy): document the opencode restart policy`):
+  full static set green — bash -n deploy/setup.sh + tests/setup_suite.bash;
+  branch-wide git diff --check; pin mirror PASS; secrets scan clean (public
+  repo); unit=ci deferred to hosted CI per the no-local-tests rule.
+- LOG code review (inline, code-review-inline-skill, range
+  origin/dev...feat/767, 9 files): 0 Critical, 1 Major, 3 NOTE. Major: the
+  helper's `${reason^}` is the FIRST bash-4-only expansion in setup.sh —
+  macOS ships bash 3.2 (a supported platform: Desktop .dmg route), where the
+  headless gate would die on a bad substitution. Fixed by a portable
+  `tr '[:lower:]' '[:upper:]'` capitalize; renders verified byte-identical
+  for both reasons. NOTEs (no action): gate function prints by design
+  (messages stay in sync via one owner); nested-bats guard controls
+  skip-guarded when bats is absent; suite-wide stub flips
+  `command_exists opencode` — surveyed, no absence pins, CI proves.
+- GATE (review fix, tree of `fix(deploy): avoid bash-4 expansion in the
+  restart gate`) tier=full lint=t(bash -n deploy/setup.sh + tests/setup_suite.bash;
+  git diff --check; pin mirror PASS; `${reason^}` grep: comment-only match at
+  setup.sh:3592; headless-line render check for both reasons; secrets scan
+  clean) typecheck=n.a build=n.a unit=ci(hosted bats deferred —
+  no-local-tests rule) e2e=n.a
