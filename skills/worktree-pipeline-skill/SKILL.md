@@ -604,7 +604,7 @@ failed, and the PLAN was never pushed (ifc-service-app #888):
 ```bash
 set -e   # one failed check stops the chain — no silent partial staging
 plan="PLANS/PLAN-${KEY}.md"
-if [ -e "$plan" ];  then git add -- "$plan"; fi
+if [ -e "$plan" ]; then git add -- "$plan"; fi
 if [ -d docs/brd ]; then git add -- docs/brd/; fi
 if [ -d docs/srs ]; then git add -- docs/srs/; fi
 if git diff --cached --quiet -- "$plan"; then
