@@ -204,18 +204,6 @@ plan_template() {
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
   run grep -c "push-only validation lane" "$wp"
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
-}
-
-@test "pipeline: zero-checks watcher classifies lanes before merging (#765)" {
-  local wp=skills/worktree-pipeline-skill/SKILL.md
-  run grep -c "trigger gap, not a pass" "$wp"
-  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
-  run grep -c "stop and report, never merge" "$wp"
-  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
-  run grep -c "CI-less" "$wp"
-  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
-  run grep -c "push-only validation lane" "$wp"
-  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
   # A push match alone never authorizes the final decision.
   run grep -c "green-lights a checkless PR" "$wp"
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
@@ -252,6 +240,12 @@ plan_template() {
   # The pipeline points at the canonical contract.
   run grep -c "canonical contract lives in" "$wp"
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  # The 6e snippet arms the gate per pattern (one config alone is enough)
+  # and runs pipefail so no failure is masked.
+  run grep -c "commitlint_gate=0" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "set -e -o pipefail" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
   # Both phase-mode push owners carry the operative gate (strict, real
   # config, fail closed) — with the check positioned before the push.
   local f
@@ -263,9 +257,24 @@ plan_template() {
     [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
     run grep -c "fail closed" "$f"
     [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+    run grep -c "set -o pipefail" "$f"
+    [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+    run grep -c "commit-message gate: rejected" "$f"
+    [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
     run awk '/Commit-message gate before the push/{g=NR} /^Then `git push`/{p=NR} END{exit !(g && p && g<p)}' "$f"
     [ "$status" -eq 0 ]
   done
+  # Canonical sequence: checked range lookup, pipefail, per-message abort.
+  run grep -c "commitlint_gate" "$gc/references/commit-message-gate.md"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "set -o pipefail" "$gc/references/commit-message-gate.md"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "rev-list failed" "$gc/references/commit-message-gate.md"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "no queued commit" "$gc/references/commit-message-gate.md"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "rejected" "$gc/references/commit-message-gate.md"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
   # The 6e runnable snippet runs the gate BETWEEN commit and push.
   run awk '/^git commit -m "docs\(plan\)/{blk=1} blk && /commitlint --strict/{g=NR} blk && /^git push -u origin/{p=NR} blk && /^```/{exit} END{exit !(blk && g && p && g<p)}' "$wp"
   [ "$status" -eq 0 ]
@@ -334,5 +343,64 @@ plan_template() {
   run git -C "$d" grep -ilE '(pull_request|push)' HEAD -- .github/workflows
   [ "$status" -ne 0 ]
   [ "${#lines[@]}" -eq 0 ]
+  rm -rf "$d"
+}
+
+@test "pipeline: fixture - gate detection arms on one config alone (#765)" {
+  # The documented detection checks each pattern on its own: a repo with
+  # only commitlint.config.mjs arms the gate; a repo with neither pattern
+  # does not.
+  local d gate
+  d="$(mktemp -d)" || return 1
+  printf 'module.exports = {};\n' > "$d/commitlint.config.mjs"
+  gate=0
+  for f in "$d"/commitlint.config.* "$d"/.commitlintrc*; do
+    if [ -f "$f" ]; then gate=1; fi
+  done
+  [ "$gate" -eq 1 ]
+  rm -rf "$d"
+  d="$(mktemp -d)" || return 1
+  gate=0
+  for f in "$d"/commitlint.config.* "$d"/.commitlintrc*; do
+    if [ -f "$f" ]; then gate=1; fi
+  done
+  [ "$gate" -eq 0 ]
+  rm -rf "$d"
+}
+
+@test "pipeline: fixture - gate sequence aborts on a rejected earlier message (#765)" {
+  # The canonical fail-closed sequence with a stub linter (no commitlint
+  # prerequisite): rev-list checks newest first, so the sequence validates
+  # the rejected NEWEST message before the clean older one — the
+  # unguarded loop would keep going and exit 0 (masked by the later
+  # pass); the explicit per-message abort must exit nonzero and never
+  # validate the later message.
+  local d log
+  d="$(mktemp -d)" || return 1
+  mkdir -p "$d/bin"
+  log="$d/log"
+  {
+    echo '#!/bin/sh'
+    echo 'line="$(head -n 1)"'
+    echo 'printf "%s\n" "$line" >> "$GATE_LOG"'
+    echo 'case "$line" in *warn-flag*) exit 1;; *) exit 0;; esac'
+  } > "$d/bin/npx"
+  chmod +x "$d/bin/npx"
+  git init -q -b main "$d" 2>/dev/null
+  git -C "$d" -c user.email=t@example -c user.name=t commit -q --allow-empty -m "feat: clean older message"
+  git -C "$d" -c user.email=t@example -c user.name=t commit -q --allow-empty -m "feat: warn-flag latest message"
+  run env GATE_LOG="$log" PATH="$d/bin:$PATH" sh -c '
+    set -o pipefail
+    range="$(git rev-list HEAD)" || exit 1
+    [ -n "$range" ] || exit 1
+    for c in $range; do
+      git show -s --format=%B "$c" | npx --no-install commitlint --strict || exit 1
+    done
+  '
+  [ "$status" -ne 0 ]
+  # The sequence ended on the rejected message (later clean message never
+  # validated — the masking exit-0 form would log two entries here).
+  [ "$(wc -l < "$log")" -eq 1 ]
+  grep -q "warn-flag" "$log"
   rm -rf "$d"
 }

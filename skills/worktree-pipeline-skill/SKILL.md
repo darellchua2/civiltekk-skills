@@ -718,7 +718,7 @@ missing, and `2>/dev/null` hid that failure: nothing was staged, the commit
 failed, and the PLAN was never pushed (ifc-service-app #888):
 
 ```bash
-set -e   # one failed check stops the chain — no silent partial staging
+set -e -o pipefail   # one failed check stops the chain — no silent partial staging
 plan="PLANS/PLAN-${KEY}.md"
 if [ -e "$plan" ]; then git add -- "$plan"; fi
 if [ -d docs/brd ]; then git add -- docs/brd/; fi
@@ -731,7 +731,13 @@ git commit -m "docs(plan): add PLAN-${KEY}.md" -m "Refs: ${TICKET_ID}"
 # Commit-message gate (§Commit-message gate): validate the exact queued
 # message before the push — strict, the worktree's own config; any nonzero
 # exit (warning, error, commitlint unresolvable) stops here, fail closed.
-if ls commitlint.config.* .commitlintrc* >/dev/null 2>&1 || grep -q '"commitlint"' package.json 2>/dev/null; then
+# Detection checks each config pattern on its own: a repo with only
+# commitlint.config.mjs arms the gate even though .commitlintrc* is absent.
+commitlint_gate=0
+for f in commitlint.config.* .commitlintrc*; do
+    if [ -f "$f" ]; then commitlint_gate=1; fi
+done
+if [ "$commitlint_gate" -eq 1 ] || grep -q '"commitlint"' package.json 2>/dev/null; then
     git show -s --format=%B HEAD | npx --no-install commitlint --strict
 fi
 git push -u origin "feat/${KEY}"
