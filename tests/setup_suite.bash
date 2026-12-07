@@ -2,9 +2,11 @@
 
 # Whole-suite guard (#767): no bats test may reach a real `opencode` binary.
 # A real `opencode service restart` kills every live session on the machine,
-# including the agent session that ran the suite. This file is sourced once
-# per DIRECTORY run (`bats tests/`) — single-file runs (`bats tests/foo.bats`)
-# do NOT load it, which is why CI invokes the directory.
+# including the agent session that ran the suite. bats loads this file for
+# any run whose arguments live in tests/ — `bats tests/` AND single-file runs
+# like `bats tests/foo.bats` (bats resolves setup_suite.bash from the
+# argument's directory, see libexec/bats-core/bats suite-file discovery) —
+# so local single-file debugging runs are guarded too.
 #
 # Two layers:
 #   1. A recording `opencode` stub first on PATH: every invocation is logged,
@@ -15,6 +17,12 @@
 #      manual instruction instead of executing. Per-test `always` overrides
 #      re-enable the path deliberately (they ride the stub, never the real
 #      binary).
+#
+# Nested-bats cooperation (#766): when UNEXPECTED_OPENCODE_CALL is set (the
+# provider-credential isolation wrapper does this), the stub also touches
+# that file on EVERY invocation — so a wrapper's fake-opencode detection
+# keeps working even though this stub shadows the wrapper's own stub on
+# PATH. Unset elsewhere: a no-op for the whole suite.
 
 GUARD_STUB_DIR="$(mktemp -d "${TMPDIR:-/tmp}/opencode-suite-guard.XXXXXX")"
 export OPENCODE_GUARD_CALLS="$GUARD_STUB_DIR/opencode-calls.log"
@@ -24,6 +32,14 @@ export OPENCODE_GUARD_VIOLATIONS="$GUARD_STUB_DIR/opencode-service-calls.log"
 
 cat > "$GUARD_STUB_DIR/opencode" <<'STUB'
 #!/usr/bin/env bash
+# Nested-bats cooperation (#766/#767): this stub sits FIRST on PATH and
+# shadows any fake `opencode` a wrapper test installed. When
+# UNEXPECTED_OPENCODE_CALL is set (the provider-credential isolation
+# wrapper), every invocation still touches that file, so the wrapper's
+# "opencode was called at all" detection keeps working with any arguments.
+if [ -n "${UNEXPECTED_OPENCODE_CALL:-}" ]; then
+    touch "$UNEXPECTED_OPENCODE_CALL"
+fi
 printf '%s\n' "$*" >> "$OPENCODE_GUARD_CALLS"
 if [ "$1" = "service" ]; then
     printf '%s\n' "$*" >> "$OPENCODE_GUARD_VIOLATIONS"
