@@ -303,7 +303,7 @@ Conventional, ≤72 chars._
 
 ### Phase 5: document the restart policy
 
-- [ ] **5.1** `show_help()` (`deploy/setup.sh:589+`): add an ENVIRONMENT
+- [x] **5.1** `show_help()` (`deploy/setup.sh:589+`): add an ENVIRONMENT
       note documenting `OPENCODE_SETUP_RESTART=auto|always|never` (auto =
       interactive TTY only; never = print the manual command; always =
       restart even headless — deliberate automation only). No flag-arm
@@ -313,13 +313,18 @@ Conventional, ≤72 chars._
     — **Done when:** `rg -n "OPENCODE_SETUP_RESTART" deploy/setup.sh` shows
       the helper AND the help text.
     — **Consumers affected:** users reading `--help`.
-- [ ] **5.2** README: one short paragraph in the setup section noting the
+    — **Done:** ENVIRONMENT section added to show_help before EXAMPLES
+      (setup.sh:713) documenting auto/never/always; files: deploy/setup.sh;
+      fixes: none
+- [x] **5.2** README: one short paragraph in the setup section noting the
       restart policy and the env var (headless runs print the manual
       `opencode service restart` instruction; `always`/`never` override).
     — **Done when:** `rg -n "OPENCODE_SETUP_RESTART" README.md` matches.
     — **Why:** README is the repo's primary doc surface.
     — **Consumers affected:** users.
-- [ ] **5.3** Static gate (now also `bash -n deploy/setup.sh` after the help
+    — **Done:** #573 multi-agent-detection paragraph amended with the
+      TTY-gate + override policy; files: README.md; fixes: none
+- [x] **5.3** Static gate (now also `bash -n deploy/setup.sh` after the help
       edit) + commit `docs(deploy): document the opencode restart policy`
       (Refs #767), push.
     — **Why:** docs ride their own commit per the ticket's commit plan and
@@ -327,6 +332,9 @@ Conventional, ≤72 chars._
     — **Done when:** commit contains `deploy/setup.sh` help block + README
       hunk; final GATE memo appended (ticket exit gate = full static set).
     — **Consumers affected:** none.
+    — **Done:** gate green (bash -n deploy/setup.sh OK, diff-check OK, help
+      + README pins match); files: deploy/setup.sh, README.md,
+      PLANS/PLAN-767.md; fixes: none
 
 ## Technical Notes
 

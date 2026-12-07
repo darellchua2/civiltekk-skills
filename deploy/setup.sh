@@ -709,6 +709,19 @@ USAGE:
                            unaffected — they self-scope via frontmatter allows);
                            full deploys the shipped allowlist verbatim.
 
+  ENVIRONMENT:
+    OPENCODE_SETUP_RESTART  Service-restart policy for 'opencode service
+                            restart' after a changed plugin set or a newly
+                            seeded provider key (#767). auto (default):
+                            restart only on an interactive TTY — headless
+                            runs (tests, CI, agents) print the manual command
+                            instead, so no live opencode session is ever
+                            interrupted behind your back. never: never
+                            restart, always print the manual command.
+                            always: restart even headless — only for
+                            deliberate automation that accepts the
+                            interruption of live sessions.
+
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
                             EXAMPLES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
