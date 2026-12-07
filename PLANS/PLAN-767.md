@@ -87,8 +87,8 @@ Conventional, ≤72 chars._
       → `always` → `[ ! -t 0 ]` → announce + allow. DRY-RUN check sits BEFORE
       the `never`/`always` overrides so a dry run always previews and never
       executes. Messages (reusing `${reason^}` for the headless line):
-      never → `Service restart skipped (OPENCODE_SETUP_RESTART=never) -
-      activate with: opencode service restart (<reason>)`; dry →
+      never → the same line as headless (CI round 1 merged the two, so
+      the pre-#767 `Plugin set changed - activate with:` pin holds); dry →
       `[DRY-RUN] Would restart the opencode background service (<reason>)`;
       headless → `<Reason> - activate with: opencode service restart
       (restarts interrupt live opencode sessions)`; allow → announce
@@ -486,3 +486,4 @@ Conventional, ≤72 chars._
   clean) typecheck=n.a build=n.a unit=ci(hosted "Run bats tests" deferred to
   the PR — no-local-tests rule; tip tree c7c68633 adds comment-only docs on
   top of this tree) e2e=n.a
+- GATE b418a546 tier=full lint=t(bash -n deploy/setup.sh + tests/setup_suite.bash; git diff --check; python3 -I pin mirror PASS: [ ! -t 0 ], OPENCODE_SETUP_RESTART and the DRY-RUN branch in the gate, 2 restart_cmd sites) typecheck=n.a build=n.a unit=ci e2e=n.a (CI round 1 fixes by the orchestrator: hosted run 0b8da6a0 failed 571/607/608/666; never now shares the headless line, 607 asserts only the restart call, teardown_suite carries the guard marker. Hosted "Run bats tests" is the unit evidence for this SHA)
