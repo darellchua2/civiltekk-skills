@@ -436,3 +436,8 @@ Conventional, ≤72 chars._
   setup.sh:3592; headless-line render check for both reasons; secrets scan
   clean) typecheck=n.a build=n.a unit=ci(hosted bats deferred —
   no-local-tests rule) e2e=n.a
+- GATE 26d50425 tier=full lint=t(bash -n deploy/setup.sh + tests/setup_suite.bash;
+  git diff --check origin/dev...feat/767; python3 -I pin mirror PASS;
+  secrets scan clean) typecheck=n.a build=n.a unit=ci(hosted "Run bats tests"
+  deferred to the PR — the no-local-tests rule bars running the suite on the
+  dev machine; every local static axis green on this tree) e2e=n.a
