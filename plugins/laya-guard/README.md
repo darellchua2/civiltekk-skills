@@ -103,6 +103,7 @@ First match wins: `<project>/laya-guard.config.json`, then
 
 ```jsonc
 {
+  "enabled": true,         // false = plugin off entirely (no hook, no laya_classify tool)
   "mode": "shadow",        // "shadow" = log only | "enforce" = change effects
   "ask": 0.8,              // destructive p(yes) at or above this => ask
   "deny": null,            // a number => block at or above it; keep null until calibrated

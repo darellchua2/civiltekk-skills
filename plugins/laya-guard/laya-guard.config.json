@@ -1,4 +1,5 @@
 {
+  "enabled": false,
   "mode": "shadow",
   "deny": null,
   "ask": 0.8,
