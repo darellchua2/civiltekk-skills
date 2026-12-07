@@ -63,10 +63,13 @@ jobs:
       - name: Run tests
         run: |
           export PATH="$PWD/tests/lib/bats-core/bin:$PATH"
-          for f in tests/*.bats; do
-            echo "=== Running $f ==="
-            bats "$f" || exit 1
-          done
+          # One directory run, NOT the old per-file loop: bats only sources
+          # tests/setup_suite.bash on directory runs, and that file installs
+          # the recording `opencode` stub + OPENCODE_SETUP_RESTART=never that
+          # keep the whole suite away from the user's real service (#767).
+          # Same file set as the old tests/*.bats glob (top level, no
+          # recursion); a failing test still fails the job via bats' exit code.
+          bats tests/
 
   release:
     name: Create Release

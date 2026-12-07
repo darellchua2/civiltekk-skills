@@ -207,7 +207,7 @@ Conventional, ≤72 chars._
 
 ### Phase 3: whole-suite `opencode` stub guard + CI directory run
 
-- [ ] **3.1** Add `tests/setup_suite.bash`: `mktemp -d` stub dir; recording
+- [x] **3.1** Add `tests/setup_suite.bash`: `mktemp -d` stub dir; recording
       `opencode` stub (appends `"$*"` to `$OPENCODE_GUARD_CALLS`; a
       `service` first arg also appends to `$OPENCODE_GUARD_VIOLATIONS` and
       echoes a loud `SUITE GUARD VIOLATION (#767)` to stderr; exits 0);
@@ -221,7 +221,10 @@ Conventional, ≤72 chars._
       tests/setup_suite.bash` matches.
     — **Consumers affected:** every bats file (stub shadows a real binary;
       per-test PATH preps still win because they prepend later).
-- [ ] **3.2** Add `tests/test_restart_guard.bats`: positive control — build a
+    — **Done:** guard written with both layers (recording stub + suite-wide
+      never export) and a failing teardown_suite; `bash -n` passes, 6
+      violations-file references; files: tests/setup_suite.bash; fixes: none
+- [x] **3.2** Add `tests/test_restart_guard.bats`: positive control — build a
       temp suite dir with a copy of `setup_suite.bash` + a fixture `.bats`
       that calls `opencode service restart` → run `bats "$dir"` → assert
       non-zero exit and `SUITE GUARD VIOLATION` in output; negative control —
@@ -230,7 +233,11 @@ Conventional, ≤72 chars._
     — **Done when:** both @test blocks exist and only shell/awk text checks
       are used to build fixtures (no bats run outside the test).
     — **Consumers affected:** none.
-- [ ] **3.3** Switch `.github/workflows/release.yml` "Run tests" step from the
+    — **Done:** both controls written (violating fixture → non-zero exit +
+      SUITE GUARD VIOLATION in output; harmless fixture → exit 0), bats-on-
+      PATH skip guard included; files: tests/test_restart_guard.bats;
+      fixes: none
+- [x] **3.3** Switch `.github/workflows/release.yml` "Run tests" step from the
       per-file `for f in tests/*.bats; do bats "$f"; done` loop to a single
       `bats tests/` invocation with a comment explaining that bats only
       loads `setup_suite.bash` on directory runs.
@@ -240,13 +247,20 @@ Conventional, ≤72 chars._
     — **Done when:** `rg -n "bats tests/" .github/workflows/release.yml`
       matches and the for-loop is gone.
     — **Consumers affected:** every PR CI run.
-- [ ] **3.4** Static gate + commit
+    — **Done:** single `bats tests/` invocation with the rationale comment;
+      the per-file loop removed (grep count 0); files:
+      .github/workflows/release.yml; fixes: none
+- [x] **3.4** Static gate + commit
       `test(deploy): run the suite against a recording opencode stub`
       (Refs #767), push.
     — **Why:** separate commit for the harness switch per the ticket.
     — **Done when:** commit contains `tests/setup_suite.bash`,
       `tests/test_restart_guard.bats`, `release.yml`; GATE memo appended.
     — **Consumers affected:** none.
+    — **Done:** gate green (bash -n setup_suite.bash OK, diff-check OK,
+      `bats tests/` present, for-loop gone); files: tests/setup_suite.bash,
+      tests/test_restart_guard.bats, .github/workflows/release.yml,
+      PLANS/PLAN-767.md; fixes: none
 
 ### Phase 4: static pin on the gate structure
 
@@ -373,3 +387,8 @@ Conventional, ≤72 chars._
   overrides; python3 -I brace-balance on both bats files; git diff --check)
   typecheck=n.a build=n.a unit=ci(hosted bats deferred — no-local-tests rule)
   e2e=n.a
+- GATE (phase 3, tree of `test(deploy): run the suite against a recording
+  opencode stub`) tier=light lint=t(bash -n tests/setup_suite.bash; git diff
+  --check; grep pins: `bats tests/` present, per-file loop gone,
+  OPENCODE_GUARD_VIOLATIONS wired, 2 guard controls) typecheck=n.a build=n.a
+  unit=ci(hosted bats deferred — no-local-tests rule) e2e=n.a
