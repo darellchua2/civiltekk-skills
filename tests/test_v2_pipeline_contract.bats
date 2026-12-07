@@ -129,3 +129,139 @@ plan_template() {
   run grep -c "committed negative fixture" "$wp"
   [ "$status" -eq 0 ] && [ "$output" -ge 2 ]
 }
+
+# =============================================================================
+# #765 — LEARNINGS-retirement guards: preflight (duplicate + stale target),
+# staged-tree gate greps, worker brief, zero-checks watcher classification,
+# commit-message gate. Pins are phrase greps per the #758 precedent; the
+# fixtures exercise the documented probe forms (plain git/grep only — CI
+# images lack ripgrep). Every pin fails against the pre-#765 tree.
+# =============================================================================
+
+@test "pipeline: preflight searches open and closed duplicate tickets (#765)" {
+  local wp=skills/worktree-pipeline-skill/SKILL.md
+  run grep -c "Duplicate-target search" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "open AND closed" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+}
+
+@test "pipeline: re-validation carries the fresh-base target-state re-check (#765)" {
+  local wp=skills/worktree-pipeline-skill/SKILL.md
+  run grep -c "target-state re-check" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c 'git cat-file -e "origin/<base>:<path>"' "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+}
+
+@test "pipeline: PLAN references acceptance greps instead of quoting them (#765)" {
+  local wp=skills/worktree-pipeline-skill/SKILL.md
+  run grep -c "Acceptance greps are referenced, not quoted" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+}
+
+@test "pipeline: gate greps run on the staged tree (#765)" {
+  local wp=skills/worktree-pipeline-skill/SKILL.md
+  run grep -c "git add -A" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "git grep --untracked" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+}
+
+@test "pipeline: worker brief carries the credential and install rules verbatim (#765)" {
+  local wp=skills/worktree-pipeline-skill/SKILL.md
+  run grep -c "Never dump the environment" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -cF '${VAR+x}' "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -cF '${VAR:-' "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "credential variables unset" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "in-worktree environment" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -cF 'throwaway `HOME`' "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+}
+
+@test "pipeline: zero-checks watcher classifies lanes before merging (#765)" {
+  local wp=skills/worktree-pipeline-skill/SKILL.md
+  run grep -c "trigger gap, not a pass" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "stop and report, never merge" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "CI-less" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "push-only validation lane" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+}
+
+@test "pipeline: commit gate requires strict target-worktree commitlint (#765)" {
+  local wp=skills/worktree-pipeline-skill/SKILL.md
+  run grep -c -- "--strict" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "footer-leading-blank" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "fail closed" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "blank-line-separated footer" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+}
+
+@test "pipeline: non-closing lanes keep the footer rule without commitlint (#765)" {
+  local wp=skills/worktree-pipeline-skill/SKILL.md
+  run grep -c "no commitlint" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "squash message" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+}
+
+@test "pipeline: fixture - cat-file probe detects a delivered target (#765)" {
+  # The documented Step 5 probe form: `git cat-file -e "origin/<base>:<path>"`.
+  # HEAD stands in for the base ref here.
+  local d
+  d="$(mktemp -d)" || return 1
+  git init -q -b main "$d" 2>/dev/null
+  git -C "$d" -c user.email=t@example -c user.name=t commit -q --allow-empty -m init
+  echo x > "$d/target.txt"
+  git -C "$d" add target.txt
+  git -C "$d" -c user.email=t@example -c user.name=t commit -q -m add
+  run git -C "$d" cat-file -e "HEAD:target.txt"
+  [ "$status" -eq 0 ]
+  git -C "$d" rm -q target.txt
+  git -C "$d" -c user.email=t@example -c user.name=t commit -q -m remove
+  run git -C "$d" cat-file -e "HEAD:target.txt"
+  [ "$status" -ne 0 ]
+  rm -rf "$d"
+}
+
+@test "pipeline: fixture - lane detection sees push-only and pull_request lanes (#765)" {
+  # The documented 10b detection form: one grep naming BOTH trigger kinds
+  # over .github/workflows on the base ref; a manual-only workflow is not
+  # a validation lane.
+  local d
+  d="$(mktemp -d)" || return 1
+  mkdir -p "$d/.github/workflows"
+  printf 'on:\n  pull_request:\n    branches: [dev]\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n' > "$d/.github/workflows/pr.yml"
+  printf 'on:\n  push:\n    branches: [dev]\njobs:\n  v:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n' > "$d/.github/workflows/push.yml"
+  printf 'on:\n  workflow_dispatch:\n' > "$d/.github/workflows/manual.yml"
+  git init -q -b main "$d" 2>/dev/null
+  git -C "$d" add .github
+  git -C "$d" -c user.email=t@example -c user.name=t commit -q -m lanes
+  run git -C "$d" grep -lE '^[[:space:]]*(pull_request|push):' HEAD -- .github/workflows
+  [ "$status" -eq 0 ]
+  [ "${#lines[@]}" -eq 2 ]
+  rm -rf "$d"
+}
+
+@test "pipeline: fixture - no workflow files means CI-less, zero lanes (#765)" {
+  local d
+  d="$(mktemp -d)" || return 1
+  mkdir -p "$d/.github/workflows"
+  git init -q -b main "$d" 2>/dev/null
+  git -C "$d" -c user.email=t@example -c user.name=t commit -q --allow-empty -m init
+  run git -C "$d" grep -lE '^[[:space:]]*(pull_request|push):' HEAD -- .github/workflows
+  [ "$status" -ne 0 ]
+  [ "${#lines[@]}" -eq 0 ]
+  rm -rf "$d"
+}

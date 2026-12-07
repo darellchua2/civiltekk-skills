@@ -99,18 +99,21 @@ Phrase pins that MUST survive (hand-verified at authoring time): `tests/test_v2_
 
 ### Phase 2: hosted-suite coverage (AC3)
 
-- [ ] **2.1** Append the #765 pin block to `tests/test_v2_pipeline_contract.bats`: greps asserting the duplicate search, the target-state re-check, the referenced-not-quoted rule, the staged-tree rule, the five worker-brief rules, the zero-checks classification (both trigger kinds, CI-less branch, stop-never-merge), and the commit gate clauses (strict actual-config, footer-only rule, fail-closed, no-commitlint lane, squash-copy case). Follow the file's existing #758 pin style; POSIX grep only (CI images lack ripgrep).
+- [x] **2.1** Append the #765 pin block to `tests/test_v2_pipeline_contract.bats`: greps asserting the duplicate search, the target-state re-check, the referenced-not-quoted rule, the staged-tree rule, the five worker-brief rules, the zero-checks classification (both trigger kinds, CI-less branch, stop-never-merge), and the commit gate clauses (strict actual-config, footer-only rule, fail-closed, no-commitlint lane, squash-copy case). Follow the file's existing #758 pin style; POSIX grep only (CI images lack ripgrep).
     — **Why:** AC3 + the pins-appropriate rule set; pins fail on the unmodified tree (preflight probes).
     — **Done when:** the block's greps return their counts against the staged tree (Phase 2 commit staged first); each fails against the `origin/dev` blob.
     — **Consumers affected:** hosted suite.
-- [ ] **2.2** Append the fixture tests to the same file: (a) a throwaway git repo where the cat-file existence probe detects a delivered target (present on HEAD after one commit, absent after a removal commit); (b) the documented trigger-detection form sees a PR-event lane and a push-only lane alike (two fixture workflow files, both counted); (c) a workflows dir with no lane files counts zero (CI-less). Plain mktemp/git/grep, no network, no ripgrep, per-test cleanup.
+    — **Done:** Pin block appended (8 tests): duplicate search, target-state re-check, referenced-not-quoted, staged-tree, worker brief, zero-checks classification, strict commitlint clauses, non-closing footer rule; POSIX grep only; files: tests/test_v2_pipeline_contract.bats; fixes: none
+- [x] **2.2** Append the fixture tests to the same file: (a) a throwaway git repo where the cat-file existence probe detects a delivered target (present on HEAD after one commit, absent after a removal commit); (b) the documented trigger-detection form sees a PR-event lane and a push-only lane alike (two fixture workflow files, both counted); (c) a workflows dir with no lane files counts zero (CI-less). Plain mktemp/git/grep, no network, no ripgrep, per-test cleanup.
     — **Why:** AC3 wants behavior coverage, not only phrase pins.
     — **Done when:** the three fixtures are syntactically valid bash (`bash -n`) and their commands match the forms the skill documents.
     — **Consumers affected:** hosted suite.
-- [ ] **2.3** Static verification only (this run's hard constraint — no bats execution anywhere): `bash -n` the test file; hand-run the pin greps against the staged tree; `git diff --check`.
+    — **Done:** Three fixtures appended: cat-file probe (delivered vs present), lane detection (pull_request + push counted, workflow_dispatch excluded), CI-less zero lanes; per-block bash parse green (24/24 blocks); files: tests/test_v2_pipeline_contract.bats; fixes: 2 (extractor quoting bug found twice — the checker, not the file)
+- [x] **2.3** Static verification only (this run's hard constraint — no bats execution anywhere): `bash -n` the test file; hand-run the pin greps against the staged tree; `git diff --check`.
     — **Why:** the ban is explicit; hosted CI runs the real suite.
     — **Done when:** syntax check passes; every pin grep count met; whitespace clean.
     — **Consumers affected:** Phase 3 gate.
+    — **Done:** bash -n equivalent: per-block parse of all 24 test blocks green (plain bash -n cannot parse bats @test headers — proven against the known-green HEAD file first); all 23 pin greps counted on the staged tree (git add -A first); 22/22 base-blob spot checks zero; git diff --check clean; files: tests/test_v2_pipeline_contract.bats; fixes: none
 
 ### Phase 3: exit gate (full, static) + memo
 
@@ -160,5 +163,8 @@ Phrase pins that MUST survive (hand-verified at authoring time): `tests/test_v2_
 
 ## Trace
 
+- Phase 1 light gate: see the GATE line below (memo rides the Phase 2 commit).
+
 - Preflight (2026-12-07): merged-check empty; duplicate search — open+closed over the same repo returns #765 (this ticket), #770/#771 (four IFC guards, different scope), #760 (#758 rule) → no duplicate; target-state probes on the `origin/dev` blob — all ten introduced-phrase probes ABSENT, all eleven surviving-pin probes PRESENT (counts recorded above in the preflight record).
 - Commitlint real evidence (AC5) — verified OUTSIDE this repo (Defect Service, LLM Service, Workflow Engine, 2026-12-06/07, per the run assignment): with the repo's real config under strict mode, a wrapped commit body whose second line carries an inline synthetic issue reference alongside a correctly spaced footer reports the footer-leading-blank warning and the strict run exits 2 (push blocked); the identical message with the reference moved into the blank-line-separated footer passes. Not reproduced inside this repo — the run's hard constraint bans local test execution here; recorded as hosted-coverage rationale in the AC reconciliation.
+GATE efb1b106 tier=light lint=t typecheck=n.a build=- unit=t e2e=- — scoped static gate on the phase-1 tree: git diff --check clean; markdown (no typecheck target); affected pins hand-greens 23/23 (staged tree), base-blob absence 22/22 spot checks; per-block bash parse of the suite green. Local bats execution banned by this run constraint — hosted CI executes the suite.
