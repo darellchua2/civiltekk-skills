@@ -63,10 +63,13 @@ jobs:
       - name: Run tests
         run: |
           export PATH="$PWD/tests/lib/bats-core/bin:$PATH"
-          for f in tests/*.bats; do
-            echo "=== Running $f ==="
-            bats "$f" || exit 1
-          done
+          # One `bats tests/` run (the old step invoked `bats "$f"` per file).
+          # Both forms load tests/setup_suite.bash — bats resolves it from the
+          # argument's directory even for a single file — so the recording
+          # `opencode` stub + OPENCODE_SETUP_RESTART=never guard either way
+          # (#767). The directory form is kept for ONE guard report: a single
+          # teardown_suite verdict for the whole suite instead of one per file.
+          bats tests/
 
   release:
     name: Create Release

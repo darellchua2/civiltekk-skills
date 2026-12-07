@@ -19,6 +19,10 @@ setup() {
   printf '#!/bin/bash\nprintf "%%s\\n" "$*" >> "$CALLS"\n[ "$1" = "--version" ] && echo "opencode v2.0.18-test"\nexit 0\n' > "$SANDBOX/bin/opencode"
   chmod +x "$SANDBOX/bin/opencode"
   export PATH="$SANDBOX/bin:$PATH"
+  # #767: never = deterministic headless branch, whatever TTY the runner
+  # gives bats (CI passes none, dev terminals pass one). The `always`
+  # branch gets its own test below.
+  export OPENCODE_SETUP_RESTART=never
 }
 
 teardown() { rm -rf "$SANDBOX"; }
@@ -76,4 +80,18 @@ run_deploy_plugins() {
   run run_deploy_plugins
   [ "$status" -eq 0 ]
   [[ "$output" == *"activate with: opencode service restart"* ]]
+}
+
+# #767: `always` is the deterministic pin of the interactive branch — the
+# restart executes even headless, through the recording stub.
+@test "OPENCODE_SETUP_RESTART=always overrides headless: restart attempted" {
+  local dest="$SANDBOX/.config/opencode/plugins"
+  run bash -c '
+    source "$1" || exit 1
+    PLUGINS_DEST_DIR="$2"
+    OPENCODE_SETUP_RESTART=always deploy_plugins
+  ' _ "$SETUP_SH" "$dest"
+  [ "$status" -eq 0 ]
+  grep -q "service restart" "$CALLS"
+  [[ "$output" == *"live opencode sessions will be interrupted"* ]]
 }

@@ -709,6 +709,19 @@ USAGE:
                            unaffected — they self-scope via frontmatter allows);
                            full deploys the shipped allowlist verbatim.
 
+  ENVIRONMENT:
+    OPENCODE_SETUP_RESTART  Service-restart policy for 'opencode service
+                            restart' after a changed plugin set or a newly
+                            seeded provider key (#767). auto (default):
+                            restart only on an interactive TTY — headless
+                            runs (tests, CI, agents) print the manual command
+                            instead, so no live opencode session is ever
+                            interrupted behind your back. never: never
+                            restart, always print the manual command.
+                            always: restart even headless — only for
+                            deliberate automation that accepts the
+                            interruption of live sessions.
+
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
                             EXAMPLES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -3545,6 +3558,44 @@ run_migration() {
 # PLUGIN DEPLOYMENT
 # ─────────────────────────────────────────────────────────────────────────────
 
+# #767: the ONE gate for running `opencode service restart` in this script.
+# A restart interrupts every live opencode session, so it must never fire
+# from a headless context (tests, CI, agent-driven runs) — those get the
+# printed manual command instead (deploy_plugins set this pattern; #588
+# added the announce-before-acting). OPENCODE_SETUP_RESTART overrides the
+# TTY detection:
+#   auto (default)  restart only when stdin is an interactive TTY
+#   never           never restart - always print the manual instruction
+#   always          restart even headless (deliberate automation / the bats
+#                   suite pinning the restart branch TTY-free)
+# A dry run always previews and never executes, whatever the override says.
+# $1 = reason phrase; returns 0 = caller restarts, 1 = instruction printed.
+service_restart_allowed() {
+    local reason="$1"
+    if [ "$DRY_RUN" = true ]; then
+        log_info "[DRY-RUN] Would restart the opencode background service (${reason})"
+        return 1
+    fi
+    if [ "${OPENCODE_SETUP_RESTART:-auto}" = always ]; then
+        log_info "Restarting opencode background service (${reason}) - live opencode sessions will be interrupted"
+        return 0
+    fi
+    # `never` and a headless `auto` share ONE instruction line, so callers
+    # and tests pin a single "not restarting" message whatever the cause.
+    if [ "${OPENCODE_SETUP_RESTART:-auto}" = never ] || [ ! -t 0 ]; then
+        # Portable capitalize: ${reason^} is bash 4+ and macOS still ships
+        # bash 3.2 — do not use it anywhere in this script (#767 review).
+        local reason_head="${reason:0:1}"
+        case "$reason_head" in
+            [a-z]) reason_head="$(printf '%s' "$reason_head" | tr '[:lower:]' '[:upper:]')" ;;
+        esac
+        log_info "${reason_head}${reason:1} - activate with: opencode service restart (restarts interrupt live opencode sessions)"
+        return 1
+    fi
+    log_info "Restarting opencode background service (${reason}) - live opencode sessions will be interrupted"
+    return 0
+}
+
 # Copy repo-owned plugins (plugins/*) into the global
 # plugins dir so opencode auto-loads them. Mirrors the skills deploy pattern.
 # These are NOT npm packages (those live in opencode.json `plugins[]`); they are
@@ -3615,9 +3666,10 @@ deploy_plugins() {
     # Activation: the background service loads plugins only at start, so a
     # changed plugin set takes effect after `opencode service restart`.
     # #588 lesson: routine re-deploys of an UNCHANGED set never restart (no
-    # live-session interruptions). TTY-gated on purpose — headless contexts
-    # (tests, CI, agent-driven runs) get the printed instruction instead of a
-    # restart that would kill the very session running setup.sh. Bounded and
+    # live-session interruptions). #767: the restart rides the shared
+    # service_restart_allowed gate — headless contexts (tests, CI,
+    # agent-driven runs) get the printed instruction instead of a restart
+    # that would kill the very session running setup.sh. Bounded and
     # non-fatal: deploy_plugins is a critical plan step, a failed restart
     # warns and the deploy still succeeds.
     if [ "$changed" != true ]; then
@@ -3628,21 +3680,14 @@ deploy_plugins() {
         log_warn "Plugin set changed but opencode not found - run 'opencode service restart' manually to activate"
         return 0
     fi
-    if [ "$DRY_RUN" = true ]; then
-        log_info "[DRY-RUN] Would restart the opencode background service (plugin set changed)"
-        return 0
-    fi
-    if [ ! -t 0 ]; then
-        log_info "Plugin set changed - activate with: opencode service restart (restarts interrupt live opencode sessions)"
-        return 0
-    fi
-    local restart_cmd=(opencode service restart)
-    command_exists timeout && restart_cmd=(timeout 15 "${restart_cmd[@]}")
-    log_info "Restarting opencode background service (plugin set changed) - live opencode sessions will be interrupted"
-    if "${restart_cmd[@]}" >/dev/null 2>&1; then
-        log_success "opencode service restarted - new plugins are active"
-    else
-        log_warn "opencode service restart failed - run it manually to activate the new plugins"
+    if service_restart_allowed "plugin set changed"; then
+        local restart_cmd=(opencode service restart)
+        command_exists timeout && restart_cmd=(timeout 15 "${restart_cmd[@]}")
+        if "${restart_cmd[@]}" >/dev/null 2>&1; then
+            log_success "opencode service restarted - new plugins are active"
+        else
+            log_warn "opencode service restart failed - run it manually to activate the new plugins"
+        fi
     fi
     return 0
 }
@@ -4519,20 +4564,19 @@ setup_provider_credentials() {
     # (zai-web-reader/search) until the service restarts. Best-effort and
     # bounded — a failed restart never fails setup. Only reached on the path
     # where a key was seeded this run (earlier returns skip it by design).
+    # #767: the restart rides the shared service_restart_allowed gate —
+    # headless contexts (tests, CI, agent runs) get the printed manual
+    # command instead of a restart that would kill the very session running
+    # setup.sh (deploy_plugins set this pattern).
     if command_exists opencode; then
         # The restarted service inherits the CLI's environment, so the key
         # must be EXPORTED here — a read-captured (prompted) ZAI_API_KEY is
         # shell-local and otherwise never reaches the spawned service, while
         # the success log below would still print (review #573 Major 2).
         [ -n "${ZAI_API_KEY:-}" ] && export ZAI_API_KEY
-        local restart_cmd=(opencode service restart)
-        command_exists timeout && restart_cmd=(timeout 15 "${restart_cmd[@]}")
-        if [ "$DRY_RUN" = true ]; then
-            log_info "[DRY-RUN] Would restart the opencode background service (env pickup for {env:} MCP vars)"
-        else
-            # Announce before acting (#588): the restart interrupts any live
-            # opencode session — never do that silently.
-            log_info "Restarting opencode background service (new key seeded) - live opencode sessions will be interrupted"
+        if service_restart_allowed "env pickup for {env:} MCP vars"; then
+            local restart_cmd=(opencode service restart)
+            command_exists timeout && restart_cmd=(timeout 15 "${restart_cmd[@]}")
             if "${restart_cmd[@]}" >/dev/null 2>&1; then
                 log_success "opencode service restarted - MCP {env:} substitution now sees the new key"
             else
