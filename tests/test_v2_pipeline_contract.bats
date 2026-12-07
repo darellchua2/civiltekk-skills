@@ -275,6 +275,9 @@ plan_template() {
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
   run grep -c "rejected" "$gc/references/commit-message-gate.md"
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  # The multi-commit range anchors at the pre-commit base, not origin/base.
+  run grep -c "PRE_BASE" "$gc/references/commit-message-gate.md"
+  [ "$status" -eq 0 ] && [ "$output" -ge 2 ]
   # The 6e runnable snippet runs the gate BETWEEN commit and push.
   run awk '/^git commit -m "docs\(plan\)/{blk=1} blk && /commitlint --strict/{g=NR} blk && /^git push -u origin/{p=NR} blk && /^```/{exit} END{exit !(blk && g && p && g<p)}' "$wp"
   [ "$status" -eq 0 ]
@@ -370,11 +373,11 @@ plan_template() {
 
 @test "pipeline: fixture - gate sequence aborts on a rejected earlier message (#765)" {
   # The canonical fail-closed sequence with a stub linter (no commitlint
-  # prerequisite): rev-list checks newest first, so the sequence validates
-  # the rejected NEWEST message before the clean older one — the
-  # unguarded loop would keep going and exit 0 (masked by the later
-  # pass); the explicit per-message abort must exit nonzero and never
-  # validate the later message.
+  # prerequisite), run INSIDE the fixture repo: rev-list checks newest
+  # first, so the sequence validates the rejected NEWEST message before
+  # the clean older one — the unguarded loop would keep going and exit 0
+  # (masked by the later pass); the explicit per-message abort must exit
+  # nonzero and never validate the later message.
   local d log
   d="$(mktemp -d)" || return 1
   mkdir -p "$d/bin"
@@ -389,18 +392,38 @@ plan_template() {
   git init -q -b main "$d" 2>/dev/null
   git -C "$d" -c user.email=t@example -c user.name=t commit -q --allow-empty -m "feat: clean older message"
   git -C "$d" -c user.email=t@example -c user.name=t commit -q --allow-empty -m "feat: warn-flag latest message"
-  run env GATE_LOG="$log" PATH="$d/bin:$PATH" sh -c '
+  # Setup preconditions: stub in place and resolving first, the synthetic
+  # history is exactly the two intended commits (newest = rejected), and
+  # the evidence log starts empty.
+  [ -x "$d/bin/npx" ]
+  run git -C "$d" rev-list --count HEAD
+  [ "$status" -eq 0 ] && [ "$output" -eq 2 ]
+  run git -C "$d" log --format=%s
+  [ "$status" -eq 0 ]
+  [ "${#lines[@]}" -eq 2 ]
+  [ "$lines[0]" = "feat: warn-flag latest message" ]
+  [ "$lines[1]" = "feat: clean older message" ]
+  [ ! -e "$log" ]
+  run env GATE_LOG="$log" PATH="$d/bin:$PATH" bash -c '
+    cd -- "$1" || exit 1
+    [ -x "$PWD/bin/npx" ] || exit 3
+    [ "$(command -v npx)" = "$PWD/bin/npx" ] || exit 3
     set -o pipefail
     range="$(git rev-list HEAD)" || exit 1
     [ -n "$range" ] || exit 1
     for c in $range; do
       git show -s --format=%B "$c" | npx --no-install commitlint --strict || exit 1
     done
-  '
+    exit 0
+  ' _ "$d"
   [ "$status" -ne 0 ]
-  # The sequence ended on the rejected message (later clean message never
-  # validated — the masking exit-0 form would log two entries here).
+  # The evidence log demonstrates the specific rejection and no later
+  # call: exactly one entry, the warn-flag message, never the clean one
+  # (the masked exit-0 form would log two entries or pass silently; a
+  # wrong-cwd run would log catalog commits or nothing at all).
+  [ -f "$log" ]
   [ "$(wc -l < "$log")" -eq 1 ]
   grep -q "warn-flag" "$log"
+  ! grep -q "clean older" "$log"
   rm -rf "$d"
 }

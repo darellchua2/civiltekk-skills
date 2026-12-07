@@ -18,18 +18,19 @@ Canonical contract for every automated push path: PLAN commits (worktree-pipelin
    fi
    ```
 
-2. Repo uses commitlint → validate the EXACT queued messages with the TARGET WORKTREE's own config, running from the worktree as cwd so its config, limits and presets load — strict mode, one check per commit, fail closed end to end:
+2. Repo uses commitlint → validate the EXACT queued messages with the TARGET WORKTREE's own config, running from the worktree as cwd so its config, limits and presets load — strict mode, one check per commit, fail closed end to end. The range anchors at the PRE-COMMIT BASE — the tip recorded just before this phase authored its commit — never `origin/<base>`, which would revalidate already-pushed history on every later push:
 
    ```bash
    set -o pipefail
-   range="$(git rev-list "origin/<base>..HEAD")" || { echo "commit-message gate: rev-list failed" >&2; exit 1; }
+   # PRE_BASE was recorded before the phase commit: pre_base="$(git rev-parse HEAD)"
+   range="$(git rev-list "${PRE_BASE:?PRE_BASE must be the tip recorded before the phase commit}..HEAD")" || { echo "commit-message gate: rev-list failed" >&2; exit 1; }
    [ -n "$range" ] || { echo "commit-message gate: no queued commit to validate" >&2; exit 1; }
    for c in $range; do
        git show -s --format=%B "$c" | npx --no-install commitlint --strict || { echo "commit-message gate: $c rejected" >&2; exit 1; }
    done
    ```
 
-   The sequence is fail closed at every step: a failed range lookup aborts (an empty lookup is "nothing queued", never a pass); `pipefail` stops a failed message lookup from being masked by a later stage; and the explicit `|| exit 1` per message means an earlier rejected message can never be washed out by a later clean one — the first rejection ends the run.
+   The sequence is fail closed at every step: a failed range lookup aborts (an empty lookup is "nothing queued", never a pass); `pipefail` stops a failed message lookup from being masked by a later stage; and the explicit `|| exit 1` per message means an earlier rejected message can never be washed out by a later clean one — the first rejection ends the run. `PRE_BASE` must be set (the snippet aborts on an unset variable under `set -u`, and an unset anchor is a caller bug worth surfacing).
 
    `--strict` makes warnings fatal. Any nonzero exit — a warning, an error, or commitlint itself unresolvable — STOPS the push: fix the message (amend or reword), re-run until clean — fail closed: a configured check that cannot run is a stop-and-report, never a skipped check. Why: a wrapped body whose second line carried an issue reference triggered `footer-leading-blank` (a warning) even beside a correctly spaced footer, and the strict run exited 2 — three backend repos pushed such messages unvalidated.
 3. Repo does NOT use commitlint → the message rules below still apply on every lane; commitlint's absence removes only the mechanical check, never the discipline.
