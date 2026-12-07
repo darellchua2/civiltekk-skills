@@ -180,6 +180,7 @@ JSON
            command_exists(){ return 0; }
            timeout(){ shift; \"\$@\"; }
            opencode(){ echo \"\$*\" >> \"\$HOME/oc-calls\"; }
+           OPENCODE_SETUP_RESTART=always
            setup_provider_credentials" </dev/null
   [ "$status" -eq 0 ]
   node -e '
@@ -199,6 +200,7 @@ JSON
            command_exists(){ return 0; }
            timeout(){ shift; \"\$@\"; }
            opencode(){ echo \"\$*\" >> \"\$HOME/oc-calls\"; }
+           OPENCODE_SETUP_RESTART=always
            setup_provider_credentials" </dev/null
   [ "$status" -eq 0 ]
   node -e '
@@ -207,5 +209,29 @@ JSON
   ' "$d/.local/share/opencode/auth.json"
   grep -q "service restart" "$d/oc-calls"
   [[ "$output" == *"live opencode sessions will be interrupted"* ]]
+  rm -rf "$d"
+}
+
+# #767: the default headless branch prints the manual command instead of
+# restarting. Pinned via `never` (not by relying on CI's TTY state — under
+# bats, `[ -t 0 ]` is whatever the runner gives you; the overrides make the
+# branch selection deterministic in both directions).
+@test "headless_seed_prints_instruction_and_never_restarts" {
+  local d; d="$(mktemp -d)"
+  run bash -c "export HOME='$d'; unset XDG_DATA_HOME XDG_CONFIG_HOME; export ZAI_API_KEY='headless-7'; source '$SETUP_SH' >/dev/null 2>&1
+           DRY_RUN=false; AUTO_ACCEPT=true; PROVIDER=zai
+           command_exists(){ return 0; }
+           timeout(){ shift; \"\$@\"; }
+           opencode(){ echo \"\$*\" >> \"\$HOME/oc-calls\"; }
+           OPENCODE_SETUP_RESTART=never
+           setup_provider_credentials" </dev/null
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"activate with: opencode service restart"* ]]
+  [[ "$output" != *"Restarting opencode background service"* ]]
+  [ ! -f "$d/oc-calls" ]
+  node -e '
+    const a = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+    if (!a.zai || a.zai.key !== "headless-7") throw new Error("seed missing under never");
+  ' "$d/.local/share/opencode/auth.json"
   rm -rf "$d"
 }

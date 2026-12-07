@@ -148,7 +148,7 @@ Conventional, ≤72 chars._
 
 ### Phase 2: make the restart-path tests TTY-independent
 
-- [ ] **2.1** In `tests/test_provider_credentials.bats`, add
+- [x] **2.1** In `tests/test_provider_credentials.bats`, add
       `OPENCODE_SETUP_RESTART=always` to the child-bash preamble of
       `changed_key_reseeds_and_restarts_with_announcement` and
       `fresh_seed_restarts_service_with_announcement` (assertions unchanged:
@@ -160,7 +160,10 @@ Conventional, ≤72 chars._
       file relies on TTY state.
     — **Consumers affected:** `test_provider_credentials_isolation.bats`
       wrapper still passes (nested env inherits, child override wins).
-- [ ] **2.2** Add provider test
+    — **Done:** `OPENCODE_SETUP_RESTART=always` added to both restart tests
+      (bats file lines 183/203); files: tests/test_provider_credentials.bats;
+      fixes: none
+- [x] **2.2** Add provider test
       `headless_seed_prints_instruction_and_never_restarts`: fresh temp HOME +
       `ZAI_API_KEY`, stubbed `command_exists(){ return 0; }` + recording
       `opencode()` function, `OPENCODE_SETUP_RESTART=never` → asserts output
@@ -170,7 +173,11 @@ Conventional, ≤72 chars._
       TTY state.
     — **Done when:** `rg -n "headless_seed_prints_instruction_and_never_restarts" tests/test_provider_credentials.bats` matches.
     — **Consumers affected:** none.
-- [ ] **2.3** In `tests/test_plugin_activation.bats` `setup()`, add
+    — **Done:** test added after `fresh_seed_restarts_service_with_announcement`
+      (bats file line ~211): asserts the instruction, no restart announce, no
+      calls file, seed still written; files:
+      tests/test_provider_credentials.bats; fixes: none
+- [x] **2.3** In `tests/test_plugin_activation.bats` `setup()`, add
       `export OPENCODE_SETUP_RESTART=never` (existing four tests become
       TTY-independent — safe on dev terminals too), and add a test
       `always_overrides_headless_restart_attempted_via_stub`: fresh deploy →
@@ -183,7 +190,10 @@ Conventional, ≤72 chars._
     — **Done when:** `rg -n "OPENCODE_SETUP_RESTART" tests/test_plugin_activation.bats`
       shows the setup export and the new test.
     — **Consumers affected:** none.
-- [ ] **2.4** Static gate + commit
+    — **Done:** setup() exports never (line 25); new `always` branch test
+      appends the restart to CALLS and asserts the announce; files:
+      tests/test_plugin_activation.bats; fixes: none
+- [x] **2.4** Static gate + commit
       `test(deploy): make restart-path tests tty-independent` (Refs #767),
       push.
     — **Why:** keeps the test-harness concern a separate atomic commit per
@@ -191,6 +201,9 @@ Conventional, ≤72 chars._
     — **Done when:** commit contains only the two bats files; GATE memo
       appended.
     — **Consumers affected:** none.
+    — **Done:** gate green (grep pins for always/never overrides, brace
+      balance 47/47 and 10/10, git diff --check); files: both bats files,
+      PLANS/PLAN-767.md; fixes: none
 
 ### Phase 3: whole-suite `opencode` stub guard + CI directory run
 
@@ -353,5 +366,10 @@ Conventional, ≤72 chars._
 - GATE (phase 1, tree of `fix(deploy): tty-gate both opencode service restart
   sites`) tier=light lint=t(bash -n deploy/setup.sh; git diff --check; rg:
   helper + 2 call sites; grep: exactly 2 restart_cmd assignments)
+  typecheck=n.a build=n.a unit=ci(hosted bats deferred — no-local-tests rule)
+  e2e=n.a
+- GATE (phase 2, tree of `test(deploy): make restart-path tests
+  tty-independent`) tier=light lint=t(grep pins for OPENCODE_SETUP_RESTART
+  overrides; python3 -I brace-balance on both bats files; git diff --check)
   typecheck=n.a build=n.a unit=ci(hosted bats deferred — no-local-tests rule)
   e2e=n.a
