@@ -135,10 +135,11 @@ Phrase pins that MUST survive (hand-verified at authoring time): `tests/test_v2_
     — **Done when:** no open Critical/Major findings; fixes (if any) committed with re-gate memo.
     — **Consumers affected:** release notes; 4.2.
     — **Done:** Inline review over origin/dev...HEAD (3 files): 0 Critical, 1 Major, 2 Minor. Major FIXED — the 10b lane-detection regex matched only YAML block keys, so list-form triggers (on: [push]) under-matched into a wrong CI-less auto-merge; replaced with the broad either-kind match whose over-match direction routes to stop-and-report, and the fixture now uses a list-form push lane. Minor 1 tightened (the tracker -R note now names the issue-list form); Minor 2 ragged paragraph wraps re-flowed in the same hunk. Requirements Gaps: []; Capture candidates: 0; PLAN atomicity not checked here (arch review owned it). files: skills/worktree-pipeline-skill/SKILL.md, tests/test_v2_pipeline_contract.bats; fixes: 1
-- [ ] **4.2** Push `feat/765` (rebase onto `origin/dev` first if it moved; conflicts per the §Rebase conflict rule; `--force-with-lease` after a rebase), then report the PR, exact head, scope and static-gate evidence to the orchestrator — the parent session watches/merges (no merge watcher in this worker).
+- [x] **4.2** Push `feat/765` (rebase onto `origin/dev` first if it moved; conflicts per the §Rebase conflict rule; `--force-with-lease` after a rebase), then report the PR, exact head, scope and static-gate evidence to the orchestrator — the parent session watches/merges (no merge watcher in this worker).
     — **Why:** the final pushed SHA must carry the green full-tier memo; the run assignment gives merge-watching to the parent.
     — **Done when:** `origin/feat/765` = local HEAD; the last `## Trace` memo names the pushed sha.
     — **Consumers affected:** PR creation (this worker, next step) and the parent's merge watch.
+    — **Done:** origin/feat/765 == local HEAD (verified after push); the Trace re-gate memo names the gated implementation tree 02ef679a; merge watching belongs to the parent session per the run assignment; files: none; fixes: none
 
 ## Technical Notes
 
