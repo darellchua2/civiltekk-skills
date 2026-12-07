@@ -33,7 +33,10 @@ is honestly `unit=ci` (hosted "Run bats tests"); never claim `unit=t`.
       first on PATH, installed by `tests/setup_suite.bash`, which also exports
       `OPENCODE_SETUP_RESTART=never`; `teardown_suite` FAILS the run if the
       stub was ever called with `service`. CI's test step runs `bats tests/`
-      (one directory run) so the suite file actually loads.
+      (one run, one guard report). bats loads the suite file for file
+      arguments too — it resolves `setup_suite.bash` from the argument's
+      directory — so single-file runs like `bats tests/foo.bats` are guarded
+      as well.
 - [x] **AC4** A static pin test proves every `restart_cmd=(opencode service
       restart)` execution site in `deploy/setup.sh` sits in a function gated
       by `service_restart_allowed` (which itself carries `[ ! -t 0 ]`, the
@@ -242,17 +245,22 @@ Conventional, ≤72 chars._
       fixes: none
 - [x] **3.3** Switch `.github/workflows/release.yml` "Run tests" step from the
       per-file `for f in tests/*.bats; do bats "$f"; done` loop to a single
-      `bats tests/` invocation with a comment explaining that bats only
-      loads `setup_suite.bash` on directory runs.
-    — **Why:** without this the guard never loads in CI and AC3 is dead
-      code; same file set (top-level `*.bats`, no recursion), exit code
-      still fails the job.
+      `bats tests/` invocation, with a comment stating the true reason (see
+      the round-2 correction below).
+    — **Why:** one run = one suite-scoped guard report (a single
+      `teardown_suite` verdict) instead of one per file; bats loads
+      `setup_suite.bash` for file arguments too (verified in
+      `libexec/bats-core/bats` at the vendored commit), so the guard works
+      for single-file local runs either way. Same file set (top-level
+      `*.bats`, no recursion), exit code still fails the job.
     — **Done when:** `rg -n "bats tests/" .github/workflows/release.yml`
       matches and the for-loop is gone.
     — **Consumers affected:** every PR CI run.
     — **Done:** single `bats tests/` invocation with the rationale comment;
       the per-file loop removed (grep count 0); files:
-      .github/workflows/release.yml; fixes: none
+      .github/workflows/release.yml; fixes: round-2 comment correction
+      (the original comment claimed directory runs were required for the
+      guard to load — false, see Trace)
 - [x] **3.4** Static gate + commit
       `test(deploy): run the suite against a recording opencode stub`
       (Refs #767), push.
@@ -362,10 +370,19 @@ Conventional, ≤72 chars._
   PS1 side is out of scope, nothing to gate.
 - `tests/test_helper/common.bash` is loaded by zero test files — it stays
   untouched; the suite seam is `setup_suite.bash`.
-- Nested-bats interplay: `test_provider_credentials_isolation.bats` runs a
-  single-file nested `bats` (no setup_suite load) and carries its own stub —
-  unaffected. `test_restart_guard.bats` nests a DIRECTORY run on a temp dir
-  with its own `setup_suite.bash` copy.
+- Nested-bats interplay (corrected in review round 2): bats resolves
+  `setup_suite.bash` from the argument's dirname for FILE arguments too
+  (`libexec/bats-core/bats` at the vendored commit), so
+  `test_provider_credentials_isolation.bats`'s single-file nested run DOES
+  load the real `tests/setup_suite.bash` — whose stub then shadows the
+  wrapper's `fake_bin` and made the wrapper's any-call detection vacuous.
+  Fix: the suite stub touches `$UNEXPECTED_OPENCODE_CALL` on every
+  invocation when that variable is set, restoring the wrapper's detection
+  while keeping the `service`-violation path intact.
+  `test_restart_guard.bats` nests runs on a TEMP DIR holding a copy of
+  `setup_suite.bash` — self-contained: the inner (copied) stub shadows the
+  outer one, fixture calls hit the inner stub, and violations land in the
+  inner run's own file, so the outer guard is untouched.
 - Vendored bats-core (submodule, 2026-02 master) and dev bats 1.13 both
   support `setup_suite`/`teardown_suite`; CI uses the vendored copy
   (`submodules: true`).
@@ -441,3 +458,31 @@ Conventional, ≤72 chars._
   secrets scan clean) typecheck=n.a build=n.a unit=ci(hosted "Run bats tests"
   deferred to the PR — the no-local-tests rule bars running the suite on the
   dev machine; every local static axis green on this tree) e2e=n.a
+- LOG review round 2 (orchestrator findings on ffcc9578), all three fixed:
+  Major 1 — the claim "bats loads setup_suite.bash only on directory runs"
+  was FALSE: libexec/bats-core/bats (read at the vendored commit d9faff0d and
+  the local install, lines ~476-485) resolves the suite file from each
+  argument's dirname for FILE arguments too. Corrected in the release.yml
+  comment, the tests/setup_suite.bash header, the test_restart_guard.bats
+  header, and this PLAN (AC3, step 3.3 Why/Done, Technical Notes bullet);
+  `git grep` shows no remaining false claim (the one "never loads" hit is a
+  pre-existing plugin comment at setup.sh:3617, unrelated).
+  Major 2 — the corrected loading rule made the #766 isolation wrapper
+  vacuous: its nested single-file run loads the real tests/setup_suite.bash,
+  whose stub shadows the wrapper's fake_bin. Fixed: the suite stub touches
+  UNEXPECTED_OPENCODE_CALL on every invocation when set, so the wrapper
+  again fails on ANY opencode call (python3 -I wiring proof: 9/9 PASS,
+  recorded above the gate) while `service` still fails via teardown_suite.
+  Sweep: only two nested-bats sites exist; test_restart_guard.bats nests on
+  a temp-dir COPY (self-contained, inner stub shadows outer, own violations
+  file) — unaffected. Minor 3 — the deploy_plugins docblock had dangled
+  above the helper; moved back to origin/dev's placement (directly above
+  deploy_plugins() {), the helper introduced by its own #767 comment.
+  Commits: 4f89f0e9 fix(tests), 8880f961 docs, c7c68633 style(deploy).
+- GATE 4f89f0e9 tier=full lint=t(bash -n deploy/setup.sh +
+  tests/setup_suite.bash; git diff --check origin/dev...HEAD; python3 -I pin
+  mirror PASS; docblock-layout checks PASS; isolation-wiring proof 9/9 PASS;
+  false-claim sweep clean (one pre-existing unrelated hit); secrets scan
+  clean) typecheck=n.a build=n.a unit=ci(hosted "Run bats tests" deferred to
+  the PR — no-local-tests rule; tip tree c7c68633 adds comment-only docs on
+  top of this tree) e2e=n.a
