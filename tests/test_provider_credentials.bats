@@ -228,7 +228,8 @@ JSON
   [ "$status" -eq 0 ]
   [[ "$output" == *"activate with: opencode service restart"* ]]
   [[ "$output" != *"Restarting opencode background service"* ]]
-  [ ! -f "$d/oc-calls" ]
+  # Key verification may still call `opencode auth ...`; only a restart is barred.
+  [ ! -f "$d/oc-calls" ] || [ "$(grep -c 'service restart' "$d/oc-calls")" -eq 0 ]
   node -e '
     const a = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
     if (!a.zai || a.zai.key !== "headless-7") throw new Error("seed missing under never");

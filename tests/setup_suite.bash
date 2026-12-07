@@ -68,7 +68,10 @@ setup_suite() {
 teardown_suite() {
     local rc=0
     if [ -s "$OPENCODE_GUARD_VIOLATIONS" ]; then
-        echo "bats suite invoked 'opencode service ...' $(wc -l < "$OPENCODE_GUARD_VIOLATIONS") time(s):" >&2
+        # The stub's own message is printed inside a test that passes, which
+        # bats hides; this report is what reaches the output, so it carries
+        # the marker the guard's control test looks for.
+        echo "SUITE GUARD VIOLATION (#767): bats suite invoked 'opencode service ...' $(wc -l < "$OPENCODE_GUARD_VIOLATIONS") time(s):" >&2
         cat "$OPENCODE_GUARD_VIOLATIONS" >&2
         rc=1
     fi
