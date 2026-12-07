@@ -76,7 +76,7 @@ Conventional, ≤72 chars._
 
 ### Phase 1: gate both restart sites in `deploy/setup.sh`
 
-- [ ] **1.1** Add `service_restart_allowed()` helper immediately before
+- [x] **1.1** Add `service_restart_allowed()` helper immediately before
       `deploy_plugins()`: takes a reason string; order = `never` → `DRY_RUN`
       → `always` → `[ ! -t 0 ]` → announce + allow. DRY-RUN check sits BEFORE
       the `never`/`always` overrides so a dry run always previews and never
@@ -96,7 +96,10 @@ Conventional, ≤72 chars._
       passes.
     — **Consumers affected:** `deploy_plugins()`, #573 block (both rewire in
       1.2/1.3).
-- [ ] **1.2** Rewire `deploy_plugins()`'s restart block through the helper,
+    — **Done:** helper added at setup.sh:3564 with never→DRY_RUN→always→TTY
+      order (DRY first so a dry run always previews); files: deploy/setup.sh;
+      fixes: none
+- [x] **1.2** Rewire `deploy_plugins()`'s restart block through the helper,
       keeping the existing `changed` check and `command_exists opencode`
       warn-first structure; reason string `plugin set changed` so the
       DRY-RUN and headless messages stay byte-identical to today.
@@ -108,7 +111,11 @@ Conventional, ≤72 chars._
       and the `restart_cmd` execution is inside its `if`; `bash -n` passes.
     — **Consumers affected:** `test_plugin_activation.bats` (strings
       preserved — no test edits needed for the existing four).
-- [ ] **1.3** Rewire the #573 block in `setup_provider_credentials()`
+    — **Done:** restart block gated via `service_restart_allowed "plugin set
+      changed"` (setup.sh:3666); reason templates keep the pinned DRY-RUN and
+      headless strings byte-identical at runtime; files: deploy/setup.sh;
+      fixes: none
+- [x] **1.3** Rewire the #573 block in `setup_provider_credentials()`
       (`deploy/setup.sh:4517-4542`): keep `command_exists opencode` + the
       `export ZAI_API_KEY` comment; replace the inline DRY-RUN/else-restart
       fork with `if service_restart_allowed "env pickup for {env:} MCP vars";
@@ -121,7 +128,11 @@ Conventional, ≤72 chars._
       exactly 2 assignments; `bash -n` passes.
     — **Consumers affected:** provider restart tests (Phase 2 updates their
       branch selection).
-- [ ] **1.4** Run the static gate (`bash -n deploy/setup.sh`,
+    — **Done:** #573 fork gated via `service_restart_allowed "env pickup for
+      {env:} MCP vars"` (setup.sh:4560); grep counts exactly 2
+      `restart_cmd=(opencode service restart)` assignments; files:
+      deploy/setup.sh; fixes: none
+- [x] **1.4** Run the static gate (`bash -n deploy/setup.sh`,
       `git diff --check`, `rg` pin greps), append the GATE memo to
       `## Trace`, commit
       `fix(deploy): tty-gate both opencode service restart sites` (body:
@@ -131,6 +142,9 @@ Conventional, ≤72 chars._
       changed; GATE memo names that SHA.
     — **Consumers affected:** none (tests catch up in Phase 2 — intermediate
       commit is knowingly CI-red; see Risks).
+    — **Done:** static gate green (bash -n OK, git diff --check OK, helper +
+      2 call sites + exactly 2 restart_cmd assignments); files:
+      deploy/setup.sh, PLANS/PLAN-767.md; fixes: none
 
 ### Phase 2: make the restart-path tests TTY-independent
 
@@ -334,10 +348,10 @@ Conventional, ≤72 chars._
 
 ## Trace
 
-(appended per phase by the executor)
+(appended per phase by the executor; newest last)
 
-```markdown
-- GATE <sha> tier=full lint=t(bash -n deploy/setup.sh; bash -n tests/*.bash;
-  git diff --check; rg pins) unit=ci(hosted bats deferred — no-local-tests
-  rule) e2e=n.a build=n.a
-```
+- GATE (phase 1, tree of `fix(deploy): tty-gate both opencode service restart
+  sites`) tier=light lint=t(bash -n deploy/setup.sh; git diff --check; rg:
+  helper + 2 call sites; grep: exactly 2 restart_cmd assignments)
+  typecheck=n.a build=n.a unit=ci(hosted bats deferred — no-local-tests rule)
+  e2e=n.a
