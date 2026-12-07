@@ -264,7 +264,7 @@ Conventional, ≤72 chars._
 
 ### Phase 4: static pin on the gate structure
 
-- [ ] **4.1** Add `tests/test_restart_gating_pin.bats`: awk extracts every
+- [x] **4.1** Add `tests/test_restart_gating_pin.bats`: awk extracts every
       function in `deploy/setup.sh` whose body contains
       `restart_cmd=(opencode service restart)`; asserts (a) exactly 2 such
       functions, (b) each also calls `service_restart_allowed`, (c) the
@@ -276,7 +276,10 @@ Conventional, ≤72 chars._
       2-site count matches the Phase 1 tree.
     — **Consumers affected:** future edits to `deploy/setup.sh` restart
       plumbing.
-- [ ] **4.2** Prove the pin would fail on the pre-fix tree: run the same awk
+    — **Done:** three pin tests written (exact-2-sites, known-pair + gate
+      calls, gate-carries-TTY/env/DRY); all awk/grep; files:
+      tests/test_restart_gating_pin.bats; fixes: none
+- [x] **4.2** Prove the pin would fail on the pre-fix tree: run the same awk
       logic (via a `python3 -I` text script, no bats) against
       `git show origin/dev:deploy/setup.sh` and record the failure output in
       the Trace.
@@ -284,13 +287,19 @@ Conventional, ≤72 chars._
       origin/dev (missing `service_restart_allowed`, missing TTY gate).
     — **Why:** a pin that never demonstrably fails pins nothing.
     — **Consumers affected:** none.
-- [ ] **4.3** Static gate + commit
+    — **Done:** python3 -I mirror-check: working tree PASS; origin/dev FAIL
+      with 3 reasons (helper missing, both sites ungated) — recorded in
+      Trace; files: none; fixes: none
+- [x] **4.3** Static gate + commit
       `test(deploy): pin every opencode service restart site behind the gate`
       with `Closes #767` in the body (last implementation commit), push.
     — **Why:** the ticket's close keyword rides the final implementation
       commit so the squash-merge closes the issue.
     — **Done when:** commit contains only the pin test; GATE memo appended.
     — **Consumers affected:** none.
+    — **Done:** gate green (pin-proof PASS/FAIL above, git diff --check);
+      files: tests/test_restart_gating_pin.bats, PLANS/PLAN-767.md;
+      fixes: none
 
 ### Phase 5: document the restart policy
 
@@ -392,3 +401,7 @@ Conventional, ≤72 chars._
   --check; grep pins: `bats tests/` present, per-file loop gone,
   OPENCODE_GUARD_VIOLATIONS wired, 2 guard controls) typecheck=n.a build=n.a
   unit=ci(hosted bats deferred — no-local-tests rule) e2e=n.a
+- LOG phase 4 pin proof (python3 -I mirror of the pin logic, no bats): working
+  tree PASS; `git show origin/dev:deploy/setup.sh` FAIL — "service_restart_allowed()
+  missing", "deploy_plugins: restart site not gated", "setup_provider_credentials:
+  restart site not gated". A pin that never demonstrably fails pins nothing.
