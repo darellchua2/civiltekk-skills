@@ -152,6 +152,14 @@ plan_template() {
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
   run grep -c 'git cat-file -e "origin/<base>:<path>"' "$wp"
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  # Absence means delivered ONLY for removal targets; an addition target
+  # is expected to be absent (the precondition), never "already done".
+  run grep -c "requested end state" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "removal target" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "addition target" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
 }
 
 @test "pipeline: PLAN references acceptance greps instead of quoting them (#765)" {
@@ -162,7 +170,9 @@ plan_template() {
 
 @test "pipeline: gate greps run on the staged tree (#765)" {
   local wp=skills/worktree-pipeline-skill/SKILL.md
-  run grep -c "git add -A" "$wp"
+  # --cached after staging the intended files IS staged-tree evidence;
+  # --untracked remains the working-tree form.
+  run grep -c "git grep --cached" "$wp"
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
   run grep -c "git grep --untracked" "$wp"
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
@@ -196,8 +206,37 @@ plan_template() {
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
 }
 
-@test "pipeline: commit gate requires strict target-worktree commitlint (#765)" {
+@test "pipeline: zero-checks watcher classifies lanes before merging (#765)" {
   local wp=skills/worktree-pipeline-skill/SKILL.md
+  run grep -c "trigger gap, not a pass" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "stop and report, never merge" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "CI-less" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "push-only validation lane" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  # A push match alone never authorizes the final decision.
+  run grep -c "green-lights a checkless PR" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+}
+
+@test "pipeline: commit-message gate is canonicalized and sits at every push (#765)" {
+  local wp=skills/worktree-pipeline-skill/SKILL.md
+  local gc=skills/civiltekk-git-commits-skill
+  local pe=skills/plan-execution-skill/references/modes
+  # Canonical contract exists and carries the deep rules.
+  [ -f "$gc/references/commit-message-gate.md" ]
+  run grep -c -- "--strict" "$gc/references/commit-message-gate.md"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "footer-leading-blank" "$gc/references/commit-message-gate.md"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "fail closed" "$gc/references/commit-message-gate.md"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "blank-line-separated footer" "$gc/references/commit-message-gate.md"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  # The pipeline's own summary keeps the rule phrases; the canonical file
+  # carries the definition (asserted above).
   run grep -c -- "--strict" "$wp"
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
   run grep -c "footer-leading-blank" "$wp"
@@ -206,6 +245,30 @@ plan_template() {
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
   run grep -c "blank-line-separated footer" "$wp"
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "no commitlint" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "squash message" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  # The pipeline points at the canonical contract.
+  run grep -c "canonical contract lives in" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  # Both phase-mode push owners carry the operative gate (strict, real
+  # config, fail closed) — with the check positioned before the push.
+  local f
+  for f in "$pe/inline.md" "$pe/gate.md"; do
+    [ -f "$f" ]
+    run grep -c "Commit-message gate before the push" "$f"
+    [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+    run grep -c -- "commitlint --strict" "$f"
+    [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+    run grep -c "fail closed" "$f"
+    [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+    run awk '/Commit-message gate before the push/{g=NR} /^Then `git push`/{p=NR} END{exit !(g && p && g<p)}' "$f"
+    [ "$status" -eq 0 ]
+  done
+  # The 6e runnable snippet runs the gate BETWEEN commit and push.
+  run awk '/^git commit -m "docs\(plan\)/{blk=1} blk && /commitlint --strict/{g=NR} blk && /^git push -u origin/{p=NR} blk && /^```/{exit} END{exit !(blk && g && p && g<p)}' "$wp"
+  [ "$status" -eq 0 ]
 }
 
 @test "pipeline: non-closing lanes keep the footer rule without commitlint (#765)" {
@@ -218,7 +281,9 @@ plan_template() {
 
 @test "pipeline: fixture - cat-file probe detects a delivered target (#765)" {
   # The documented Step 5 probe form: `git cat-file -e "origin/<base>:<path>"`.
-  # HEAD stands in for the base ref here.
+  # HEAD stands in for the base ref here; for a removal target absence is
+  # delivery, for an addition target presence is delivery — the probe
+  # outcome maps to the ticket's requested end state.
   local d
   d="$(mktemp -d)" || return 1
   git init -q -b main "$d" 2>/dev/null
@@ -236,9 +301,11 @@ plan_template() {
 }
 
 @test "pipeline: fixture - lane detection sees push-only and pull_request lanes (#765)" {
-  # The documented 10b detection form: one broad grep over .github/workflows
-  # on the base ref matching EITHER trigger kind (block and list YAML forms
-  # alike); a manual-only workflow is not a validation lane.
+  # The documented 10b DISCOVERY classifier: one broad grep over
+  # .github/workflows on the base ref matching EITHER trigger kind in any
+  # YAML form (block or list); a manual-only workflow is not a lane and
+  # must not inflate the count. The merge decision itself is prose in the
+  # skill (any hit stops; push alone never authorizes).
   local d
   d="$(mktemp -d)" || return 1
   mkdir -p "$d/.github/workflows"
@@ -254,13 +321,17 @@ plan_template() {
   rm -rf "$d"
 }
 
-@test "pipeline: fixture - no workflow files means CI-less, zero lanes (#765)" {
+@test "pipeline: fixture - no lane at all is the CI-less discovery outcome (#765)" {
   local d
   d="$(mktemp -d)" || return 1
   mkdir -p "$d/.github/workflows"
+  # Files exist but none carries a pull_request/push trigger (manual-only
+  # workflow): the discovery count is zero — the CI-less-for-this-PR case.
+  printf 'on:\n  workflow_dispatch:\njobs:\n  m:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n' > "$d/.github/workflows/manual.yml"
   git init -q -b main "$d" 2>/dev/null
-  git -C "$d" -c user.email=t@example -c user.name=t commit -q --allow-empty -m init
-  run git -C "$d" grep -lE '^[[:space:]]*(pull_request|push):' HEAD -- .github/workflows
+  git -C "$d" add .github
+  git -C "$d" -c user.email=t@example -c user.name=t commit -q -m manual-only
+  run git -C "$d" grep -ilE '(pull_request|push)' HEAD -- .github/workflows
   [ "$status" -ne 0 ]
   [ "${#lines[@]}" -eq 0 ]
   rm -rf "$d"
