@@ -40,49 +40,59 @@ Out of scope (touched by the same ticket text but excluded): `skills/ticketing-s
 
 ### Phase 1: Prove the 6e replacement and the rebase sweep in a throwaway repo
 
-- [ ] **1.1** Build the fixture: a throwaway git repo at `/tmp/opencode/770/fixture` with `PLANS/PLAN-x.md` committed-empty tree (PLAN file present but untracked is the 6e precondition), and no `docs/brd/`, no `docs/srs/`.
+- [x] **1.1** Build the fixture: a throwaway git repo at `/tmp/opencode/770/fixture` with `PLANS/PLAN-x.md` committed-empty tree (PLAN file present but untracked is the 6e precondition), and no `docs/brd/`, no `docs/srs/`.
     — **Why:** AC2 requires the proof in the exact state that broke #888 — doc folders absent.
     — **Done when:** repo exists, PLAN file untracked, `docs/brd` and `docs/srs` absent.
     — **Consumers affected:** steps 1.2-1.5 and the Trace record.
-- [ ] **1.2** Run the OLD 6e snippet (`git add "PLANS/PLAN-${KEY}.md" docs/brd/ docs/srs/ 2>/dev/null; git commit …`) in the fixture and record its failure modes (exit codes, staged set).
+    — **Done:** fixture at /tmp/opencode/770/fixture; PLAN-42.md untracked, docs/brd+docs/srs absent; files: /tmp/opencode/770/proof.sh; fixes: none
+- [x] **1.2** Run the OLD 6e snippet (`git add "PLANS/PLAN-${KEY}.md" docs/brd/ docs/srs/ 2>/dev/null; git commit …`) in the fixture and record its failure modes (exit codes, staged set).
     — **Why:** the check that can fail — the bug must reproduce on the unmodified snippet before the replacement is trusted.
     — **Done when:** old snippet exits non-zero, stages nothing, PLAN still untracked (failure recorded in Trace).
     — **Consumers affected:** step 2.1 (the replacement's justification evidence).
-- [ ] **1.3** Run the NEW 6e snippet in the same fixture state and record success.
+    — **Done:** old snippet failed exactly as #888 — git add exit 128, staged [], commit exit 1, PLAN still untracked; files: /tmp/opencode/770/proof.log; fixes: none
+- [x] **1.3** Run the NEW 6e snippet in the same fixture state and record success.
     — **Why:** AC2 — the replacement must stage only existing paths and still commit the PLAN.
     — **Done when:** exit 0; commit contains exactly the PLAN; nothing from docs/ staged.
     — **Consumers affected:** step 2.1.
-- [ ] **1.4** Run the NEW snippet with the PLAN itself absent and record the loud failure.
+    — **Done:** new snippet exit 0; commit carries exactly PLANS/PLAN-42.md; files: /tmp/opencode/770/proof.log; fixes: none
+- [x] **1.4** Run the NEW snippet with the PLAN itself absent and record the loud failure.
     — **Why:** the ticket requires failing loudly when the PLAN was not staged.
     — **Done when:** exit 1 with the stderr line naming the PLAN path.
     — **Consumers affected:** step 2.1.
-- [ ] **1.5** Verify the rebase-sweep one-liner in the fixture: a commit containing conflict markers is reported; a clean branch prints nothing.
+    — **Done:** exit 1 + stderr `ERROR: PLANS/PLAN-42.md was not staged - refusing to commit without the PLAN`; files: /tmp/opencode/770/proof.log; fixes: none
+- [x] **1.5** Verify the rebase-sweep one-liner in the fixture: a commit containing conflict markers is reported; a clean branch prints nothing.
     — **Why:** step 2.3 adds a command to the skill text — it must work as written before it ships.
     — **Done when:** sweep greps the marker commit on a dirty fixture; empty output on a clean one (both recorded in Trace).
     — **Consumers affected:** step 2.3.
+    — **Done:** sweep printed 3 marker hits on the dirty branch (exit 0), no output + exit 1 (zero matches) on the clean one; `git diff --check` verified separately on a true unmerged state (exit 2, 3 `leftover conflict marker` lines) and shown NOT to flag merely-staged markers — the grep form covers those; files: /tmp/opencode/770/proof.log; fixes: none
 
 ### Phase 2: Edit skills/worktree-pipeline-skill/SKILL.md — the four guards
 
-- [ ] **2.1** Replace the 6e bash block (SKILL.md:564-568) with the existence-checked staging + loud PLAN-not-staged failure, with the one-line why in prose above it.
+- [x] **2.1** Replace the 6e bash block (SKILL.md:564-568) with the existence-checked staging + loud PLAN-not-staged failure, with the one-line why in prose above it.
     — **Why:** rule 1 — `git add` rejects the whole pathspec list when any path is missing, so the old snippet staged nothing and the PLAN was never pushed (#888).
     — **Done when:** new snippet in place; proofs 1.3/1.4 match its behavior; the old `2>/dev/null` form no longer appears in the skill.
     — **Consumers affected:** every pipeline run's Step 6e; phrase pins untouched by this hunk.
-- [ ] **2.2** Rewrite the Step 3 fetch (SKILL.md:152-158) and the Step 1 tracker form (SKILL.md:63) to `gh issue view N --json title,body` (keeping `-R` where the repo is already scoped), with the one-line why (plain form dies on the sunset `projectCards` GraphQL field).
+    — **Done:** 6e bash block replaced with existence-checked staging + loud PLAN-not-staged failure, why line cites #888; old `2>/dev/null` form gone from the skill; files: skills/worktree-pipeline-skill/SKILL.md; fixes: none
+- [x] **2.2** Rewrite the Step 3 fetch (SKILL.md:152-158) and the Step 1 tracker form (SKILL.md:63) to `gh issue view N --json title,body` (keeping `-R` where the repo is already scoped), with the one-line why (plain form dies on the sunset `projectCards` GraphQL field).
     — **Why:** rule 2 — the plain form fails at runtime since the Projects classic sunset.
     — **Done when:** `grep -n "gh issue view" skills/worktree-pipeline-skill/SKILL.md` shows only `--json` forms (AC3); this grep fails on the unmodified tree (hits at :63 and :154 lack `--json`).
     — **Consumers affected:** every pipeline run's ticket fetch; phrase pins untouched.
-- [ ] **2.3** Add the `## Rebase conflict rule (resume / 6f / 10a holds)` section (resolver under `set -e`; marker-check before `git add` + `git rebase --continue` via `git diff --check` or a marker grep; post-rebase sweep over `origin/<base>..HEAD` must print nothing — sweep proven in 1.5) and reference it with a one-line pointer at all four resume sites (SKILL.md:130-133, 149-151, 292-294, 589-591), each carrying the why (engine #1855: a resolver that failed silently staged markers into one commit).
+    — **Done:** Step 3 (SKILL.md:155-163) and Step 1 tracker form (SKILL.md:63) fetch with `--json title,body`, why names the sunset projectCards field; AC3 grep shows only --json forms; files: skills/worktree-pipeline-skill/SKILL.md; fixes: none
+- [x] **2.3** Add the `## Rebase conflict rule (resume / 6f / 10a holds)` section (resolver under `set -e`; marker-check before `git add` + `git rebase --continue` via `git diff --check` or a marker grep; post-rebase sweep over `origin/<base>..HEAD` must print nothing — sweep proven in 1.5) and reference it with a one-line pointer at all four resume sites (SKILL.md:130-133, 149-151, 292-294, 589-591), each carrying the why (engine #1855: a resolver that failed silently staged markers into one commit).
     — **Why:** rule 3 — the same rule applies at four sites; one definition + four pointers keeps the text consistent.
     — **Done when:** all four sites reference the section; the section's sweep command matches the 1.5-proven form; a grep for the section header finds exactly one definition.
     — **Consumers affected:** every pipeline run's resume/hold path; phrase pins untouched.
-- [ ] **2.4** Add 6d item 5 (SKILL.md:546-560): every count and `file:line` citation in the PLAN must be re-derived from the worktree at authoring time (`rg -c` / `grep -n`), never copied or recalled, with the why (engine #1923: two recalled citations survived authoring, caught only by review).
+    — **Done:** `## Rebase conflict rule (resume / 6f / 10a holds)` section added (SKILL.md:394-414) with the #1855 why; one-line pointers at all four sites (SKILL.md:133-134, 151-152, 298, 639); sweep form = proven 1.5 form; files: skills/worktree-pipeline-skill/SKILL.md; fixes: none
+- [x] **2.4** Add 6d item 5 (SKILL.md:546-560): every count and `file:line` citation in the PLAN must be re-derived from the worktree at authoring time (`rg -c` / `grep -n`), never copied or recalled, with the why (engine #1923: two recalled citations survived authoring, caught only by review).
     — **Why:** rule 4 — authoring-time verification catches citation drift before review.
     — **Done when:** 6d lists the citation check as item 5 with the tools named; this fails on the unmodified tree (no item 5 exists).
     — **Consumers affected:** every future PLAN authored through this skill.
-- [ ] **2.5** Self-verify the edited file: the four rules present with their whys (AC1), AC3 grep clean, phrase pins intact (run the pin greps from `tests/test_v2_pipeline_contract.bats:108-131` and `tests/test_tiered_gating.bats:139-158` by hand), frontmatter byte-identical.
+    — **Done:** 6d item 5 added (SKILL.md:589-595): citations re-derived at authoring time via rg -c / grep -n, why cites engine #1923; files: skills/worktree-pipeline-skill/SKILL.md; fixes: none
+- [x] **2.5** Self-verify the edited file: the four rules present with their whys (AC1), AC3 grep clean, phrase pins intact (run the pin greps from `tests/test_v2_pipeline_contract.bats:108-131` and `tests/test_tiered_gating.bats:139-158` by hand), frontmatter byte-identical.
     — **Why:** the phrase pins are this change's consumers — prove them green before the commit, not after CI.
     — **Done when:** every pin grep returns its required count; `git diff` shows no frontmatter hunk; evidence in Trace.
     — **Consumers affected:** Phase 3 gate (fewer surprises).
+    — **Done:** AC3 grep clean (3/3 --json); phrase pins green — --inline=1, resolved-per-arm=1, fails-on-unmodified=2, negative-fixture=2, tiered-gating flattened greps all t (incl. ticket-exit-gate wrap case); frontmatter untouched (first diff hunk at :60); files: skills/worktree-pipeline-skill/SKILL.md; fixes: none
 - [ ] **2.6** Commit the file (PLAN ticks ride this commit): `feat(skills): worktree-pipeline four guards from the IFC run (#770)` — `feat` because the skill's behavior contract changes (minor bump per `.releaserc.json` releaseRules).
     — **Why:** atomic phase commit; conventional type drives the semantic-release bump.
     — **Done when:** commit exists on `feat/770` containing only `skills/worktree-pipeline-skill/SKILL.md` + this PLAN's tick updates.
@@ -145,3 +155,6 @@ git push -u origin "feat/${KEY}"
 ## Trace
 
 - Step 5: re-validated the ticket against the worktree at 49d22ed7 — deltas recorded above (single-file skill on this base; three `gh issue view` sites, not two; all four rebase sites confirmed).
+- Step 7: requirements gate SKIP — 4 ACs, each with a verifiable predicate, ≥1 reviewer selected. Reviewers: architecture review SELECTED (Consumer Map has cross-module consumers — the phrase-pin test files), run inline per reviewer-baseline-skill + architecture-review-skill (PLAN route): §6 atomicity 15/15 steps well-formed, §5 all named consumers inspected (pins enumerated, registry mirror + deploy templates untouched). Findings: 0 Critical, 0 Major, 1 Minor (sweep `$(git rev-list …)` empty-range edge — folded into the section's "must print nothing" wording). Requirements Gaps: none. Capture candidates: 0. UI/UX: not selected (no frontend signal).
+- Phase 1 (1.1-1.5): all five proofs green — old snippet reproduces #888 (git add exit 128, staged [], commit exit 1); new snippet commits the PLAN (exit 0, PLAN-only) and fails loudly without it (exit 1 + ERROR line); sweep detects markers (3 hits) and passes clean (no output, exit 1 = zero matches); `git diff --check` verified on a true unmerged state (exit 2, 3 warnings) and shown not to flag merely-staged markers (grep covers those). Commands + full output: /tmp/opencode/770/proof.sh, /tmp/opencode/770/proof.log.
+- Phase 2 (2.1-2.5): light gate green — lint: `git diff --check` clean; typecheck n.a. (markdown only); affected tests: `bats tests/test_v2_pipeline_contract.bats` (13 ok), `bats tests/test_tiered_gating.bats` (23 ok), `bats tests/test_portability.bats` (5 ok), vendored bats-core at tests/lib/bats-core@d9faff0d; memo line appended at 3.2 with the phase sha.
