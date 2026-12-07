@@ -114,11 +114,12 @@ Out of scope (touched by the same ticket text but excluded): `skills/ticketing-s
 
 ### Phase 4: Code review (Step 9) and push
 
-- [ ] **4.1** Run `code-review-inline-skill` over `git diff origin/dev...feat/770`; fix every Major or worse (Minor by judgment).
+- [x] **4.1** Run `code-review-inline-skill` over `git diff origin/dev...feat/770`; fix every Major or worse (Minor by judgment).
     — **Why:** Step 9 is the unconditional backstop.
     — **Done when:** review returns no open Critical/Major findings; fixes (if any) committed.
     — **Consumers affected:** release notes (fix commits ride the same PR).
-- [ ] **4.2** Re-gate after any review fix (full tier, memo appended for the new sha), then push `feat/770` (rebase onto `origin/dev` first if it moved, `--force-with-lease`).
+    — **Done:** inline review over origin/dev...feat/770 (2 files); checklist resolved from ~/.config/opencode/agents/code-review-subagent.md; direct-caller coverage complete (pins green via hand-greps + bats runs; registry mirror + deploy templates untouched); findings 0 Critical / 0 Major / 2 Minor — Minor 1 (double space in the 6e if-chain, SKILL.md:604) FIXED in commit c989cd1f, Minor 2 (one ~95-char line at SKILL.md:65, matches file practice) noted without action; Requirements Gaps: []; Capture candidates: 0; files: skills/worktree-pipeline-skill/SKILL.md; fixes: 1
+- [x] **4.2** Re-gate after any review fix (full tier, memo appended for the new sha), then push `feat/770` (rebase onto `origin/dev` first if it moved, `--force-with-lease`).
     — **Why:** the final pushed SHA must carry a green `tier=full` memo.
     — **Done when:** `origin/feat/770` = local HEAD; Trace's last memo names the pushed sha.
     — **Consumers affected:** PR creation (out of this subagent's scope — orchestrator opens the PR).
@@ -163,3 +164,5 @@ git push -u origin "feat/${KEY}"
 - Phase 1b (sibling betekk-skills#121 review note): the shipped 6e check is the prescribed pipe-free form (`git diff --cached --quiet` — no `name-only | grep -q` under pipefail); four cases proven green — A both folders absent (exit 0, PLAN-only commit), B docs/brd with 50 files + docs/srs absent (exit 0, PLAN + all 50 staged), C PLAN missing (exit 1 + ERROR line), D PLAN unchanged since last commit (re-run aborts exit 1, no duplicate commit). The gate script's own tarball guard demonstrated the exact SIGPIPE hazard the note warns about (`echo "$tarball" | grep -q` returned 141 with all patterns matching) and was fixed to file greps. Scripts: /tmp/opencode/770/proof1b.sh, proof1b.log.
 - Phase 2 (2.1-2.5): light gate green — lint: `git diff --check` clean; typecheck n.a. (markdown only); affected tests: `bats tests/test_v2_pipeline_contract.bats` (13 ok), `bats tests/test_tiered_gating.bats` (23 ok), `bats tests/test_portability.bats` (5 ok), vendored bats-core at tests/lib/bats-core@d9faff0d; memo line appended at 3.2 with the phase sha.
 - GATE ce3c4074 tier=full lint=t typecheck=n.a build=t unit=t e2e=n.a — full exit gate on the ce3c4074 tree: registry drift 0; node --check installer/{init,source,build-site}.mjs green; jq package.json green; npm pack tarball carries skills/ agents/ installer/ (pipe-free greps); git diff --check origin/dev...HEAD clean; full bats suite 807/807 green (vendored bats-core@d9faff0d), teardown reported no #767 SUITE GUARD VIOLATION. Log: /tmp/opencode/770/gate-full.log. Whitespace check re-runs on the final pushed head after the last docs commit (sibling note 2).
+- Step 9: code review (inline, checklist resolved) over origin/dev...feat/770 — 0 Critical / 0 Major / 2 Minor; Minor 1 fixed (c989cd1f, stray double space in the 6e snippet), Minor 2 noted (long line, file-consistent). Direct-caller coverage complete; PLAN atomicity not checked here (arch review owned it at Step 7). Capture candidates: 0.
+- GATE c989cd1f tier=full lint=t typecheck=n.a build=t unit=t e2e=n.a — full re-gate on the review-fix tree: registry drift 0; mjs lint green; package.json green; tarball guards t; git diff --check clean; full bats suite 807/807 green, no #767 guard violation. Log: /tmp/opencode/770/gate-full.log (second run).
