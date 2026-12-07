@@ -165,7 +165,7 @@ Usage: `/run-worktree-pipeline [--dry-run] [base-branch] <ticket-refs...>`
    then `--state closed` (the search tool has no all-state; add
    `--include-prs` so a delivered duplicate PR surfaces), or one
    `gh issue list --repo <owner/name> --state all --search "<key
-   phrases>"`; `-R <TRACKER_REPO>` for tracker tickets. A duplicate
+   phrases>"` (`-R` on the issue-list form for tracker tickets). A duplicate
    already delivered means this ticket's work may already be done —
    verify on the base (Step 5) before any implementation. Why: two
    18-minutes-apart duplicates (workflow-nodes #816/#817) got a full
@@ -378,16 +378,20 @@ Usage: `/run-worktree-pipeline [--dry-run] [base-branch] <ticket-refs...>`
     repo ≠ ticket repo for `repo/KEY` tickets).
     Zero reported checks (the watch exits non-zero with "no checks
     reported") → classify the repo's CI lanes before any merge — inspect
-    the workflow triggers on the PR base, naming BOTH trigger kinds:
-    `git grep -lE '^[[:space:]]*(pull_request|push):' "origin/<base>" -- .github/workflows`
+    the workflow triggers on the PR base, matching EITHER trigger kind
+    anywhere in the workflow files, so both block and list YAML forms
+    surface:
+    `git grep -ilE '(pull_request|push)' "origin/<base>" -- .github/workflows`
     (checking the PR-event kind alone misclassifies a
-    push-only validation lane, which never reports PR checks; a
-    manual-only trigger such as `workflow_dispatch` is not a validation
-    lane). No workflow files at
-    all → genuinely CI-less → merge directly with the "no CI configured"
-    note. Lane-triggered workflows exist but zero checks fired on this
-    PR → a trigger gap, not a pass: stop and report, never merge (a
-    21-repo run read exactly this gap as green). Red or
+    push-only validation lane, which never reports PR checks; the
+    match runs broad on purpose — a prose mention such as a `git push`
+    step over-matches into stop-and-report, which is the safe
+    direction, never a wrong merge; a manual-only trigger such as
+    `workflow_dispatch` alone is not a validation lane). No workflow
+    files at all → genuinely CI-less → merge directly with the "no CI
+    configured" note. Lanes found but zero checks fired on this PR → a
+    trigger gap, not a pass: stop and report, never merge (a 21-repo
+    run read exactly this gap as green). Red or
     pending-at-timeout → report and stop. The watcher performs **gh-side
     operations only** — watch → merge → SHA capture → report; it performs
     **no local git mutations** (worktree/ref mutations are the main

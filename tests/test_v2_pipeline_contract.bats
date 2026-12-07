@@ -236,19 +236,19 @@ plan_template() {
 }
 
 @test "pipeline: fixture - lane detection sees push-only and pull_request lanes (#765)" {
-  # The documented 10b detection form: one grep naming BOTH trigger kinds
-  # over .github/workflows on the base ref; a manual-only workflow is not
-  # a validation lane.
+  # The documented 10b detection form: one broad grep over .github/workflows
+  # on the base ref matching EITHER trigger kind (block and list YAML forms
+  # alike); a manual-only workflow is not a validation lane.
   local d
   d="$(mktemp -d)" || return 1
   mkdir -p "$d/.github/workflows"
   printf 'on:\n  pull_request:\n    branches: [dev]\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n' > "$d/.github/workflows/pr.yml"
-  printf 'on:\n  push:\n    branches: [dev]\njobs:\n  v:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n' > "$d/.github/workflows/push.yml"
+  printf 'on: [push, workflow_dispatch]\njobs:\n  v:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n' > "$d/.github/workflows/push.yml"
   printf 'on:\n  workflow_dispatch:\n' > "$d/.github/workflows/manual.yml"
   git init -q -b main "$d" 2>/dev/null
   git -C "$d" add .github
   git -C "$d" -c user.email=t@example -c user.name=t commit -q -m lanes
-  run git -C "$d" grep -lE '^[[:space:]]*(pull_request|push):' HEAD -- .github/workflows
+  run git -C "$d" grep -ilE '(pull_request|push)' HEAD -- .github/workflows
   [ "$status" -eq 0 ]
   [ "${#lines[@]}" -eq 2 ]
   rm -rf "$d"
