@@ -60,9 +60,9 @@ Usage: `/run-worktree-pipeline [--dry-run] [base-branch] <ticket-refs...>`
   (branch `feat/N`, KEY `N`); `repo/tracker#N` works the sibling
   `../<repo>` checkout (same resolution and abort rules as `repo/KEY`).
   Ticket fetch/transition/close run against `$TRACKER_REPO`
-  (`gh issue view -R <TRACKER_REPO> N`); everything work-scoped — base
-  branch, validation, worktree root, PR gh context, merged-ticket check —
-  resolves per the **work repo**, exactly as `#N`/`repo/KEY` do. The
+  (`gh issue view -R <TRACKER_REPO> N --json title,body`); everything
+  work-scoped — base branch, validation, worktree root, PR gh context,
+  merged-ticket check — resolves per the **work repo**, exactly as `#N`/`repo/KEY` do. The
   normalized `$TICKET_ID` is the fully-qualified `<owner/name>#N`
   (e.g. `<owner>/<tracker-repo>#3982`) so the PR body's
   `Closes <TICKET_ID>` resolves cross-repo in the work repo.
@@ -130,7 +130,8 @@ Usage: `/run-worktree-pipeline [--dry-run] [base-branch] <ticket-refs...>`
   branch/worktree/PLAN. **Auto-resume** when the blocker's merge
   notification arrives: re-enter at the first unexecuted step — rebase
   `feat/<KEY>` onto the updated base **only if the branch already exists**
-  (push `--force-with-lease` after a resume rebase). Contrast: 6f/10a
+  (push `--force-with-lease` after a resume rebase; conflicts resolve per
+  the §Rebase conflict rule). Contrast: 6f/10a
   overlap holds park AFTER PLAN authoring, so their resume continues at
   Step 7 / 10a. Tickets still held when nothing else is runnable are
   reported deferred at run end, not failed. (No tracker link traversal —
@@ -148,13 +149,17 @@ Usage: `/run-worktree-pipeline [--dry-run] [base-branch] <ticket-refs...>`
    held ticket resuming), report state and ask: prune / resume / refuse —
    never clobber silently; **resume** is the held path (Step 1): rebase
    `feat/<KEY>` onto the updated `origin/<base>` (push `--force-with-lease`
-   after the rebase) and re-enter at the first unexecuted step.
-3. **Ticket fetch/create**: existing ref → fetch its description (`gh issue
-   view [-R <owner/name>]`; `tracker#N`/`repo/tracker#N` →
-   `gh issue view -R <TRACKER_REPO> N`; tracker tickets per `ticketing-skill`
-   §MCP Availability Guard — degrade with a clear report when the tracker is
-   unavailable). New work → create the
-   ticket first via `ticketing-skill` (`/create-ticket`), then
+   after the rebase; conflicts resolve per the §Rebase conflict rule) and
+   re-enter at the first unexecuted step.
+3. **Ticket fetch/create**: existing ref → fetch its description
+   (`gh issue view N --json title,body`, with `-R <owner/name>` for
+   cross-repo refs; `tracker#N`/`repo/tracker#N` →
+   `gh issue view -R <TRACKER_REPO> N --json title,body`; tracker tickets
+   per `ticketing-skill` §MCP Availability Guard — degrade with a clear
+   report when the tracker is unavailable). Always fetch with `--json`:
+   the plain form dies on the sunset `projectCards` GraphQL field
+   (Projects classic), the `--json` form never queries it. New work →
+   create the ticket first via `ticketing-skill` (`/create-ticket`), then
    continue.
 4. **Worktree**: locate the **main** checkout via
    `git worktree list --porcelain | sed -n 's/^worktree //p' | head -1`
@@ -290,7 +295,8 @@ Usage: `/run-worktree-pipeline [--dry-run] [base-branch] <ticket-refs...>`
     in-run ticket's still-open PR diff (per repo, likewise sorted) —
     non-empty → hold ticket
     N pre-PR (worktree kept); auto-resume on that PR's merge notification:
-    rebase, re-run the full gate (the SHA changes), push
+    rebase (conflicts per the §Rebase conflict rule), re-run the full gate
+    (the SHA changes), push
     `--force-with-lease`, then create the PR. A PR
     that would show merge conflicts because an earlier in-run PR merged
     inside the 6e→10a window (stale base) classifies the same way —
@@ -384,6 +390,28 @@ Usage: `/run-worktree-pipeline [--dry-run] [base-branch] <ticket-refs...>`
     - Other/none: foreground `timeout 1800 gh pr checks <num> --watch`
       before advancing (the pre-#560 behavior).
     Requires bash (git-bash/WSL on Windows).
+
+## Rebase conflict rule (resume / 6f / 10a holds)
+
+Every hold resume that rebases `feat/<KEY>` onto the updated base resolves
+conflicts under this rule — why: a resolver that hit its own assertion
+without stopping the shell staged its half-resolved file and
+`git rebase --continue` buried conflict markers inside one commit (engine
+#1855, caught and amended before the push).
+
+1. The resolver runs under `set -e` — a failed assertion stops the chain
+   instead of staging a half-resolved file.
+2. Before `git add` + `git rebase --continue`, marker-check the resolved
+   file — either `git diff --check` (reports `leftover conflict marker`
+   while the path is unresolved) or a grep for the marker lines:
+   `grep -nE '^(<{7}|={7}|>{7})' <file>` — non-empty output → keep
+   resolving (the grep form also catches markers already staged or
+   committed, which `git diff --check` does not).
+3. After the rebase completes, sweep the whole branch — this must print
+   nothing (git grep exits 1 on zero matches):
+   `git grep -nE '^(<{7}|={7}|>{7})' $(git rev-list "origin/<base>..HEAD")`
+
+Requires bash (git-bash/WSL on Windows).
 
 ## PLAN Authoring (Step 6 detail)
 
@@ -558,11 +586,31 @@ _Every step MUST be atomic and carry rationale. Reject any step missing a "Why".
    authoring time — belt for thin-map tickets that select zero reviewers);
    every test/guard step's **Done when** fails on the unmodified tree, and
    every derived guard step names its committed negative fixture.
+5. **Citations are read, not recalled**: every count and `file:line`
+   citation in the PLAN was derived from the worktree at authoring time
+   (`rg -c` for counts, `grep -n` for line numbers) — never copied from
+   another PLAN or recalled from memory (why: two recalled citations in
+   one PLAN — a `Superseded-by` count and line numbers from a sibling
+   PLAN — survived authoring and were caught only by review, engine
+   #1923).
 
 ### 6e. Commit and push the PLAN
 
+Stage only paths that exist, and fail loudly when the PLAN itself did not
+stage — `git add A B C` rejects the whole pathspec list when any path is
+missing, and `2>/dev/null` hid that failure: nothing was staged, the commit
+failed, and the PLAN was never pushed (ifc-service-app #888):
+
 ```bash
-git add "PLANS/PLAN-${KEY}.md" docs/brd/ docs/srs/ 2>/dev/null
+set -e   # one failed check stops the chain — no silent partial staging
+plan="PLANS/PLAN-${KEY}.md"
+if [ -e "$plan" ]; then git add -- "$plan"; fi
+if [ -d docs/brd ]; then git add -- docs/brd/; fi
+if [ -d docs/srs ]; then git add -- docs/srs/; fi
+if git diff --cached --quiet -- "$plan"; then
+    echo "ERROR: $plan was not staged - refusing to commit without the PLAN" >&2
+    exit 1
+fi
 git commit -m "docs(plan): add PLAN-${KEY}.md for ${TICKET_ID}"
 git push -u origin "feat/${KEY}"
 ```
@@ -587,7 +635,8 @@ validated — at this boundary the branch diff contains only the PLAN commit,
 so a `comm -12` on branch diffs would be vacuous here). Non-empty
 intersection → **hold** ticket N: keep the worktree, report held, and
 auto-resume when that PR's merge notification arrives — rebase `feat/<KEY>`
-onto the updated base (push `--force-with-lease` after the rebase) and
+onto the updated base (push `--force-with-lease` after the rebase; conflicts
+per the §Rebase conflict rule) and
 continue at Step 7, re-running the **full** gate iff the rebase touched
 implementation commits (at this boundary the tree is PLAN-only — Step 8's
 exit gate re-gates the real tree). Advisory default: an empty or missing
