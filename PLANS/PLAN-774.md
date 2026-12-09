@@ -119,6 +119,8 @@
 ## Trace
 
 _Gate memos append here per verification-loop-skill §Gate memo; the final `GATE <short-sha> tier=full` line for the pushed SHA is the Step 10a citation._
+LOG review round 1 (Step 9, code-review-subagent): 0 Critical / 1 Major / 3 Minor. Major fixed (README count word + positional referent after the row removal); Minors applied (Step 4 tense; betekk successor names verified present in betekk-skills/skills/ — betekk-deploy-sequencing, betekk-promotion-skill; PLAN atomicity covered by the Step 7 architecture review). 3 gate-promotion captures promoted into §6d rules 5/7 (count-word/referent sweep + phrase-pin robustness; pinned-artifact deletion re-points pins + absence guard).
+GATE 025c45b6 tier=full lint=n.a typecheck=n.a build=n.a unit=t e2e=n.a — post-review-fix re-gate (registry clean, 820/820)
 GATE b3dcd904 tier=full lint=n.a typecheck=n.a build=n.a unit=t e2e=n.a — ticket exit gate (registry clean, 820/820)
 GATE db087d6b tier=light lint=n.a typecheck=n.a build=n.a unit=t e2e=n.a
 GATE 0818801a tier=light lint=n.a typecheck=n.a build=n.a unit=t e2e=n.a
