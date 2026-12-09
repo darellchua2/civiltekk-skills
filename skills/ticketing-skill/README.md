@@ -31,7 +31,7 @@ flowchart TD
     L -->|plumbing| K["§Git plumbing — key ↔ branch ↔ commit footers"]
 
     C --> EP["single vs parent? ask at intake — epic = parent ticket<br/>(GitHub: Parent: #N, sub-issues verify-locally · JIRA: native)"]
-    C --> HAND["multi-ticket? sequence handoff + blocked-by: refs<br/>→ /run-worktree-pipeline"]
+    C --> HAND["multi-ticket? sequence handoff + blocked-by: refs<br/>→ worktree-pipeline-skill (inline)"]
     G --> GH{"gh available?"}
     GH -- "yes" --> FULL["tier 1 — full CRUD via gh"]
     GH -- "no" --> PR["tier 2 — prompt: install gh?"]
@@ -49,7 +49,7 @@ flowchart TD
 |---|---|
 | Branches, PLANs, execution, PR pipeline | `worktree-pipeline-skill` |
 | Oversized-work planning as decision tickets | `wayfinder-skill` |
-| Batch dev→uat promotion | `dev-uat-promotion-skill` — moved to the betekk org catalog in #667: `npx github:betekk/betekk-skills add dev-uat-promotion-skill` |
+| Batch dev→uat promotion | `betekk-deploy-sequencing` (dispatch) + `betekk-promotion-skill` (per-repo) — betekk org catalog; `dev-uat-promotion-skill` is deleted there (betekk/betekk-skills#129) |
 | Semver definitions, version bump, tagging, releases | `semantic-release-convention-skill` + release tooling |
 
 This skill labels; it never versions. PRs get exactly one semver label

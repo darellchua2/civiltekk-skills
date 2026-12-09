@@ -33,7 +33,7 @@ Wayfinder is **planning** by default: each ticket resolves a decision, and
 the map is done when nothing is left to decide before someone does the thing.
 The pull to just do the work is usually the signal you've reached the edge of
 the map — hand off (e.g. to `ticketing-skill` for execution tickets,
-then `/run-worktree-pipeline` to execute). An effort can override this in its
+then `worktree-pipeline-skill` (inline) to execute). An effort can override this in its
 **Notes**, carrying execution into the map itself.
 
 ## Refer by name

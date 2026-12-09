@@ -75,7 +75,8 @@ detection, the chain, and the skill-wide Iteration Protocol.
   is `ticketing-skill`'s space — both routes delegate tracker work to it.
 - Gate commands come from manifest discovery per `verification-loop-skill`
   §The gate contract — this skill owns no per-framework command table.
-- Batch promotion across many repos is `dev-uat-promotion-skill`; this
+- Batch promotion across many repos dispatches via `betekk-deploy-sequencing`
+  (per-repo legs via `betekk-promotion-skill`); this
   skill's `merge` route promotes one PR at a time.
 - Release conventions (labels, tags, merge-commit formats) are governed
   by `semantic-release-convention-skill`; the routes apply them.
