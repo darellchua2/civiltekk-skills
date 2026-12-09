@@ -4,39 +4,43 @@
 # #613/#617 guard for the former /run-worktree-pipeline-v2 entry). The -v2
 # commands were merged into their parents with INLINE as the default and
 # subagent orchestration as explicit opt-in (user request + OpenCode +
-# deps resolve, else inline with a note). These tests pin that shape.
+# deps resolve, else inline with a note). #774 (unification): the
+# /run-worktree-pipeline command is deleted outright — the
+# worktree-pipeline-skill's own trigger is the only invocation path, so the
+# phrase pins re-point from the deleted template to the skill body.
 
 SETUP_ROOT="."
 PIPE_KEY="run-worktree-pipeline"
 PLAN_KEY="run-plan"
+WP_SKILL="skills/worktree-pipeline-skill/SKILL.md"
 PRESET="installer/presets/pack-inline-workers.json"
-
-pipe_template() {
-  node -e "const c=require('./deploy/opencode.json').commands['${PIPE_KEY}'];console.log(c.template)"
-}
 
 plan_template() {
   node -e "const c=require('./deploy/opencode.json').commands['${PLAN_KEY}'];console.log(c.template)"
 }
 
-@test "pipeline: command entry pins subagent:false" {
-  run node -e "const c=require('./deploy/opencode.json').commands['${PIPE_KEY}'];process.exit(c.subagent === false ? 0 : 1)"
+@test "pipeline: the run-worktree-pipeline command key is gone (unification, #774)" {
+  # Fails on the pre-#774 tree: the key is present there.
+  run node -e "const c=require('./deploy/opencode.json').commands;process.exit(('${PIPE_KEY}' in c) ? 1 : 0)"
   [ "$status" -eq 0 ]
 }
 
-@test "pipeline: template carries the zero-subagent directive" {
-  run pipe_template
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"spawn NO subagents anywhere in the run"* ]]
+@test "pipeline: the skill carries the zero-subagent default" {
+  run grep -c "zero subagents" "$WP_SKILL"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
 }
 
-@test "pipeline: template carries in-session checklist mechanics for steps 7/9/10" {
-  run pipe_template
-  [[ "$output" == *"code-review-inline-skill"* ]]
-  [[ "$output" == *"requirements-inline-skill"* ]]
-  [[ "$output" == *"civiltekk-pr-workflow-skill"* ]]
-  [[ "$output" == *"create route"* ]]
-  [[ "$output" == *"reviewer-baseline-skill"* ]]
+@test "pipeline: the skill carries in-session checklist mechanics for steps 7/9/10" {
+  run grep -c "code-review-inline-skill" "$WP_SKILL"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "requirements-inline-skill" "$WP_SKILL"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "civiltekk-pr-workflow-skill" "$WP_SKILL"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "create route" "$WP_SKILL"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "reviewer-baseline-skill" "$WP_SKILL"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
 }
 
 @test "pipeline: named skills are lean-visible with shipped allows" {
@@ -66,9 +70,9 @@ plan_template() {
     [ "$status" -eq 0 ]
 }
 
-@test "pipeline: template carries the explicit opt-in arm sentence" {
-  run pipe_template
-  [[ "$output" == *"explicit user request"* ]]
+@test "pipeline: the skill carries the explicit opt-in arm sentence" {
+  run grep -c "explicitly requested" "$WP_SKILL"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
 }
 
 @test "plan: routes inline by default with subagent opt-in" {

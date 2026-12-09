@@ -29,18 +29,21 @@
 ## Implementation Phases
 
 ### Phase 1: Command removal + contract test
-- [ ] **1.1** Delete `commands.run-worktree-pipeline` from `deploy/opencode.json` and reword the `create-ticket` description ("use /run-worktree-pipeline for that" → "use the worktree-pipeline-skill for that")
+- [x] **1.1** Delete `commands.run-worktree-pipeline` from `deploy/opencode.json` and reword the `create-ticket` description ("use /run-worktree-pipeline for that" → "use the worktree-pipeline-skill for that")
     — **Why:** unification decision D2 — the skill trigger (frontmatter + description) is the only invocation path; the command's `agent: build` pin retires with it (user-approved deviation from the LEARNINGS pin rule); `create-ticket`'s pointer must survive the removal
     — **Done when:** node parse of `deploy/opencode.json` shows the key absent and exactly 5 commands; `git diff` scoped to the commands block touches only that key + the create-ticket description; the absence check fails on the pre-edit tree (key present — counterexample exists)
     — **Consumers affected:** user-space deploys (setup.sh copies verbatim); `worktree-pipeline-preview` untouched
-- [ ] **1.2** Retarget `tests/test_v2_pipeline_contract.bats`: drop the `run-worktree-pipeline` template assertions (`PIPE_KEY` :10, template reads :15/:19 for run-plan stay), add an absence guard for the key, keep the lean-visibility pin (:42-67) untouched, and **re-point the :33-40 reviewer-baseline-skill phrase pin** from the deleted command template to `skills/worktree-pipeline-skill/SKILL.md` — all five phrases live there (`:22` create route, `:97` code-review-inline-skill, `:99` civiltekk-pr-workflow-skill, `:111` requirements-inline-skill, `:115` reviewer-baseline-skill); the SKILL.md becomes the single source once the template (a ~1.1KB duplicate) is gone
+    — **Done:** command key deleted, create-ticket pointer reworded to the skill; files: deploy/opencode.json; fixes: none
+- [x] **1.2** Retarget `tests/test_v2_pipeline_contract.bats`: drop the `run-worktree-pipeline` template assertions (`PIPE_KEY` :10, template reads :15/:19 for run-plan stay), add an absence guard for the key, keep the lean-visibility pin (:42-67) untouched, and **re-point the :33-40 reviewer-baseline-skill phrase pin** from the deleted command template to `skills/worktree-pipeline-skill/SKILL.md` — all five phrases live there (`:22` create route, `:97` code-review-inline-skill, `:99` civiltekk-pr-workflow-skill, `:111` requirements-inline-skill, `:115` reviewer-baseline-skill); the SKILL.md becomes the single source once the template (a ~1.1KB duplicate) is gone
     — **Why:** the test reads the deleted key and fails otherwise; a dropped test can never fail, so the reviewer-baseline-skill pin dies silently unless re-pointed at the surviving source (docs/decisions.md:15 — family closure pinned by name)
     — **Done when:** `bats tests/test_v2_pipeline_contract.bats` exits 0; the absence-guard assertion is present and fails against the pre-edit tree (key present — counterexample exists); the three skill-name phrases (`code-review-inline-skill`, `civiltekk-pr-workflow-skill`, `reviewer-baseline-skill`) still appear in the test file (fails if the pin is dropped)
     — **Consumers affected:** CI
-- [ ] **1.3** Phase gate: full `bats tests/` green
+    — **Done:** contract test retargeted — absence guard (fails pre-edit) + 5 phrase pins re-pointed from the deleted template to the skill body; files: tests/test_v2_pipeline_contract.bats; fixes: 1 (arm-sentence phrase wraps across lines on dev — pinned the unwrapped part)
+- [x] **1.3** Phase gate: full `bats tests/` green
     — **Why:** the retarget must not break sibling guards (count drift, isolation, presets, help parity)
     — **Done when:** full bats run exits 0 (fails on the unmodified tree only if 1.1/1.2 are wrong — the suite is the check)
     — **Consumers affected:** release pipeline
+    — **Done:** full suite 820/820 green, exit 0 (registry check clean); files: —; fixes: 1 (same fix as 1.2, verified by the re-run)
 
 ### Phase 2: Skill prose (skill-first, inline-only, per-repo default base)
 - [ ] **2.1** `skills/worktree-pipeline-skill/SKILL.md`: replace the `:26` Usage line with natural-language invocation ("Invoke with ticket refs: `--dry-run` optional, `[base-branch]`, `<ticket-refs...>` — auto-triggers on 'run the worktree pipeline …'; frontmatter triggers unchanged"); add to Step 4 one sentence stating `feat/<KEY>` is cut from the **ticket repo's default branch** (Step 1 `git symbolic-ref --short refs/remotes/origin/HEAD` rule, `:71-73`) unless an explicit `[base-branch]` was passed — per ticket repo in cross-repo runs; add the matching clause to Step 2's cut line; **extend §6d's authoring gates** (review captures): rule on derived claims — every grep pattern / allowed-hit list / issue reference a PLAN cites is produced by executing it against the worktree at authoring time, never asserted — and one new self-check line — no step writes to `LEARNINGS/` (memory captures go to `docs/decisions.md` | `docs/runbooks.md` | a gate skill, legacy files left unedited)
@@ -106,3 +109,5 @@
 ## Trace
 
 _Gate memos append here per verification-loop-skill §Gate memo; the final `GATE <short-sha> tier=full` line for the pushed SHA is the Step 10a citation._
+LOG fix-on-fail attempt 1 (Phase 1): opt-in arm-sentence grep pinned a phrase that wraps across lines on dev — re-pinned the unwrapped part; contract test green after fix, full suite re-run green.
+GATE 5431fff5 tier=light lint=n.a typecheck=n.a build=n.a unit=t e2e=n.a
