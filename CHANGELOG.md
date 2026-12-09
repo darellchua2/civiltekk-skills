@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [22.0.0](https://github.com/darellchua2/civiltekk-skills/compare/v21.0.0...v22.0.0) (2026-12-09)
+
+### ⚠ BREAKING CHANGES
+
+* the /run-worktree-pipeline command is removed from the deployed config; invoke the worktree-pipeline-skill by its natural-language trigger (frontmatter + description) instead. /worktree-pipeline-preview stays (agent: plan).
+
+### Features
+
+* **deploy:** add opencode-gemini-auth plugin to default config ([#776](https://github.com/darellchua2/civiltekk-skills/issues/776)) ([f78d68a](https://github.com/darellchua2/civiltekk-skills/commit/f78d68a69c8357520bb60f3abf3675adf6175245))
+* **plugins:** ship laya-guard disabled by default ([#773](https://github.com/darellchua2/civiltekk-skills/issues/773)) ([8e718e4](https://github.com/darellchua2/civiltekk-skills/commit/8e718e4e838ab547133bdadb2b60daf219e70ee0))
+* remove the /run-worktree-pipeline command; skill-first inline prose ([#774](https://github.com/darellchua2/civiltekk-skills/issues/774)) ([#775](https://github.com/darellchua2/civiltekk-skills/issues/775)) ([d400437](https://github.com/darellchua2/civiltekk-skills/commit/d400437b5c57807eb6b61c41d3f2cfc8ce5cc825))
+* **skills:** worktree-pipeline four guards from the IFC run ([#770](https://github.com/darellchua2/civiltekk-skills/issues/770)) ([#771](https://github.com/darellchua2/civiltekk-skills/issues/771)) ([3bbacb1](https://github.com/darellchua2/civiltekk-skills/commit/3bbacb16cd6593fb2953c6d57e7341c1e71ece43))
+* **skills:** worktree-pipeline seven guards from the LEARNINGS run ([#772](https://github.com/darellchua2/civiltekk-skills/issues/772)) ([d9642ef](https://github.com/darellchua2/civiltekk-skills/commit/d9642ef9eea7a6f0c57d20b9e1da8e80f414441d)), closes [#765](https://github.com/darellchua2/civiltekk-skills/issues/765)
+
+### Bug Fixes
+
+* **deploy:** combine restart incident guards with the [#767](https://github.com/darellchua2/civiltekk-skills/issues/767) gate ([9db7825](https://github.com/darellchua2/civiltekk-skills/commit/9db7825a24afbf8e2afa824655dbdf9beb633745))
+* **deploy:** keep the Z.AI key out of setup logs; dry run reaches hooks ([#768](https://github.com/darellchua2/civiltekk-skills/issues/768)) ([c5cd39b](https://github.com/darellchua2/civiltekk-skills/commit/c5cd39b0a81b1fcf607dcbdd596149efe63bad69)), closes [darellchua2/civiltekk-skills#763](https://github.com/darellchua2/civiltekk-skills/issues/763) [#763](https://github.com/darellchua2/civiltekk-skills/issues/763) [#763](https://github.com/darellchua2/civiltekk-skills/issues/763) [#763](https://github.com/darellchua2/civiltekk-skills/issues/763)
+* **deploy:** never restart the live OpenCode service from headless runs or tests ([#769](https://github.com/darellchua2/civiltekk-skills/issues/769)) ([49d22ed](https://github.com/darellchua2/civiltekk-skills/commit/49d22ed7048f6e21a9fb55d417f40b0136b429f2)), closes [#767](https://github.com/darellchua2/civiltekk-skills/issues/767) [#573](https://github.com/darellchua2/civiltekk-skills/issues/573) [#767](https://github.com/darellchua2/civiltekk-skills/issues/767) [#767](https://github.com/darellchua2/civiltekk-skills/issues/767) [#573](https://github.com/darellchua2/civiltekk-skills/issues/573) [#767](https://github.com/darellchua2/civiltekk-skills/issues/767) [#767](https://github.com/darellchua2/civiltekk-skills/issues/767) [pre-#767](https://github.com/darellchua2/pre-/issues/767) [#767](https://github.com/darellchua2/civiltekk-skills/issues/767)
+* **deploy:** stop provisioning LEARNINGS; default auto-inject off ([#762](https://github.com/darellchua2/civiltekk-skills/issues/762)) ([3e65dbc](https://github.com/darellchua2/civiltekk-skills/commit/3e65dbc5fd2797127ff8d4693b1713697b46444d)), closes [darellchua2/civiltekk-skills#751](https://github.com/darellchua2/civiltekk-skills/issues/751) [#751](https://github.com/darellchua2/civiltekk-skills/issues/751) [#481](https://github.com/darellchua2/civiltekk-skills/issues/481) [#622](https://github.com/darellchua2/civiltekk-skills/issues/622) [#748](https://github.com/darellchua2/civiltekk-skills/issues/748) [#751](https://github.com/darellchua2/civiltekk-skills/issues/751) [#751](https://github.com/darellchua2/civiltekk-skills/issues/751) [#751](https://github.com/darellchua2/civiltekk-skills/issues/751)
+* **installer:** make remove and prune --dry-run write nothing ([#761](https://github.com/darellchua2/civiltekk-skills/issues/761)) ([da4e54f](https://github.com/darellchua2/civiltekk-skills/commit/da4e54f6a6aeecb1a1bb9b6510bee9e7f5d3d4d5)), closes [darellchua2/civiltekk-skills#750](https://github.com/darellchua2/civiltekk-skills/issues/750) [#750](https://github.com/darellchua2/civiltekk-skills/issues/750) [#750](https://github.com/darellchua2/civiltekk-skills/issues/750) [#750](https://github.com/darellchua2/civiltekk-skills/issues/750) [#750](https://github.com/darellchua2/civiltekk-skills/issues/750)
+
 ## [21.0.0](https://github.com/darellchua2/civiltekk-skills/compare/v20.0.0...v21.0.0) (2026-12-05)
 
 ### ⚠ BREAKING CHANGES
