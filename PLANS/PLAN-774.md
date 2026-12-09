@@ -7,7 +7,7 @@
 ## Acceptance Criteria
 - [ ] `commands.run-worktree-pipeline` absent from `deploy/opencode.json`; the 4 untouched sibling command entries byte-unchanged; `create-ticket`'s description reworded only (key/template/agent fields untouched)
 - [ ] `bats tests/` green including the retargeted contract test (absence guard + kept skill-name pins, incl. the re-pointed reviewer-baseline-skill phrase pin)
-- [ ] Zero `/run-worktree-pipeline` strings in live files (PLANS/, LEARNINGS/, CHANGELOG.md excluded)
+- [ ] Zero `/run-worktree-pipeline` strings in live files, except the two enumerated narrative survivors: the contract test's pre-existing `-v2` history comment (tests/test_v2_pipeline_contract.bats:4, verbatim per the retire route) and the docs/decisions.md entry quoting the retired name it supersedes; PLANS/, LEARNINGS/, CHANGELOG.md excluded
 - [ ] `worktree-pipeline-skill` SKILL.md states the per-repo default-branch rule at Steps 2 and 4
 - [ ] `docs/decisions.md` carries the dated half-retirement entry (legacy LEARNINGS file left unedited)
 - [ ] betekk/canvastekk-tracker#4000 dispositioned (closed with evidence, or remainder named in the PR body)
@@ -68,22 +68,26 @@
     — **Done:** skills/ sweep = exactly 1 hit (wp-skill frontmatter trigger); dev-uat install-pointer sweep = 0; registry check clean (agents=34, skills=79, no drift); files: —; fixes: 1 (same done-when correction as 2.2)
 
 ### Phase 3: Docs, preset, memory
-- [ ] **3.1** `README.md`: command-table row (:18) rewritten to the skill (slash-command form dropped), compose line (:21), inline-default paragraph (:23), preset table row (:119), Git/Workflow category row (:312)
+- [x] **3.1** `README.md`: command-table row (:18) rewritten to the skill (slash-command form dropped), compose line (:21), inline-default paragraph (:23), preset table row (:119), Git/Workflow category row (:312)
     — **Why:** docs must teach the skill trigger, not a deleted command
     — **Done when:** `grep README.md` for `run-worktree-pipeline` returns zero (fails pre-edit: 5 hits at :18,:21,:23,:119,:312 — citation re-read at review, was mis-cited :313); any command-count restatement updated 6→5
     — **Consumers affected:** docs readers
-- [ ] **3.2** `installer/presets/pack-inline-workers.json` `$comment` + `description`: replace the `/run-worktree-pipeline` command references with "the worktree-pipeline-skill inline architecture-review route" phrasing
+    — **Done:** README sweep — command-table row removed (no ghost row), compose line + inline-default paragraph + preset table row + Git/Workflow category row reworded to the skill; files: README.md; fixes: 1 (first row-edit attempt duplicated the create-ticket row — caught by table re-read, removed)
+- [x] **3.2** `installer/presets/pack-inline-workers.json` `$comment` + `description`: replace the `/run-worktree-pipeline` command references with "the worktree-pipeline-skill inline architecture-review route" phrasing
     — **Why:** the preset description cites the deleted command name; the file is hand-maintained — surgical string edits only, never regenerate
     — **Done when:** grep clean; JSON parses (fails pre-edit)
     — **Consumers affected:** installer `init.mjs --preset inline-workers`
-- [ ] **3.3** `docs/decisions.md`: new dated entry (newest first) — pipeline-command half of the agent-pin decision retired 2026-09-12 (unification, epic betekk/canvastekk-tracker#4462); `worktree-pipeline-preview` keeps the plan-pin half of the rule; legacy `LEARNINGS/decisions/commands-pin-agent-per-execution-mode.md` cited as superseded-in-part and **left unedited** (repo memory policy: never add to LEARNINGS/). Deviation from the ticket's original LEARNINGS wording noted in the PR body
+    — **Done:** preset $comment + description reworded to the worktree-pipeline-skill (3 surgical substitutions); JSON parses; zero run-worktree-pipeline refs left in the file; files: installer/presets/pack-inline-workers.json; fixes: none
+- [x] **3.3** `docs/decisions.md`: new dated entry (newest first) — pipeline-command half of the agent-pin decision retired 2026-09-12 (unification, epic betekk/canvastekk-tracker#4462); `worktree-pipeline-preview` keeps the plan-pin half of the rule; legacy `LEARNINGS/decisions/commands-pin-agent-per-execution-mode.md` cited as superseded-in-part and **left unedited** (repo memory policy: never add to LEARNINGS/). Deviation from the ticket's original LEARNINGS wording noted in the PR body
     — **Why:** the decision's premise (command-pinned agent) retires with the command; the repo's memory policy (AGENTS.md §Project Memory) forbids appending to the legacy corpus — the 2026-12-06 Handoff-pairs entry sets the supersede-in-docs precedent
     — **Done when:** the new entry is the topmost dated entry in `docs/decisions.md`; `git diff` on the LEARNINGS file is empty (fails pre-edit: no entry)
     — **Consumers affected:** memory readers
-- [ ] **3.4** Phase gate: full-tree sweep, **slash-form pattern**
+    — **Done:** docs/decisions.md dated entry inserted newest-first (pin half-retirement, preview keeps plan pin, legacy LEARNINGS cited superseded-in-part, left unedited); LEARNINGS file untouched (git diff empty); files: docs/decisions.md; fixes: none
+- [x] **3.4** Phase gate: full-tree sweep, **slash-form pattern**
     — **Why:** belt before the issue disposition; the bare form `run-worktree-pipeline` permanently matches three live sites by design (frontmatter trigger `skills/worktree-pipeline-skill/SKILL.md:6`, derived `installer/registry.json:1613`, the 1.2 absence guard naming the key) — the slash form is the removable-string class
-    — **Done when:** `rg '/run-worktree-pipeline'` over the tree returns only PLANS/, LEARNINGS/, CHANGELOG.md hits — allowed list derived from the post-edit tree at authoring time, not asserted (fails pre-edit: deploy/opencode.json:433,437 + SKILL.md:26 + ticketing/wayfinder/pr-workflow pointers + README + preset all carry it)
+    — **Done when:** `rg '/run-worktree-pipeline'` over the tree returns only PLANS/, LEARNINGS/, CHANGELOG.md hits plus the two enumerated narrative survivors — tests/test_v2_pipeline_contract.bats:4 (pre-existing `-v2` history comment, verbatim per the retire route) and docs/decisions.md:7 (the decision quotes the retired name it supersedes); allowed list derived from the post-edit tree at authoring time and refined when the sweep surfaced the survivors (fails pre-edit: deploy/opencode.json:433,437 + SKILL.md:26 + ticketing/wayfinder/pr-workflow pointers + README + preset all carried it)
     — **Consumers affected:** —
+    — **Done:** slash-form sweep = only the two enumerated narrative survivors (bats :4 -v2 history, decisions.md:7); my own new bats comment reworded to drop the slash form; JSON + contract test re-verified; files: tests/test_v2_pipeline_contract.bats, PLANS/PLAN-774.md; fixes: 2 (false-CLEAN from a grep-flag error caught by re-running with rg globs; allowed-list refinement for the two narrative survivors)
 
 ### Phase 4: Issue disposition + final gates
 - [ ] **4.1** Verify betekk/canvastekk-tracker#4000 ("[SKILLS] worktree-pipeline-skill: accept tracker#N and repo/tracker#N ticket refs", OPEN) against the shipped tracker#N override (`skills/worktree-pipeline-skill/SKILL.md` tracker-repo section — `WORKTREE_PIPELINE_TRACKER_REPO` env override + fully-qualified `<owner/name>#N` TICKET_ID); close #4000 with a completion comment if covered, else fold the remainder into this PR and note it in the body
@@ -113,6 +117,7 @@
 ## Trace
 
 _Gate memos append here per verification-loop-skill §Gate memo; the final `GATE <short-sha> tier=full` line for the pushed SHA is the Step 10a citation._
+GATE db087d6b tier=light lint=n.a typecheck=n.a build=n.a unit=t e2e=n.a
 GATE 0818801a tier=light lint=n.a typecheck=n.a build=n.a unit=t e2e=n.a
 LOG fix-on-fail attempt 1 (Phase 1): opt-in arm-sentence grep pinned a phrase that wraps across lines on dev — re-pinned the unwrapped part; contract test green after fix, full suite re-run green.
 GATE 5431fff5 tier=light lint=n.a typecheck=n.a build=n.a unit=t e2e=n.a

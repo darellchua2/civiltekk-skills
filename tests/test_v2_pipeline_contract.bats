@@ -4,8 +4,8 @@
 # #613/#617 guard for the former /run-worktree-pipeline-v2 entry). The -v2
 # commands were merged into their parents with INLINE as the default and
 # subagent orchestration as explicit opt-in (user request + OpenCode +
-# deps resolve, else inline with a note). #774 (unification): the
-# /run-worktree-pipeline command is deleted outright — the
+# deps resolve, else inline with a note). #774 (unification): the pipeline
+# command is deleted outright — the
 # worktree-pipeline-skill's own trigger is the only invocation path, so the
 # phrase pins re-point from the deleted template to the skill body.
 

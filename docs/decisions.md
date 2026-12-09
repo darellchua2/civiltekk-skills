@@ -2,6 +2,13 @@
 
 Decisions with a why, newest first. Capture rule: `civiltekk-memory-skill`.
 
+## The pipeline command's agent pin retires with the command; the preview keeps the plan pin
+Created: 2026-12-09
+**Context:** The `/run-worktree-pipeline` command pinned `agent: "build"` because a mutating pipeline invoked from Plan mode blocks at its first mutating step (legacy LEARNINGS entry `commands-pin-agent-per-execution-mode.md`, 2026-09-28). Epic betekk/canvastekk-tracker#4462 unifies invocation on the `worktree-pipeline-skill` trigger and deletes the command (darellchua2/civiltekk-skills#774).
+**Decision:** The pipeline-command half of the pin rule retires with the command; `/worktree-pipeline-preview` keeps its `agent: "plan"` pin (read-only surface). Natural-language invocation now reaches the skill from any mode — accepted: a Plan-mode run stops at the first mutating step.
+**Consequences:** No command-key guard exists for the pipeline entry point; the trigger-resolution check in the unification installer wave (betekk/canvastekk-tracker#4466) is the verification. The legacy LEARNINGS file is superseded-in-part and left unedited.
+**Supersedes:** (in part) `LEARNINGS/decisions/commands-pin-agent-per-execution-mode.md` — legacy file left unedited.
+
 ## update hashes and copies only what an npx tree can hold
 Created: 2026-12-06
 **Context:** `npm pack` never ships `.gitignore` or `.npmignore`, at any depth, so the npx copy of the catalog is thinner than a checkout. `cad-viewer-skill` holds the only nested one. `update` hashed its whole source tree and mirrored it over the installed copy. The documented npx `update` therefore reported an unchanged skill as changed, deleted the skill's ignore file and its `.skill-source.json`, and the verdict flipped with the source. Every re-copy deleted the stamp, from a checkout too (#757).
