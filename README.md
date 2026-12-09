@@ -10,14 +10,14 @@ A personal software-development skills collection — the agents, skills, and pi
 
 ## Daily-driver commands
 
-These three commands carry most of my day-to-day flow. **Slash commands ship with a full deploy** — a single-skill `npx add` install gives you the skills (invoked by natural language), not the command bindings.
+These two commands carry most of my day-to-day flow. **Slash commands ship with a full deploy** — a single-skill `npx add` install gives you the skills (invoked by natural language), not the command bindings.
 
 | Command | What it does |
 |---------|--------------|
 | `/create-ticket` | Structured GitHub issue or JIRA ticket — platform detection, intake validation, labels. Ticket only: no branch, no PLAN, no execution. |
 | `/run-plan` | Fully-automated per-phase PLAN execution with a tiered verification gate (scoped lint + typecheck + affected tests per phase; full gate on anchors and at exit), per-step traceability → commit → push; inline by default (subagent workers on explicit request). |
 
-The first two compose: `/create-ticket` makes the ticket, then the `worktree-pipeline-skill` (say "run the worktree pipeline for #NNN") takes it to a merged PR.
+`/create-ticket` composes with the `worktree-pipeline-skill`: the command makes the ticket, then (say "run the worktree pipeline for #NNN") it goes to a merged PR.
 
 **One execution flavor — inline by default**: `/run-plan` and the `worktree-pipeline-skill` execute fully in-session — zero subagents end to end (plan review — architecture via the `architecture-review-skill` decision tree —, execution via `plan-execution-skill --inline`, code review via `code-review-inline-skill`, and the PR route via the `civiltekk-pr-workflow-skill` create route all run in-session; the only deployed agent definitions still loaded as checklists are the Step 7 uiux reviewer and the requirements relay). Subagent orchestration (`plan-execution-skill` --gate workers) is an explicit opt-in on OpenCode — request it and, if its deps are missing, the run proceeds inline with a note. Plan-mode sessions get read-only `/worktree-pipeline-preview` — the same pipeline walked in preview mode (no worktree, no commits, no pushes, no PRs, no file writes); real execution runs from Build.
 
