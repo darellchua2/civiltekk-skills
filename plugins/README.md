@@ -38,10 +38,18 @@ Rules:
 
 ## Built-in plugin directives in `opencode.json`
 
-`deploy/opencode.json` ships `"plugins": ["opencode.browser"]`. The entry is a
+`deploy/opencode.json` ships `"plugins": ["opencode.browser",
+"opencode-gemini-auth@latest"]`. The first entry is a
 directive for OpenCode's built-in browser plugin, not a package: the loader
 resolves it against its built-ins, nothing is installed, and the local plugins
 above stay zero-dependency.
+
+The second entry is a real npm package: OpenCode auto-installs it into its
+plugin cache on next start. It adds Gemini CLI OAuth login for Gemini Code
+Assist Standard/Enterprise accounts (V2: `/connect` → Google → OAuth with
+Google). Upstream caveat: Google deprecated the consumer-account OAuth flow
+(June 2026) and calls third-party OAuth use policy-violating — consumer and
+free-tier accounts must use the plain Gemini API-key flow instead.
 
 - **It changes nothing on current OpenCode.** `opencode.browser` is on by
   default (measured `active` on v2.4.2 with an empty `plugins` array). The

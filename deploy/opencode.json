@@ -411,7 +411,7 @@
       "effect": "deny"
     }
   ],
-  "plugins": ["opencode.browser"],
+  "plugins": ["opencode.browser", "opencode-gemini-auth@latest"],
   "instructions": [
     "AGENTS.md"
   ],
