@@ -52,7 +52,7 @@ flow). Prefix titles with the form's `title` prefix (`[Bug]: ` /
 ## Sequence handoff (multi-ticket runs only)
 
 End with the executable tickets in suggested order for
-`/run-worktree-pipeline`, one-line rationale per position; order derivation
+`worktree-pipeline-skill` (inline), one-line rationale per position; order derivation
 = user-stated dependencies > user-given order > content inference (always
 labeled "inferred"); omit the umbrella parent.
 

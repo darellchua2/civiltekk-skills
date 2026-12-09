@@ -23,7 +23,9 @@ execution, skill `civiltekk-pr-workflow-skill` create route by default
 (`pr-workflow-subagent` on the opt-in subagent arm) for the PR) — I own
 sequencing, PLAN authoring, worktree lifecycle, and re-validation.
 
-Usage: `/run-worktree-pipeline [--dry-run] [base-branch] <ticket-refs...>`
+Invoke with ticket refs: `--dry-run` optional, `[base-branch]`,
+`<ticket-refs...>` — auto-triggers on "run the worktree pipeline …"
+(frontmatter triggers unchanged).
 
 ## Step 1 — Parse arguments
 
@@ -144,7 +146,9 @@ Usage: `/run-worktree-pipeline [--dry-run] [base-branch] <ticket-refs...>`
    `git fetch origin <base>`. **Merged-ticket check**:
    `gh pr list --state merged --head feat/<KEY>` non-empty → the ticket is
    already merged; report the skip with a note and advance to the next
-   ticket. Otherwise cut `git branch feat/<KEY> origin/<base>`. If the
+   ticket. Otherwise cut `git branch feat/<KEY> origin/<base>` (`<base>` = the
+   ticket repo's default branch unless an explicit base was resolved in
+   Step 1). If the
    branch or worktree already exists (mid-pipeline failure leftovers OR a
    held ticket resuming), report state and ask: prune / resume / refuse —
    never clobber silently; **resume** is the held path (Step 1): rebase
@@ -177,7 +181,10 @@ Usage: `/run-worktree-pipeline [--dry-run] [base-branch] <ticket-refs...>`
    `git worktree list --porcelain | sed -n 's/^worktree //p' | head -1`
    (NOT `$(git rev-parse --show-toplevel)` — that nests when invoked from a
    worktree). Create `git worktree add <root>/<KEY> feat/<KEY>` — **always,
-   even when the ticket is in this repo**. `<root>` is
+   even when the ticket is in this repo**; `feat/<KEY>` is cut from the
+   **ticket repo's default branch** (Step 1's symbolic-ref rule) unless an
+   explicit `[base-branch]` was passed — per ticket repo in cross-repo runs.
+   `<root>` is
    `$WORKTREE_PIPELINE_ROOT` when set (applies to ALL tickets — foreign
    repos included, a documented asymmetry), else
    `<ticket-repo>/../worktrees/` — derived from the ticket's repo, so
@@ -708,7 +715,14 @@ _Every step MUST be atomic and carry rationale. Reject any step missing a "Why".
    another PLAN or recalled from memory (why: two recalled citations in
    one PLAN — a `Superseded-by` count and line numbers from a sibling
    PLAN — survived authoring and were caught only by review, engine
-   #1923).
+   #1923). The same derivation duty covers the gate's own claims: run
+   every sweep grep and derive its allowed-hit list from the post-edit
+   tree before writing the done-when, and verify every cited issue number
+   resolves in its named repo.
+6. **No step writes to `LEARNINGS/`**: memory captures go to
+   `docs/decisions.md`, `docs/runbooks.md`, or a gate skill — legacy
+   LEARNINGS entries are read-only (repo memory policy, AGENTS.md §Project
+   Memory); a step targeting `LEARNINGS/` is malformed.
 
 ### 6e. Commit and push the PLAN
 

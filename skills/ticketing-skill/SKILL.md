@@ -28,7 +28,7 @@ JIRA is opt-in**:
    `references/jira.md`) plus the phase file for the op.
 
 Branch creation, PLAN generation, execution, and release/versioning belong to
-`worktree-pipeline-skill` (`/run-worktree-pipeline`) and
+`worktree-pipeline-skill` (inline, in-session) and
 `semantic-release-convention-skill` — never here.
 
 ## Side files (load rules)
@@ -224,7 +224,7 @@ Per-operation REST endpoints: `references/jira.md` §REST fallback endpoints.
    the ticket body.
 
 **Workflow skills stay external**: `worktree-pipeline-skill`,
-`wayfinder-skill`, `dev-uat-promotion-skill` consume this skill; their
+`wayfinder-skill` consume this skill; their
 orchestration is never part of it.
 
 ## Agent behavior rules
