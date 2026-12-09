@@ -5,12 +5,12 @@
 **Base**: dev
 
 ## Acceptance Criteria
-- [ ] `commands.run-worktree-pipeline` absent from `deploy/opencode.json`; the 4 untouched sibling command entries byte-unchanged; `create-ticket`'s description reworded only (key/template/agent fields untouched)
-- [ ] `bats tests/` green including the retargeted contract test (absence guard + kept skill-name pins, incl. the re-pointed reviewer-baseline-skill phrase pin)
-- [ ] Zero `/run-worktree-pipeline` strings in live files, except the two enumerated narrative survivors: the contract test's pre-existing `-v2` history comment (tests/test_v2_pipeline_contract.bats:4, verbatim per the retire route) and the docs/decisions.md entry quoting the retired name it supersedes; PLANS/, LEARNINGS/, CHANGELOG.md excluded
-- [ ] `worktree-pipeline-skill` SKILL.md states the per-repo default-branch rule at Steps 2 and 4
-- [ ] `docs/decisions.md` carries the dated half-retirement entry (legacy LEARNINGS file left unedited)
-- [ ] betekk/canvastekk-tracker#4000 dispositioned (closed with evidence, or remainder named in the PR body)
+- [x] `commands.run-worktree-pipeline` absent from `deploy/opencode.json`; the 4 untouched sibling command entries byte-unchanged; `create-ticket`'s description reworded only (key/template/agent fields untouched)
+- [x] `bats tests/` green including the retargeted contract test (absence guard + kept skill-name pins, incl. the re-pointed reviewer-baseline-skill phrase pin)
+- [x] Zero `/run-worktree-pipeline` strings in live files, except the two enumerated narrative survivors: the contract test's pre-existing `-v2` history comment (tests/test_v2_pipeline_contract.bats:4, verbatim per the retire route) and the docs/decisions.md entry quoting the retired name it supersedes; PLANS/, LEARNINGS/, CHANGELOG.md excluded
+- [x] `worktree-pipeline-skill` SKILL.md states the per-repo default-branch rule at Steps 2 and 4
+- [x] `docs/decisions.md` carries the dated half-retirement entry (legacy LEARNINGS file left unedited)
+- [x] betekk/canvastekk-tracker#4000 dispositioned (closed with evidence, or remainder named in the PR body)
 
 ## Dependency & Consumer Map
 
@@ -90,14 +90,16 @@
     — **Done:** slash-form sweep = only the two enumerated narrative survivors (bats :4 -v2 history, decisions.md:7); my own new bats comment reworded to drop the slash form; JSON + contract test re-verified; files: tests/test_v2_pipeline_contract.bats, PLANS/PLAN-774.md; fixes: 2 (false-CLEAN from a grep-flag error caught by re-running with rg globs; allowed-list refinement for the two narrative survivors)
 
 ### Phase 4: Issue disposition + final gates
-- [ ] **4.1** Verify betekk/canvastekk-tracker#4000 ("[SKILLS] worktree-pipeline-skill: accept tracker#N and repo/tracker#N ticket refs", OPEN) against the shipped tracker#N override (`skills/worktree-pipeline-skill/SKILL.md` tracker-repo section — `WORKTREE_PIPELINE_TRACKER_REPO` env override + fully-qualified `<owner/name>#N` TICKET_ID); close #4000 with a completion comment if covered, else fold the remainder into this PR and note it in the body
+- [x] **4.1** Verify betekk/canvastekk-tracker#4000 ("[SKILLS] worktree-pipeline-skill: accept tracker#N and repo/tracker#N ticket refs", OPEN) against the shipped tracker#N override (`skills/worktree-pipeline-skill/SKILL.md` tracker-repo section — `WORKTREE_PIPELINE_TRACKER_REPO` env override + fully-qualified `<owner/name>#N` TICKET_ID); close #4000 with a completion comment if covered, else fold the remainder into this PR and note it in the body
     — **Why:** the open enhancement targets the same ref forms this PR touches — silent drift either way (re-pointed from the mis-cited darellchua2/civiltekk-skills#4000, which does not exist — review F4)
     — **Done when:** tracker#4000 closed with an evidence comment, or the PR body names the uncovered remainder (never silent)
     — **Consumers affected:** tracker#4000 subscribers
-- [ ] **4.2** Final gates: `node installer/build-registry.mjs --check` + full `bats tests/`
+    — **Done:** tracker#4000 verified delivered on origin/dev (regex :33, taxonomy :37, override section :55-68 — predates this PR) and closed with an evidence comment; files: — (gh-side); fixes: none
+- [x] **4.2** Final gates: `node installer/build-registry.mjs --check` + full `bats tests/`
     — **Why:** pre-PR verification contract
     — **Done when:** both exit 0
     — **Consumers affected:** release pipeline
+    — **Done:** registry check clean (agents=34, skills=79, no drift) + full bats 820/820 exit 0 — ticket exit gate tier=full; files: —; fixes: none
 
 ## Technical Notes
 - `deploy/setup.sh` copies the config verbatim and names no command — no setup.sh change (verified 2026-09-12).
@@ -117,6 +119,7 @@
 ## Trace
 
 _Gate memos append here per verification-loop-skill §Gate memo; the final `GATE <short-sha> tier=full` line for the pushed SHA is the Step 10a citation._
+GATE b3dcd904 tier=full lint=n.a typecheck=n.a build=n.a unit=t e2e=n.a — ticket exit gate (registry clean, 820/820)
 GATE db087d6b tier=light lint=n.a typecheck=n.a build=n.a unit=t e2e=n.a
 GATE 0818801a tier=light lint=n.a typecheck=n.a build=n.a unit=t e2e=n.a
 LOG fix-on-fail attempt 1 (Phase 1): opt-in arm-sentence grep pinned a phrase that wraps across lines on dev — re-pinned the unwrapped part; contract test green after fix, full suite re-run green.
