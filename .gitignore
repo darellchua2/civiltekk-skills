@@ -33,102 +33,15 @@ docs/index.html
 docs/registry.json
 .pytest_cache/
 
-# Local knowledge persistence (maintainer memory) — see AGENTS.md §Project Learnings
-LEARNINGS/**/*.md
-!LEARNINGS/patterns/by-reference-docs-mechanize-no-duplication-with-sentinel-greps.md
-!LEARNINGS/patterns/dest-flip-legacy-sweep.md
-!LEARNINGS/anti-patterns/flag-conflict-guard-vs-value-flag-parser.md
-!LEARNINGS/anti-patterns/auto-detect-probe-reads-self-created-signal.md
-!LEARNINGS/solutions/process-exit-truncates-async-pipe-writes-drain-first.md
-!LEARNINGS/anti-patterns/guard-test-literals-are-plan-consumers.md
-!LEARNINGS/decisions/preset-closure-over-new-requireskills-handoffs.md
-!LEARNINGS/decisions/commands-pin-agent-per-execution-mode.md
-!LEARNINGS/solutions/opencode-v2-commands-agent-subagent-semantics.md
-!LEARNINGS/solutions/commands-model-pins-bypass-tier-resolver.md
-!LEARNINGS/anti-patterns/plan-done-claims-outrun-committed-tree.md
-!LEARNINGS/anti-patterns/zero-reference-gate-must-census-and-self-exclude.md
-!LEARNINGS/anti-patterns/trial-scaffold-rides-into-deliverable.md
-!LEARNINGS/solutions/shipped-command-templates-need-mode-relative-paths.md
-!LEARNINGS/solutions/frontmatter-key-rewrites-scope-to-frontmatter-slice.md
-!LEARNINGS/anti-patterns/globally-parsed-flags-silently-ignore-on-unread-verbs.md
-!LEARNINGS/conventions/dry-run-stdout-json-only-notices-stderr.md
-!LEARNINGS/conventions/docs-runnable-snippets-must-match-ci-invocation.md
-!LEARNINGS/anti-patterns/plan-exit-gate-narrower-than-pinned-consumers.md
-!LEARNINGS/anti-patterns/plan-element-lists-drop-unnamed-upstream-sections.md
-!LEARNINGS/anti-patterns/replacement-edits-need-removal-assertions.md
-!LEARNINGS/anti-patterns/provenance-repoint-swaps-repo-keeps-license-label.md
-!LEARNINGS/conventions/count-restating-surfaces-exceed-drift-test-coverage.md
-!LEARNINGS/anti-patterns/preserved-phrase-lists-need-full-assertion-sweep.md
-!LEARNINGS/patterns/event-driven-contracts-need-notification-boundary-rule.md
-!LEARNINGS/patterns/advance-on-ship-guard-must-cover-merged-prs.md
-!LEARNINGS/anti-patterns/hold-resume-rules-must-match-parked-state.md
-!LEARNINGS/patterns/background-command-templates-inline-scoping-flags.md
-!LEARNINGS/patterns/statuscheckrollup-skipped-conclusions-not-red.md
-!LEARNINGS/patterns/contracts-adding-rebases-must-state-force-push.md
-!LEARNINGS/anti-patterns/worktree-teardown-leaves-opencode-registry-rows.md
-!LEARNINGS/anti-patterns/embedded-diff-hunks-unverifiable-probe-git-head-first.md
-!LEARNINGS/anti-patterns/amend-after-sed-needs-restage.md
 
 # Generated research-report artifacts (regenerate from docs/opencode-agent-tooling-research-2026-09-24.md)
 docs/OpenCode-Agent-Tooling-Research-2026-09-24.docx
 docs/OpenCode-Agent-Tooling-Research-2026-09-24.interactive.html
-!LEARNINGS/anti-patterns/plan-line-targets-must-clear-frontmatter-boundary.md
-!LEARNINGS/conventions/section-pins-target-heading-anchors.md
-!LEARNINGS/anti-patterns/bats-backtick-phrase-pins-command-substitution.md
-!LEARNINGS/decisions/merged-ticket-plan-edits-bypass-pipeline.md
-!LEARNINGS/patterns/command-referenced-skills-need-deploy-allowlist-entries.md
-!LEARNINGS/anti-patterns/unasserted-sub-silently-noops.md
-!LEARNINGS/conventions/add-skill-deploy-checklist.md
-!LEARNINGS/anti-patterns/documented-cli-behavior-needs-source-verification.md
-!LEARNINGS/anti-patterns/directory-scoped-rename-sweep-misses-root-docs.md
-!LEARNINGS/anti-patterns/rebase-conflict-edit-inside-block-stages-markers.md
-!LEARNINGS/decisions/goal-plugin-v2-readoption.md
 
-!LEARNINGS/anti-patterns/unmaintained-version-files-unsound-for-release-routing.md
 
 # laya-guard shadow log (runtime, per-project — never commit)
 .opencode/laya-guard-shadow.jsonl
 
-!LEARNINGS/decisions/opencode-v2-plugin-runtime-embedded-bun-sidecar.md
-!LEARNINGS/solutions/windows-python3-stub-and-user-scripts-path.md
-!LEARNINGS/anti-patterns/msys-mktemp-paths-break-node-children.md
-!LEARNINGS/anti-patterns/masked-exit-codes-merge-red-prs.md
-!LEARNINGS/anti-patterns/rewire-must-carry-forward-all-inputs.md
-!LEARNINGS/anti-patterns/rename-sweep-must-skip-deployed-artifact-names.md
-!LEARNINGS/patterns/tui-emits-plan-single-executor-consumes.md
-!LEARNINGS/solutions/shell-key-value-parser-gotchas.md
-!LEARNINGS/anti-patterns/plan-tick-backfill-must-key-on-step-id.md
-!LEARNINGS/anti-patterns/surviving-sibling-refs-dangle-after-consolidation.md
-!LEARNINGS/anti-patterns/skill-moves-are-roster-changes-carry-counts.md
-!LEARNINGS/anti-patterns/generic-rewrites-before-anchors-mangle-text.md
-!LEARNINGS/anti-patterns/handoff-renumber-positional-contract.md
-!LEARNINGS/decisions/untrack-derived-indices-local-cache-not-tracked.md
-!LEARNINGS/solutions/registry-drifts-on-prose-edits-rebuild-after-any-skill-edit.md
-!LEARNINGS/anti-patterns/plan-step-rationale-window-borrows-next-step.md
-!LEARNINGS/anti-patterns/backgrounded-and-list-dollar-bang-is-wrapper-not-daemon.md
-!LEARNINGS/decisions/providers-block-force-enables-provider-picker-has-no-credential-filter.md
-!LEARNINGS/anti-patterns/bats-passes-done-when-has-no-pre-edit-counterexample.md
-!LEARNINGS/anti-patterns/bats-exit-trap-in-test-swallows-failure-report.md
-!LEARNINGS/anti-patterns/opencode-sandbox-runtime-verification-gotchas.md
-!LEARNINGS/solutions/pipeline-commits-without-git-identity.md
-!LEARNINGS/anti-patterns/dependent-commit-batched-with-its-edits.md
-!LEARNINGS/anti-patterns/v2-renamed-permission-action-bash-to-shell-hook-never-fired.md
-!LEARNINGS/anti-patterns/provision-marker-hashes-manifest-only-script-fixes-never-ship.md
-!LEARNINGS/solutions/cap-onnx-runtime-thread-pool-per-process.md
-!LEARNINGS/anti-patterns/cue-word-prefilter-then-model-flags-docs-about-agents.md
-!LEARNINGS/anti-patterns/activating-dormant-deny-rules-without-history-check.md
-!LEARNINGS/patterns/decision-model-needs-signal-text-not-a-label.md
-!LEARNINGS/anti-patterns/moving-pinned-prose-breaks-whole-file-label-greps.md
-!LEARNINGS/anti-patterns/squash-merge-drops-pr-body-closes-keyword.md
-!LEARNINGS/anti-patterns/removing-provenance-strands-same-provenance-backrefs.md
-!LEARNINGS/anti-patterns/scoping-docs-sync-out-of-gated-consistency.md
-!LEARNINGS/anti-patterns/bats-suite-verdict-by-tail-loses-the-failure.md
-!LEARNINGS/solutions/worktree-gitdir-breaks-on-checkout-rename.md
-!LEARNINGS/anti-patterns/removed-taxonomy-table-orphans-inline-references.md
-!LEARNINGS/anti-patterns/npm-uninstall-g-noops-on-stale-nvm-trees.md
-!LEARNINGS/anti-patterns/inventory-scanners-false-positive-installer-compat-aliases.md
-!LEARNINGS/anti-patterns/nvm-prune-strands-github-runner-path-files.md
-!LEARNINGS/anti-patterns/systemctl-glob-restart-vacuous-success-skips-start-fallback.md
-!LEARNINGS/anti-patterns/doc-block-comments-cannot-quote-double-star-globs.md
-!LEARNINGS/solutions/css-theme-block-readers-need-selector-split-and-inheritance.md
-!LEARNINGS/conventions/run-shipped-templates-against-the-real-toolchain.md
+# goal-plugin runtime state (regenerated at boot — never commit)
+.opencode/goals/
+
