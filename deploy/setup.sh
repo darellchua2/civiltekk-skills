@@ -3680,9 +3680,14 @@ deploy_plugins() {
         log_warn "Plugin set changed but opencode not found - run 'opencode service restart' manually to activate"
         return 0
     fi
+    # NOTE: deliberately no `timeout` wrapper. Killing the `service restart`
+    # client mid-handshake orphans the daemon it just spawned (the orphan
+    # keeps running with this shell's environment — incident 2026-12-06).
+    # Inside-session / sanitized-HOME protection lives in main(): it demotes
+    # OPENCODE_SETUP_RESTART for the whole run; this gate then prints the
+    # manual instruction instead of restarting.
     if service_restart_allowed "plugin set changed"; then
         local restart_cmd=(opencode service restart)
-        command_exists timeout && restart_cmd=(timeout 15 "${restart_cmd[@]}")
         if "${restart_cmd[@]}" >/dev/null 2>&1; then
             log_success "opencode service restarted - new plugins are active"
         else
@@ -4575,8 +4580,11 @@ setup_provider_credentials() {
         # the success log below would still print (review #573 Major 2).
         [ -n "${ZAI_API_KEY:-}" ] && export ZAI_API_KEY
         if service_restart_allowed "env pickup for {env:} MCP vars"; then
+            # NOTE: deliberately no `timeout` wrapper — killing the `service
+            # restart` client mid-handshake orphans the daemon it just spawned
+            # (the orphan keeps running with this shell's environment —
+            # incident 2026-12-06).
             local restart_cmd=(opencode service restart)
-            command_exists timeout && restart_cmd=(timeout 15 "${restart_cmd[@]}")
             if "${restart_cmd[@]}" >/dev/null 2>&1; then
                 log_success "opencode service restarted - MCP {env:} substitution now sees the new key"
             else
@@ -5494,6 +5502,29 @@ main() {
             echo ""
         fi
         build_plan   # rebuild: the menu may have changed the mode (#470)
+    fi
+
+    # Incident 2026-12-06: a `service restart` launched from inside an
+    # opencode-managed session/terminal (OPENCODE_* env set, sanitized HOME)
+    # orphaned its freshly spawned `serve --service` daemon, which kept the
+    # caller's environment and re-registered globally — every client then
+    # connected to a service with a throwaway empty data directory and all
+    # sessions appeared to "vanish". Demote this run's restart policy to
+    # `never`; the shared service_restart_allowed gate then prints the manual
+    # instruction instead of restarting. An explicit OPENCODE_SETUP_RESTART=always
+    # does NOT survive this — the incident class beats the override.
+    if [ -n "${OPENCODE:-}" ] || [ -n "${OPENCODE_SESSION_ID:-}" ] || [ -n "${OPENCODE_TERMINAL:-}" ]; then
+        OPENCODE_SETUP_RESTART=never
+        log_info "Inside an opencode session - service restarts are disabled for this run; activate plugins/keys later with 'opencode service restart' from a normal terminal (GNOME Terminal, not an opencode panel)"
+    fi
+    # Safety net: if HOME doesn't match this account's real home, the shell
+    # env is sanitized/wrapper-managed. A daemon started from it would point
+    # config/data at a throwaway directory (same incident class as above).
+    local real_home
+    real_home=$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f6)
+    if [ -n "$real_home" ] && [ "$HOME" != "$real_home" ]; then
+        OPENCODE_SETUP_RESTART=never
+        log_warn "HOME=${HOME} does not match this account's home (${real_home}) - service restarts disabled for this run"
     fi
 
     # ── Execute the plan (#470) — failure state lands in PLAN_FAILED_CRITICAL ──
