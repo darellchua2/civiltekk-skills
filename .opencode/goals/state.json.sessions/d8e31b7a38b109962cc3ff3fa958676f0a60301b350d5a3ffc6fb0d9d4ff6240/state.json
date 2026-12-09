@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "goals": [],
+  "results": [
+    {
+      "sessionID": "ses_032b0daeeffeNl7y5JG4kG1uSu",
+      "condition": "/run-plan @PLANS/PLAN-DA-1611.md",
+      "state": "achieved",
+      "reason": "",
+      "evidence": "",
+      "blockedReason": "",
+      "turnCount": 0,
+      "totalTokens": 200177,
+      "usage": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "cost": 0,
+        "costKnown": false
+      },
+      "startedAt": 1785913363799,
+      "finishedAt": 1785914539785,
+      "lastStatus": "Goal completed.",
+      "lastCheckpoint": {
+        "summary": "All implementation phases complete. Only 5.2 (manual smoke test) remains unchecked — deferred to QA. --- ## DA-1611 — All phases implemented | Phase | Status | Commit | | ------------------------------------------------ | ------------- | -------- | | 1. ReportModel geo fields + …",
+        "timestamp": 1785914539785
+      },
+      "checkpoints": [
+        {
+          "summary": "All implementation phases complete. Only 5.2 (manual smoke test) remains unchecked — deferred to QA. --- ## DA-1611 — All phases implemented | Phase | Status | Commit | | ------------------------------------------------ | ------------- | -------- | | 1. ReportModel geo fields + …",
+          "timestamp": 1785914539785
+        }
+      ],
+      "history": [
+        {
+          "type": "set",
+          "detail": "Goal created with limits: 10 auto-continues, 900s, 200,000 tracked tokens.",
+          "timestamp": 1785913363799
+        },
+        {
+          "type": "completed",
+          "detail": "Assistant marked the goal complete.",
+          "timestamp": 1785914539785
+        }
+      ]
+    }
+  ],
+  "archives": [],
+  "orderedSessions": []
+}

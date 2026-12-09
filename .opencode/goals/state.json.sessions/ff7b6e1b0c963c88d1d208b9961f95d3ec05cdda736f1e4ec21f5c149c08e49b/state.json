@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "goals": [
+    {
+      "goalId": "45153759-c7ad-426a-bceb-329c3deb79d8",
+      "runId": "475b7791-305e-47dd-901b-01db336c82a2",
+      "condition": "continue @PLANS/PLAN-DA-1479.md",
+      "successCriteria": "",
+      "constraints": "",
+      "mode": "normal",
+      "sessionID": "ses_0a9203458ffecdE5fw6iNrcGVh",
+      "turnCount": 1,
+      "startedAt": 1783872685768,
+      "pausedAt": 0,
+      "totalTokens": 427282,
+      "usage": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "cost": 0,
+        "costKnown": false
+      },
+      "options": {
+        "maxTurns": 10,
+        "maxDurationMs": 900000,
+        "maxTokens": 200000,
+        "minDelayMs": 1500,
+        "maxRecentMessages": 50,
+        "noProgressTokenThreshold": 50,
+        "noProgressTurnsBeforePause": 2,
+        "noToolCallTurnsBeforePause": 2,
+        "budgetWrapupRatio": 0.8,
+        "warnTurnsRemaining": 3,
+        "warnDurationMsRemaining": 60000,
+        "warnTokensRemaining": 25000,
+        "maxPromptFailures": 3,
+        "resultRetentionMs": 604800000,
+        "maxStoredResults": 200
+      },
+      "lastStatus": "Budget threshold reached; requested final handoff.",
+      "lastAssistantText": "Plan updated. Here's the final structure:\n\n**1,652 lines** with three major additions since v2:\n\n| Section                           | Lines     | Purpose                                                                                                                                                                                                                                                        |\n| --------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| **Calculation Preservation Contract** | 16–94     | Non-negotiable guardrail: refactor changes structure, not results. SurfaceFrame projection is mathematically identical to current floor world-XYZ (`normals @ (0,0,1) == normals[:,2]`). Lists 6 things that must NOT change. Acceptance gate with 6 checkboxes. |\n| **Phase 1.5: Baseline Capture**       | 1301–1309 | Captures pre-merge reference outputs (compliance JSON, LAS MD5s, ZIP manifests) from BOTH repos before any refactoring. `test_calculation_preservation.py` runs after every phase.                                                                               |\n| **Atomic Before/After Code**          | 561–1275  | Concrete code examples for every fix (C1–C5, W1–W6, M2–M7, consumer safety). Each shows current code → target code → step-by-step changes → verify command.                                                                                                    |\n\nThe core principle: for floor frames, `SurfaceFrame.to_local()` is a **near-identity transform** (`(x, y, z-target_z)`), so `normals @ frame.normal` is mathematically identical to `normals[:, 2]`. The algorithm paths don't change — only the coordinate access pattern.",
+      "lastAssistantMessageID": "msg_f571d190f002a5ENKkT8Ug3FS4",
+      "lastContinueAt": 1783872962258,
+      "lastProgressAt": 1783896521184,
+      "noProgressTurns": 0,
+      "noToolCallTurns": 0,
+      "blockedReason": "",
+      "budgetWrapupSent": true,
+      "stopped": true,
+      "stopReason": "budget wrap-up requested",
+      "promptFailures": 0,
+      "formatFailures": 0,
+      "executionContext": null,
+      "continuationClaim": null,
+      "messageIDs": [
+        "msg_f57190839002PKlwkdICZwNkYP",
+        "msg_f571934950014dficByPDZSNDc",
+        "msg_f571957d2002SNTcNmpsNcRxyx",
+        "msg_f571966ae002xngSE0LLsO9r63",
+        "msg_f5719900b002KVU883XH4kqQvc",
+        "msg_f5719bb29002ET0FMDfYl53kE1",
+        "msg_f571bd2d4002CZ2XmVew9iZarn",
+        "msg_f571bfe6e002uwayU2qEMvAAW4",
+        "msg_f571c6767002Q0KLVq4driI49a",
+        "msg_f571c91aa002BpW0vQju57XQo2",
+        "msg_f571ca633002iAZnwYGeoy2ysY",
+        "msg_f571cba0a002rNTMAC4Gr2b2o4",
+        "msg_f571cd4fd002w2xkFPRWwFh677",
+        "msg_f571d190f002a5ENKkT8Ug3FS4",
+        "msg_f571d3f080024GAIar7ViB52TO",
+        "msg_f571d80c8002q0vMJJvFDMgqSd",
+        "msg_f571e1ab7002Gh06pI4GD9Kyg7",
+        "msg_f571e3ff7002uNlK2unbsAqvBq",
+        "msg_f571eea5e001TiNSFDhkVLO73w",
+        "msg_f571f12160016AeIkcM3lYzM68",
+        "msg_f571f3e09002e4t557rkDsDSdl",
+        "msg_f57206db1002wws0U3qaU3DP16",
+        "msg_f572097b4002xIL313eNzKZSSD",
+        "msg_f5879de99001bZZ7BK25R8q88Y",
+        "msg_f587bedd6001btDIKKKs7bDbQZ",
+        "msg_f587c2430001DaB4Q2s10dhlVJ",
+        "msg_f587c4126001bEPsLW8ojAffkF",
+        "msg_f587c5878001GhOCg2zfIVFPnp",
+        "msg_f587d0c4b0012N4w2VI53mSQtT",
+        "msg_f587d41e9001J0R5ki5DUSICsu",
+        "msg_f587db0170018Rp4yKx3KpOBy8",
+        "msg_f587dd033001WMGnADmVT4ekZv",
+        "msg_f587df95a001qC3hg7T2MPvwpx",
+        "msg_f587e1c4a001eFM3TkH0bLbfth",
+        "msg_f587e775b001uAz1IXvqICCeRq",
+        "msg_f587e98e3001Kdtn5gCTtvKh4W",
+        "msg_f5883d5b8001RXkDtHuNvGb6Cl",
+        "msg_f5883ff92001BMb16G715cd5S2",
+        "msg_f58841ab1001zddb3krR0wfkpk",
+        "msg_f588449f60012PLFwANa3FZ73k",
+        "msg_f58846283001oNEhg4tl4LFaZ7",
+        "msg_f58847bfc001Jfs3eFnvgPv2OH"
+      ],
+      "history": [
+        {
+          "type": "set",
+          "detail": "Goal created with limits: 10 auto-continues, 900s, 200,000 tracked tokens.",
+          "timestamp": 1783872685768
+        },
+        {
+          "type": "budget-wrapup",
+          "detail": "Sent a final handoff request near the tracked token budget.",
+          "timestamp": 1783872962277
+        }
+      ],
+      "checkpoints": [
+        {
+          "summary": "Plan updated. Here's the final structure: **1,652 lines** with three major additions since v2: | Section | Lines | Purpose | | --------------------------------- | --------- | --------------------------------------------------------------------------------------------------------…",
+          "timestamp": 1783872962258
+        }
+      ],
+      "lastCheckpoint": {
+        "summary": "Plan updated. Here's the final structure: **1,652 lines** with three major additions since v2: | Section | Lines | Purpose | | --------------------------------- | --------- | --------------------------------------------------------------------------------------------------------…",
+        "timestamp": 1783872962258
+      },
+      "skipNextTerminalCheck": false,
+      "focused": false
+    }
+  ],
+  "results": [],
+  "archives": [],
+  "orderedSessions": []
+}
