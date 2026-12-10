@@ -1,0 +1,6 @@
+{
+  "permissions": [
+    { "action": "skill", "resource": "some-other-skill", "effect": "allow" },
+    { "action": "skill", "resource": "another-skill", "effect": "allow" }
+  ]
+}
