@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [22.0.1](https://github.com/darellchua2/civiltekk-skills/compare/v22.0.0...v22.0.1) (2026-12-10)
+
+### Bug Fixes
+
+* **installer:** provenance gates for AGENTS.md, permission merge, manifest union ([#779](https://github.com/darellchua2/civiltekk-skills/issues/779)) ([d306514](https://github.com/darellchua2/civiltekk-skills/commit/d30651430309cd523be6a7523e7ac69e25bdb7e1)), closes [betekk/canvastekk-tracker#4470](https://github.com/betekk/canvastekk-tracker/issues/4470)
+
+### Documentation
+
+* **runbooks:** installer-wave safety pattern — AGENTS.md/config clobber + silent no-op add ([#777](https://github.com/darellchua2/civiltekk-skills/issues/777)) ([085902e](https://github.com/darellchua2/civiltekk-skills/commit/085902e7afafc40193a00de8535af335e88eb6fb)), closes [betekk/canvastekk-tracker#4462](https://github.com/betekk/canvastekk-tracker/issues/4462) [#4466](https://github.com/darellchua2/civiltekk-skills/issues/4466)
+
 ## [22.0.0](https://github.com/darellchua2/civiltekk-skills/compare/v21.0.0...v22.0.0) (2026-12-09)
 
 ### ⚠ BREAKING CHANGES
