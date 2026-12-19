@@ -46,8 +46,8 @@ Folders prefixed with `_` are private: Next.js excludes them from routing, which
 `templates/page.tsx` is the skeleton. Four steps, in this order:
 
 1. **Route input** — `params` and `searchParams` are Promises: `await` them (or `use()` in a client component). Reading `searchParams` makes the page render per request.
-2. **Guards** — session, onboarding, 404. They redirect or throw before any data work.
-3. **Initial data** — awaited here, in parallel. Never fetched again on the client.
+2. **Guards** — resolve session, onboarding, and any missing-resource checks that don't need the initial data before starting those reads.
+3. **Initial data** — start independent server reads together and await them in the page (for example, with `Promise.all`). Resolve any data-dependent `notFound()` or `redirect()` here. Never refetch the initial data on the client.
 4. **Chrome and body** — the page shell with its slots, and exactly ONE client container as the body. Actions and toolbar entries that need container state are self-contained islands (a button with its own dialog), or the state moves to the URL (`?dialog=create`, `?tab=x`).
 
 Rules that keep the split honest:
@@ -57,6 +57,14 @@ Rules that keep the split honest:
 - A client component may receive server-rendered content as props (`children`, slots): that is how islands stay small.
 - Context is not available in server components; a provider is a client component that accepts `children`, rendered as deep in the tree as possible.
 - Pages marked `"use client"` are out of scope for this standard by definition — remove the directive first.
+
+### When to stream a loading fallback
+
+- **Default:** await the parallel reads without adding a `loading.tsx` or `<Suspense>` fallback around them.
+- **Protect the initial HTTP status.** Resolve status-critical `notFound()` and `redirect()` decisions, including any reads they depend on, before any boundary can flush. Check enclosing `<Suspense>` and `loading.tsx` in the route segment and its ancestors: putting a guard at the top of `page.tsx` still leaves it inside those boundaries. Once the headers are sent, Next.js can show not-found UI with a `200` or send a redirect in the HTML instead of returning an HTTP redirect. If a shell can flush before a decision, move the decision earlier or skip streaming on that path.
+- **Opt in per deployment path.** Use a cold, direct document navigation with a controlled slow server read through the actual deployed host, proxy and auth path. Confirm separately that fallback HTML bytes arrive while the read is pending and that the browser visibly shows the fallback before final content. If either is unproven, keep the default. Each consuming repo decides whether to opt in.
+
+Next.js docs: [`loading.js` and HTTP status](https://nextjs.org/docs/app/api-reference/file-conventions/loading#status-codes), [`redirect`](https://nextjs.org/docs/app/api-reference/functions/redirect), and [streaming and proxy buffering](https://nextjs.org/docs/app/guides/self-hosting#streaming-and-suspense).
 
 ## Server actions are the API layer
 

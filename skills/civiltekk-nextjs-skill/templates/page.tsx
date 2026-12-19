@@ -2,6 +2,11 @@
 //
 // The four steps every content page follows (route `app-architecture`):
 //   1. route input   2. guards   3. initial data   4. chrome + ONE client container
+// Default: await independent reads in parallel without a streamed loading fallback.
+// Resolve status-critical redirects and notFound() before any enclosing Suspense
+// boundary or route/ancestor loading.tsx can flush. A guard in this page is still
+// inside those boundaries. Opt in only when the deployed path proves that fallback
+// bytes arrive early and the browser shows the fallback before final content.
 // The imports below are placeholders: point them at the app's own modules.
 
 import { notFound, redirect } from 'next/navigation'
@@ -24,7 +29,7 @@ export default async function ItemsPage({ params, searchParams }: Props) {
   const search = await searchParams
   const query = typeof search.q === 'string' ? search.q : ''
 
-  // 2. Guards — they redirect or throw before any data work.
+  // 2. Guards — resolve redirects that don't need the initial data before starting those reads.
   const session = await getSession()
   if (!session) redirect('/login')
   if (!session.permissions.includes('items:read')) redirect('/')
@@ -32,6 +37,7 @@ export default async function ItemsPage({ params, searchParams }: Props) {
   // 3. Initial data — awaited on the server, in parallel; never fetched again on the client.
   //    Actions return a discriminated result: { ok: true, data } | { ok: false, error }.
   const [items, settings] = await Promise.all([getItems(workspaceId), getSettings(workspaceId)])
+  //    A data-dependent 404 still has to be decided before any boundary can flush.
   if (!items.ok && items.error.code === 'NOT_FOUND') notFound()
   const loadError = !items.ok ? items.error : !settings.ok ? settings.error : null
 
