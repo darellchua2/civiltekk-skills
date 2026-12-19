@@ -2,6 +2,13 @@
 
 Environment incidents and their fix, newest first. Capture rule: `civiltekk-memory-skill`.
 
+## `bats tests/` shows one red test on a machine that has an `opencode` binary under `/usr/bin`
+Created: 2026-12-19
+**Symptom:** A full local run of `bats tests/` ends 828 ok, 1 not ok: `setup_opencode_fresh_install_offers_official_installer_first` (`tests/test_v2_cli_package.bats:83`) never reaches its prompt. The same suite is green in hosted CI on the same commit (the #782 run, base `7ca5cf2b`).
+**Cause:** The test scrubs `PATH` to `/usr/bin:/bin` so that the fixture sees no real `opencode` and the flavor resolves to `none`. On a machine with an `opencode` binary there (a Desktop package or a manual copy), `detect_opencode_flavor` returns `other` or `desktop` and `setup_opencode` returns before the fresh-machine branch. The test cannot pass on such a machine for any tree.
+**Fix:** Nothing to change in the tree under test; classify first. Run the failing file on an untouched export of the base (`git archive origin/dev | tar -x -C <dir>`), then run the test's body with the one cause removed (a directory of symlinks to every program in `/usr/bin` except `opencode`, put on `PATH` ahead of it). An identical verdict on the base and a pass with the binary hidden mean the change is not the cause; the hosted `test` job is the verdict for that test. Write the gate memo with the count (`unit=828/829`), never `unit=t`. The lasting fix is a hermetic test (a stub directory on `PATH` instead of the system directories), which is its own change.
+**Related:** `PLANS/PLAN-782.md` (Trace, the unit-axis LOG lines).
+
 ## Installer wave against app repos: the installer clobbers curated AGENTS.md and .opencode.json, and add can silently no-op
 Created: 2026-12-09
 **Symptom:** During the betekk/canvastekk-tracker#4466 installer wave, a civiltekk-init project `add` regenerated canvastekk-frontend-nextjs's curated AGENTS.md as a 15-line stub (caught in review on betekk/canvastekk-frontend-nextjs#4793), and a single-skill `add` gutted betekk-skills' `.opencode/opencode.json` permissions array (~95 sibling entries removed). Separately, `add <skill> --project . --force` over an existing copy printed the full "installed into ..." summary but wrote nothing (file md5s unchanged, no sidecar) on two of four reinstalls.
