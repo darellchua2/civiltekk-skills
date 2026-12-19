@@ -431,3 +431,94 @@ plan_template() {
   ! grep -q "clean older" "$log"
   rm -rf "$d"
 }
+
+# =============================================================================
+# #782 — Probe-writing rules: an alternation takes -E, and an absence probe's
+# base counterexample must match before its staged result counts. One owner:
+# worktree-pipeline-skill Step 8 states them; architecture-review-skill §6
+# points there and keeps no copy. Pins are phrase greps per the #758
+# precedent; the fixture exercises the two documented probe forms (plain git
+# only). Every pin fails against the pre-#782 tree.
+# =============================================================================
+
+@test "pipeline: gate greps state the alternation and absence-probe rules (#782)" {
+  local wp=skills/worktree-pipeline-skill/SKILL.md
+  run grep -c 'An alternation takes `-E`' "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c 'run against the base tree first' "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c 'must match there before its staged result counts' "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  # A form this branch introduced has no base counterexample: the commit
+  # before the edit stands in, or the rule calls a correct pattern wrong.
+  run grep -c 'in place of `origin/<base>`' "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  # A counterexample that reads 1 means the pattern is wrong, not the tree.
+  run grep -c 'also reads 1 means the pattern is wrong' "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  # The two documented forms: the base counterexample, then the staged read.
+  run grep -cF "git grep -E -e '<pattern>' origin/<base> -- <paths>" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -cF "git grep --cached -E -e '<pattern>' -- <paths>" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+}
+
+@test "architecture-review: plan atomicity check points at the probe rules and keeps no copy (#782)" {
+  local ar=skills/architecture-review-skill/SKILL.md
+  local wp=skills/worktree-pipeline-skill/SKILL.md
+  # §6 still rejects a Done-when with no pre-edit counterexample...
+  run grep -c 'a check with no pre-edit counterexample' "$ar"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  # ...names the owner of the probe rules, inside the §6 section. The range
+  # check anchors on ASCII only: a stand-in dot cannot match the two-byte
+  # section sign, and a pattern that cannot match reads as "not in §6".
+  run grep -c '`worktree-pipeline-skill` Step 8' "$ar"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run awk '/^## .*6\. Plan Atomicity Check/{s=1; next} s && /^## /{s=0} s && /worktree-pipeline-skill. Step 8/{f=1} END{exit !f}' "$ar"
+  [ "$status" -eq 0 ]
+  # ...and keeps no copy: one phrase of each rule reads 0 here while the
+  # same command reads it in the owner (the control that proves it can
+  # match).
+  local phrase
+  for phrase in 'An alternation takes `-E`' 'must match there before its staged result counts'; do
+    run grep -c "$phrase" "$ar"
+    [ "$status" -eq 1 ] && [ "$output" = "0" ]
+    run grep -c "$phrase" "$wp"
+    [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  done
+}
+
+@test "pipeline: fixture - an alternation needs -E and an absence probe matches the base first (#782)" {
+  # The two documented Step 8 probe forms on a scratch index: the base
+  # carries two retired lines, the index has them removed. Without -E the
+  # probe exits 1 on BOTH trees (0 against 0) — a pass that searched
+  # nothing — and only the base counterexample exposes it; with -E the base
+  # reads 2, so the staged exit 1 is a real absence. Git config is isolated
+  # so "basic regex by default" is what is tested, not the runner's setting.
+  # HEAD stands in for the base ref here.
+  local d
+  d="$(mktemp -d)" || return 1
+  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+  git init -q -b main "$d" 2>/dev/null
+  git -C "$d" -c user.email=t@example -c user.name=t commit -q --allow-empty -m init
+  printf 'alpha\nbeta\nkeep\n' > "$d/f.txt"
+  git -C "$d" add f.txt
+  git -C "$d" -c user.email=t@example -c user.name=t commit -q -m base
+  printf 'keep\n' > "$d/f.txt"
+  git -C "$d" add f.txt
+  # No -E: basic regex, the pipe is a literal — nothing on either tree.
+  run git -C "$d" grep --cached -c -e 'alpha|beta' -- f.txt
+  [ "$status" -eq 1 ] && [ -z "$output" ]
+  run git -C "$d" grep -c -e 'alpha|beta' HEAD -- f.txt
+  [ "$status" -eq 1 ] && [ -z "$output" ]
+  # With -E the base counterexample matches (exit 0, both lines)...
+  run git -C "$d" grep -E -c -e 'alpha|beta' HEAD -- f.txt
+  [ "$status" -eq 0 ] && [ "$output" = "HEAD:f.txt:2" ]
+  # ...so the staged exit 1 is an absence, not a broken pattern.
+  run git -C "$d" grep --cached -E -c -e 'alpha|beta' -- f.txt
+  [ "$status" -eq 1 ] && [ -z "$output" ]
+  # Control: the same staged form still finds what remains.
+  run git -C "$d" grep --cached -E -c -e 'keep' -- f.txt
+  [ "$status" -eq 0 ] && [ "$output" = "f.txt:1" ]
+  rm -rf "$d"
+}

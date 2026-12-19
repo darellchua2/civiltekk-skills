@@ -174,6 +174,10 @@ honors the atomic-step contract before approving its design:
   **Consumers affected**. A step missing **Why** is malformed — flag it as a
   Major issue. A **Done when** that cannot fail (grep for text the edit never
   produces, a check with no pre-edit counterexample) is equally malformed.
+  The probe rules behind that counterexample — how the grep is written
+  and what must match before an absence counts — are owned by
+  `worktree-pipeline-skill` Step 8; apply them from there, not from a
+  copy here.
 - Phase ordering matches the map's dependency constraints (no step precedes
   something it depends on).
 

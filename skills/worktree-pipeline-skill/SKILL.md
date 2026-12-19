@@ -297,7 +297,20 @@ Invoke with ticket refs: `--dry-run` optional, `[base-branch]`,
    intended. `git grep --untracked` remains the form for a working-tree
    check (an authoring-time grep before staging). Plain `git grep` skips
    untracked files, so one run's PLAN verification passed on files grep
-   could not see. Every
+   could not see. Two rules keep a probe from reading as a pass without
+    searching. An alternation takes `-E`: by default `git grep` reads a
+    basic regex, `|` is a literal, and the probe finds nothing on any
+    tree and exits 1 exactly as a real absence does. An **absence probe**
+    (an old form should be gone) is run against the base tree first;
+    the same pattern must match there before its staged result counts:
+    `git grep -E -e '<pattern>' origin/<base> -- <paths>` exits 0 with
+    the hit the base is known to carry, and only then does
+    `git grep --cached -E -e '<pattern>' -- <paths>` exiting 1 count. A
+    form this branch itself introduced has no base counterexample: probe
+    `HEAD` (the commit before the edit) in place of `origin/<base>`. A
+    counterexample that also reads 1 means the pattern is wrong, not the
+    tree (betekk-skills #166: a form without `-E` read 0 against 0 on
+    both trees, caught only by its base counterexample). Every
    newly authored commit message passes the §Commit-message gate before
    its push — inline AND delegated executors alike.
 9. **Code review** (default — inline arm: invoke `code-review-inline-skill`; it owns
