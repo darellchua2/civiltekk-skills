@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [22.1.0](https://github.com/darellchua2/civiltekk-skills/compare/v22.0.1...v22.1.0) (2026-12-20)
+
+### Features
+
+* **deploy:** provision the agy CLI for the opencode-agy-agent plugin ([#785](https://github.com/darellchua2/civiltekk-skills/issues/785)) ([b9cc949](https://github.com/darellchua2/civiltekk-skills/commit/b9cc94988814f4d4318ff1dcebf50cfc4008667f)), closes [#784](https://github.com/darellchua2/civiltekk-skills/issues/784) [#784](https://github.com/darellchua2/civiltekk-skills/issues/784)
+* **skills:** worktree-pipeline states the git grep probe rules ([#783](https://github.com/darellchua2/civiltekk-skills/issues/783)) ([391e1cb](https://github.com/darellchua2/civiltekk-skills/commit/391e1cbf4224ecf274d56f4beca6095cda1a8250)), closes [#782](https://github.com/darellchua2/civiltekk-skills/issues/782)
+
+### Bug Fixes
+
+* **skills:** worktree-pipeline merges only on a clean rollup ([#793](https://github.com/darellchua2/civiltekk-skills/issues/793)) ([b766737](https://github.com/darellchua2/civiltekk-skills/commit/b7667374d1ff82330990d4ee17ac32770cba8909)), closes [#791](https://github.com/darellchua2/civiltekk-skills/issues/791)
+
+### Documentation
+
+* **deploy:** ship the Subagents Ask rule in deploy/.AGENTS.md ([#790](https://github.com/darellchua2/civiltekk-skills/issues/790)) ([158b707](https://github.com/darellchua2/civiltekk-skills/commit/158b7073546701a4bff5f30058083355f9c517ff)), closes [#789](https://github.com/darellchua2/civiltekk-skills/issues/789)
+* **nextjs:** make loading guidance host-aware ([#781](https://github.com/darellchua2/civiltekk-skills/issues/781)) ([7ca5cf2](https://github.com/darellchua2/civiltekk-skills/commit/7ca5cf2bd804ce9c612524908aa3ddf6254fcade)), closes [#780](https://github.com/darellchua2/civiltekk-skills/issues/780)
+
 ## [22.0.1](https://github.com/darellchua2/civiltekk-skills/compare/v22.0.0...v22.0.1) (2026-12-10)
 
 ### Bug Fixes
