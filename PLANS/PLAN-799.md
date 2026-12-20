@@ -1,0 +1,74 @@
+# PLAN: Hide by-name-only skills from the OpenCode skill list and shorten 4 descriptions
+
+**Branch**: feat/799
+**Issue**: https://github.com/darellchua2/civiltekk-skills/issues/799
+**Base**: dev
+
+## Acceptance Criteria
+- [ ] `installer/build-registry.mjs` and installer tests parse a `metadata` key containing `/` (a test covers it)
+- [ ] Flagged skills are absent from `skill-guidance` in a fresh OpenCode session, and each still loads by ID from its documented loader
+- [ ] pi still lists and loads the flagged skills
+- [ ] The four descriptions: lead ≤ 160 characters with trigger phrases and boundary clauses preserved; `civiltekk-react-quality-skill` ≤ 300 characters keeping its four route names and perf trigger phrases
+- [ ] `deploy/opencode.json`: V2 `shell` rules with precise patterns, no `instructions: ["AGENTS.md"]`, allows for `civiltekk-test-generation-skill` and `coverage-readme-workflow-skill`
+- [ ] Release tagged; consumers pick it up through the installer, never hand edits
+
+## Dependency & Consumer Map
+
+| Node (file/module) | Depends on (must precede) | Consumers (who depends on this) | Change risk |
+|---------------------|---------------------------|---------------------------------|-------------|
+| `tests/test_autoinvoke_hidden.bats` + `tests/fixtures/autoinvoke/` (new) | — | `release.yml` bats job | low |
+| `skills/<17 by-name-only skills>/SKILL.md` frontmatter `metadata` | the new test (written first, red) | OpenCode skill list (hidden), pi (ignores the key, keeps listing), `installer/build-registry.mjs` parser, every loader that calls these skills by ID: `agents/*-subagent.md`, `plan-execution-skill`, `worktree-pipeline-skill`, `architecture-review-skill`, reviewer skills | med |
+| `skills/{civiltekk-pr-workflow,civiltekk-zai-media,civiltekk-react-quality,civiltekk-documentation-sync}-skill/SKILL.md` description | — | OpenCode/pi routing; `installer/registry.json` (generated, carries descriptions) | low |
+| `installer/registry.json` | the description edits | `registry OK` drift guard in `release.yml`; installer `list` output | low |
+| `deploy/opencode.json` | — | `deploy/setup.sh` / `setup.ps1` (deploy to `~/.config/opencode/opencode.json`); `tests/test_laya_guard.bats` (greps `git push --force` in it) | med |
+
+The 17 by-name-only skills: requirements-inline-skill, testing-inline-skill, linting-inline-skill, civiltekk-documentation-inline-skill, responsive-audit-inline-skill, code-review-inline-skill, architecture-review-skill, reviewer-baseline-skill, language-review-checklists-skill, blast-radius-skill (family A); civiltekk-nextjs-skill, civiltekk-test-generation-skill, semantic-release-convention-skill, tdd-workflow-skill, domain-modeling-skill, linting-workflow-skill, coverage-readme-workflow-skill (family B).
+
+## Implementation Phases
+
+### Phase 1: Guard first (red)
+- [ ] **1.1** Add `tests/test_autoinvoke_hidden.bats` with three tests: (a) every skill in the 17-skill list above carries `opencode/autoinvoke: false` inside its frontmatter `metadata:` block; (b) every skill under `skills/` that carries the flag is named by exact ID in at least one other file under `skills/` or `agents/` (a hidden skill with no by-ID loader is unreachable), run against a root passed in, so (b) also runs against the fixture; (c) `parseFrontmatter` from `installer/build-registry.mjs` reads the flag as `"false"` under `metadata`
+    — **Why:** the flag is invisible in normal use; without a pin, a later edit can drop it (skill reappears in every prompt) or flag a skill nothing loads by ID (skill becomes unreachable)
+    — **Done when:** `bats tests/test_autoinvoke_hidden.bats` fails test (a) on this tree (no skill carries the flag yet) and passes (b) and (c)
+    — **Consumers affected:** `release.yml` bats job (new file)
+- [ ] **1.2** Add the negative fixture `tests/fixtures/autoinvoke/skills/orphan-skill/SKILL.md` (flagged, referenced by nothing) and a fourth test asserting guard (b) reports `orphan-skill` when run against `tests/fixtures/autoinvoke`
+    — **Why:** guard (b) derives its input by scanning files; a derived guard ships a committed fixture proving it reports a violation
+    — **Done when:** the fourth test passes and its assertion names `orphan-skill`; removing the fixture's flag makes it fail (shown once, then restored)
+    — **Consumers affected:** none
+
+### Phase 2: Hide the by-name-only skills
+- [ ] **2.1** Add `  opencode/autoinvoke: false` to the `metadata:` block of the 10 family A skills; where no `metadata:` block exists (blast-radius-skill), add `metadata:` on the line after `compatibility:`
+    — **Why:** these are loaded by subagents, pipeline arms and other skills by exact ID; listing them every model step costs ~1.1k tokens per request in consumer repos
+    — **Done when:** test (a) passes for family A; test (b) passes; `node installer/build-registry.mjs --check` passes
+    — **Consumers affected:** listed loaders (unchanged: hidden skills still load by ID per OpenCode v2 Skills docs); pi (ignores the key)
+- [ ] **2.2** Same for the 7 family B skills (create `metadata:` for semantic-release-convention-skill and domain-modeling-skill)
+    — **Why:** these are dependency skills that consumer configs allow only so gates and subagents can load them by ID; hiding keeps the allow from adding them to every prompt
+    — **Done when:** `bats tests/test_autoinvoke_hidden.bats` passes all four tests
+    — **Consumers affected:** betekk/canvastekk-frontend-nextjs gates (`betekk-frontend-structure-folding`, `betekk-frontend-test-scope-folding`), `ticketing-skill`, `testing-subagent`, `tdd-subagent`, `linting-subagent`, `coverage-subagent`, design/requirements subagents
+
+### Phase 3: Shorten four descriptions
+- [ ] **3.1** Rewrite the descriptions of civiltekk-pr-workflow-skill, civiltekk-zai-media-skill, civiltekk-documentation-sync-skill to a lead ≤ 160 characters + their `Triggers:` text unchanged (including pr-workflow's trailing boundary sentence); rewrite civiltekk-react-quality-skill to ≤ 300 characters keeping `perf`, `hooks-antipatterns`, `render-antipatterns`, `ts-dry` and the phrases `react performance`, `nextjs optimization`, `bundle size`, `waterfall`, `slow page`, `unnecessary re-renders`; any identifier the checker reports lost goes verbatim into the body as `> Scope (moved from the description): …` under the first heading; then regenerate `installer/registry.json` with `node installer/build-registry.mjs`
+    — **Why:** the prose repeats each skill's body and is listed at every model step
+    — **Done when:** the checker (Technical Notes) exits 0 for the four skills; `node installer/build-registry.mjs --check` prints `registry OK`
+    — **Consumers affected:** OpenCode/pi routing (trigger phrases unchanged); `installer/registry.json`
+
+### Phase 4: Deploy template parity
+- [ ] **4.1** In `deploy/opencode.json`, replace the three `bash` rules with `shell` deny rules for `git push --force *`, `git push -f *`, `git push * --force`, `rm -rf / *`, `rm -rf /?`, `sh`, `bash`; delete `"instructions": ["AGENTS.md"]`; append skill allows for `civiltekk-test-generation-skill` and `coverage-readme-workflow-skill`
+    — **Why:** the global config is deployed from this template; V2 ignores `bash` rules, the instructions entry double-points at the project AGENTS.md, and two dependency skills are denied; the machine-local fix from betekk/canvastekk-frontend-nextjs#5309 would otherwise be reverted on the next deploy
+    — **Done when:** `jq` finds no `"action": "bash"` and no `instructions` key; both allows present; `tests/test_laya_guard.bats` passes (it greps `git push --force`); `jq . deploy/opencode.json` parses
+    — **Consumers affected:** `deploy/setup.sh`, `deploy/setup.ps1`, `tests/test_laya_guard.bats`, every machine that redeploys
+
+## Technical Notes
+- Checker for 3.1: `python3 -I /tmp/opencode/desc-check.py --glob 'skills/*/SKILL.md' --include-sourced --only civiltekk-pr-workflow-skill,civiltekk-zai-media-skill,civiltekk-documentation-sync-skill,civiltekk-react-quality-skill --require 'civiltekk-react-quality-skill=perf|hooks-antipatterns|render-antipatterns|ts-dry|react performance|nextjs optimization|bundle size|waterfall|slow page|unnecessary re-renders'` (proven failing on a bad edit before this PLAN).
+- Full gate (release.yml parity): `node installer/build-registry.mjs --check`; `node --check installer/init.mjs installer/source.mjs installer/build-site.mjs`; `jq . package.json deploy/opencode.json`; `PATH=$PWD/tests/lib/bats-core/bin:$PATH bats tests/` (≈ 4 minutes, 851 tests green on the base).
+- Coordinate with #732 (boundary clauses): keep any existing "Not for" / boundary sentence.
+- Release: semantic-release cuts the version on merge to `dev` (`.releaserc.json`); a `feat:` commit yields a minor release.
+
+## Dependencies
+None.
+
+## Risks & Mitigation
+- A hidden skill loses its only route → guard (b) requires a by-ID consumer for every flagged skill.
+- A deny pattern blocks the pipeline → patterns proven on the machine in #5309 (`--force-with-lease`, `bash -c`, absolute-path `rm -rf` still allowed).
+
+## Trace
