@@ -22,6 +22,12 @@
 #           -InstallDesktop (package re-download), never npm (#740).
 #           Coding-agent detection + pi/codex Z.AI key seeding (#573) are
 #           inherited the same way — they live in setup.sh only.
+#           So is agy (Antigravity CLI) provisioning (#784, #792): under
+#           Git-Bash, provision_agy runs Google's install.ps1 (agy lands in
+#           %LOCALAPPDATA%\agy\bin\agy.exe, the path the opencode-agy-agent
+#           plugin reads; override with AGY_PATH), then the login check, the
+#           no-quota MCP self-test (needs Python 3.8+) and the conflicting-
+#           plugin check. Under WSL it installs the Linux agy inside WSL.
 # Previous native-PowerShell behavior is preserved through the flag mapping
 # below; old flags keep working as aliases. setup.sh remains the single
 # validator — values are forwarded, never re-checked here.

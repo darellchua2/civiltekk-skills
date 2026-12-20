@@ -97,8 +97,15 @@ schema but absent from the v2.4.2 binary.
   makes `agy`'s terminal sandbox unavailable, so "Proceed in sandbox" will not
   work.
 - **Binary env var:** `agy-agent` reads `AGY_PATH` (default
-  `~/.local/bin/agy`). `OPENCODE_AGY_PATH` belongs to
-  `@anthonyhaussman/opencode-agy-auth` and is ignored.
+  `~/.local/bin/agy`; on Windows `%LOCALAPPDATA%\agy\bin\agy.exe`).
+  `OPENCODE_AGY_PATH` belongs to `@anthonyhaussman/opencode-agy-auth` and is
+  ignored.
+- **Windows:** `deploy/setup.cmd` and `deploy/setup.ps1` forward to
+  `setup.sh`, so the same agy step runs there. Under Git-Bash it installs agy
+  with Google's `install.ps1` and probes the `agy.exe` above; under WSL it
+  installs the Linux build inside WSL, which only a WSL-side OpenCode can use.
+  The MCP self-test needs Python 3.8+ (`python`, `python3` or `py -3`) and is
+  skipped with a note when none is found.
 - **Weekly quota multiplier:** "Limit any single-user's quota" in Gemini
   Enterprise > Usage & spend controls per-user weekly quota (`1×` can be
   exhausted in a day of agent use).
