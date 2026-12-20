@@ -13,6 +13,52 @@ OC="${REPO}/deploy/opencode.json"
 jq_len() { python3 -c "import sys,json; print(len(json.load(sys.stdin)))"; }
 jq_get() { python3 -c "import sys,json; d=json.load(sys.stdin); print($1)"; }
 
+# #800 shared-repo fixture: a root opencode.json the repo owns (deny-all +
+# two allows, as a real repo config carries) and a foreign skill dir outside
+# the installer's selection and its previous manifest.
+write_shared_fixture() {
+  cat > "$TMP_PROJ/opencode.json" <<'EOC'
+{
+  "permissions": [
+    { "action": "skill", "resource": "*", "effect": "deny" },
+    { "action": "skill", "resource": "x-folding", "effect": "allow" },
+    { "action": "subagent", "resource": "code-review-subagent", "effect": "allow" }
+  ]
+}
+EOC
+  mkdir -p "$TMP_PROJ/.agents/skills/x-folding"
+  printf -- '---\nname: x-folding\ndescription: skill owned by the repo, not the installer\n---\n\n# x-folding\n' > "$TMP_PROJ/.agents/skills/x-folding/SKILL.md"
+}
+
+# #800 last-match-wins evaluator (OpenCode v2 convention): walk the rule lists
+# in load order — root config first, then the generated .opencode config —
+# matching with fnmatch; LAST match wins, default allow. Subagent rules are
+# read from agents.build.permissions, every other action from `permissions`.
+eval_permission() { # <root_cfg> <oc_cfg> <action> <resource> -> allow|deny|ask
+  EVAL_ROOT_CFG="$1" EVAL_OC_CFG="$2" EVAL_ACTION="$3" EVAL_RESOURCE="$4" python3 - <<'PYEOF'
+import json, fnmatch, os
+root = json.load(open(os.environ["EVAL_ROOT_CFG"]))
+try:
+    oc = json.load(open(os.environ["EVAL_OC_CFG"]))
+except FileNotFoundError:
+    oc = {}
+action, resource = os.environ["EVAL_ACTION"], os.environ["EVAL_RESOURCE"]
+if action == "subagent":
+    lists = [
+        ((root.get("agents") or {}).get("build") or {}).get("permissions") or [],
+        ((oc.get("agents") or {}).get("build") or {}).get("permissions") or [],
+    ]
+else:
+    lists = [root.get("permissions") or [], oc.get("permissions") or []]
+verdict = "allow"
+for rules in lists:
+    for r in rules:
+        if r.get("action") == action and fnmatch.fnmatch(resource, r.get("resource", "*")):
+            verdict = r.get("effect", "allow")
+print(verdict)
+PYEOF
+}
+
 setup() {
   export TMP_PROJ="$(mktemp -d)"
   git -C "$TMP_PROJ" init -q
@@ -105,6 +151,63 @@ sub=[r for r in d['agents']['build']['permissions'] if r['action']=='subagent']
 assert sub[0]=={'action':'subagent','resource':'*','effect':'deny'}, 'subagent *:deny must be first'
 assert any(r['resource']=='code-review-subagent' and r['effect']=='allow' for r in sub), 'missing code-review-subagent subagent allow'
 assert set(['build','plan','explore','general']).issubset(d['agents']), 'missing builtin agent blocks'
+print('ok')"
+}
+
+# ---- #800: a shared repo (its own opencode.json/skills) keeps its own allows ----
+
+@test "shared repo: root opencode.json allows survive a project add (#800)" {
+  write_shared_fixture
+  run bash -c "$INIT --project '$TMP_PROJ' --preset review --yes 2>&1 >/dev/null"
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -F "note: existing project config/skills detected — generated rules are allow-only, no deny-all (#800)"
+  [ -f "$TMP_PROJ/.opencode/opencode.json" ]
+  # last-match-wins across root + .opencode: the repo's own allow must survive
+  [ "$(eval_permission "$TMP_PROJ/opencode.json" "$TMP_PROJ/.opencode/opencode.json" skill x-folding)" = "allow" ]
+  [ "$(eval_permission "$TMP_PROJ/opencode.json" "$TMP_PROJ/.opencode/opencode.json" subagent code-review-subagent)" = "allow" ]
+}
+
+@test "shared repo: generated config carries no deny-all (#800)" {
+  write_shared_fixture
+  $INIT --project "$TMP_PROJ" --preset review --yes >/dev/null 2>&1
+  python3 -c "
+import json
+d=json.load(open('$TMP_PROJ/.opencode/opencode.json'))
+p=d['permissions']
+assert not any(r.get('action')=='skill' and r.get('resource')=='*' and r.get('effect')=='deny' for r in p), 'skill deny-all leaked: '+json.dumps(p)
+sub=d['agents']['build']['permissions']
+assert not any(r.get('action')=='subagent' and r.get('resource')=='*' and r.get('effect')=='deny' for r in sub), 'subagent deny-all leaked: '+json.dumps(sub)
+print('ok')"
+}
+
+@test "generated config carries no instructions key (#800)" {
+  run bash -c "$INIT --project '$TMP_PROJ' --preset review --yes 2>&1 >/dev/null"
+  [ "$status" -eq 0 ]
+  # clean slate: the shared-repo note must NOT fire
+  [[ "$output" != *"note: existing project config/skills detected"* ]]
+  python3 -c "
+import json
+d=json.load(open('$TMP_PROJ/.opencode/opencode.json'))
+assert 'instructions' not in d, 'instructions key must be absent, got '+json.dumps(d.get('instructions'))
+print('ok')"
+}
+
+@test "shared repo: re-run heals an earlier deny-all (#800)" {
+  # run 1 on a clean slate: the installer writes today's deny-all-first shape
+  $INIT --project "$TMP_PROJ" --preset review --yes >/dev/null 2>&1
+  grep -q '"effect": "deny"' "$TMP_PROJ/.opencode/opencode.json"  # precondition: the deny-all is really there
+  # the repo grows its own root config + a foreign skill, then a re-run
+  write_shared_fixture
+  run bash -c "$INIT --project '$TMP_PROJ' --preset review --yes 2>&1 >/dev/null"
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -F "note: existing project config/skills detected — generated rules are allow-only, no deny-all (#800)"
+  # regeneration must strip what the installer wrote earlier (last-match-wins)
+  [ "$(eval_permission "$TMP_PROJ/opencode.json" "$TMP_PROJ/.opencode/opencode.json" skill x-folding)" = "allow" ]
+  [ "$(eval_permission "$TMP_PROJ/opencode.json" "$TMP_PROJ/.opencode/opencode.json" subagent code-review-subagent)" = "allow" ]
+  python3 -c "
+import json
+d=json.load(open('$TMP_PROJ/.opencode/opencode.json'))
+assert 'instructions' not in d, 'instructions must heal away, got '+json.dumps(d.get('instructions'))
 print('ok')"
 }
 
