@@ -5,10 +5,10 @@
 **Base**: dev
 
 ## Acceptance Criteria
-- [ ] Installing into a repo that already has its own skills or a root `opencode.json` leaves every skill and subagent the repo already allows usable (bats test: root config allows `x-folding`, `add <other> --project .`, then global → root → `.opencode` rules evaluated last-match-wins still allow `x-folding`)
-- [ ] A clean-slate install (empty repo) keeps today's isolation: `skill * deny` first and `subagent * deny` first for build (existing `tests/init.bats` and `tests/skill_profiles.bats` pass unchanged)
-- [ ] The generated config no longer carries `instructions: ["AGENTS.md"]`; a previously generated `["AGENTS.md"]` entry is dropped on regeneration, any other `instructions` value is kept
-- [ ] Re-running in a shared repo removes a deny-all the installer wrote earlier (the 2026-12-20 config in betekk/canvastekk-frontend-nextjs heals on its next refresh)
+- [x] Installing into a repo that already has its own skills or a root `opencode.json` leaves every skill and subagent the repo already allows usable (bats test: root config allows `x-folding`, `add <other> --project .`, then global → root → `.opencode` rules evaluated last-match-wins still allow `x-folding`)
+- [x] A clean-slate install (empty repo) keeps today's isolation: `skill * deny` first and `subagent * deny` first for build (existing `tests/init.bats` and `tests/skill_profiles.bats` pass unchanged)
+- [x] The generated config no longer carries `instructions: ["AGENTS.md"]`; a previously generated `["AGENTS.md"]` entry is dropped on regeneration, any other `instructions` value is kept
+- [x] Re-running in a shared repo removes a deny-all the installer wrote earlier (the 2026-12-20 config in betekk/canvastekk-frontend-nextjs heals on its next refresh)
 - [ ] Release tagged through semantic-release; consumers pick it up through the installer
 
 ## Dependency & Consumer Map
@@ -72,3 +72,4 @@ None (independent of #799).
 LOG Phase 1 red run (expected, tests-first): light gate `bats tests/init.bats tests/skill_profiles.bats` → 58 ok / 4 not ok, all four the new #800 tests — 12 (a) shared-repo note missing, 13 (b) `skill deny-all leaked: [{skill,*,deny}, …]`, 14 (c) `instructions key … got ["AGENTS.md"]`, 15 (d) re-run note missing (deny-all not healed); pre-existing pins 11 ("v2-shaped … deny-all first") and 22 ("--permit seeds deny-all-first") plus all of `skill_profiles.bats` green; `node --check installer/init.mjs` and `node installer/build-registry.mjs --check` green; bats exit 1.
 GATE e1a46b14 tier=light lint=n.a typecheck=n.a build=t unit=t e2e=n.a
 GATE b9a65cf6 tier=full lint=n.a typecheck=t build=t unit=t e2e=n.a — full exit gate on the Phase 3 tree: build-registry --check green, `node --check` on init/source/build-site green, `jq . package.json deploy/opencode.json` green, `bats tests/` 859 ok / 0 not ok (exit 0).
+LOG Acceptance criteria ticked on evidence: AC1 = test (a) green; AC2 = pins `tests/init.bats` 11 + 22 and all of `tests/skill_profiles.bats` green unchanged (light 62/62, full 859/859); AC3 = tests (c)+(d) green, merge keeps any `instructions` value other than the exact `["AGENTS.md"]` seed; AC4 = test (d) green (re-run strips the installer-written deny-all + instructions). AC5 (semantic-release tag) stays open — the patch release tags on merge to `dev` (Technical Notes), outside this worktree run.
