@@ -166,3 +166,103 @@ SH
   [[ "$output" == *"MCP self-test"* ]]
   [[ "$output" == *"conflicting plugins"* ]]
 }
+
+# =============================================================================
+# Windows parity: setup.cmd -> setup.ps1 -> setup.sh under Git-Bash (#792).
+# `uname` is stubbed to MINGW64 so these run on any host; nothing here calls
+# a real agy, powershell.exe or cygpath.
+# =============================================================================
+
+GIT_BASH_UNAME='uname(){ echo MINGW64_NT-10.0-26100; }'
+
+@test "selftest_helper_does_not_select_on_pipes" {
+  # select() on pipes raises WinError 10038 on Windows; the helper drains
+  # agy's stdout on a reader thread instead.
+  run grep -nE '^import select|select\.select' "$HELPER"
+  [ "$status" -ne 0 ]
+  grep -q 'threading.Thread' "$HELPER"
+}
+
+@test "selftest_finds_agy_via_agy_path" {
+  make_agy_acp_stub "$SCRATCH/custom-agy" "launch"
+  run env HOME="$SCRATCH" PATH="/usr/bin:/bin" AGY_PATH="$SCRATCH/custom-agy" \
+    AGY_STUB_MODE="launch" python3 "$HELPER" --marker-timeout 2 --hard-timeout 10
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"launched:"* ]]
+}
+
+@test "selftest_finds_windows_localappdata_agy_exe" {
+  mkdir -p "$SCRATCH/lad/agy/bin"
+  make_agy_acp_stub "$SCRATCH/lad/agy/bin/agy.exe" "launch"
+  run env HOME="$SCRATCH" PATH="/usr/bin:/bin" LOCALAPPDATA="$SCRATCH/lad" \
+    AGY_STUB_MODE="launch" python3 "$HELPER" --marker-timeout 2 --hard-timeout 10
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"launched:"* ]]
+}
+
+@test "resolve_agy_cmd_finds_localappdata_agy_exe_on_git_bash" {
+  mkdir -p "$SCRATCH/lad/agy/bin"
+  make_agy_acp_stub "$SCRATCH/lad/agy/bin/agy.exe" "launch"
+  run env HOME="$SCRATCH" PATH="/usr/bin:/bin" LOCALAPPDATA="$SCRATCH/lad" \
+    bash -c "source '$SETUP_SH' >/dev/null 2>&1; $GIT_BASH_UNAME; resolve_agy_cmd"
+  [ "$status" -eq 0 ]
+  [ "$output" = "$SCRATCH/lad/agy/bin/agy.exe" ]
+}
+
+@test "resolve_agy_cmd_ignores_windows_dir_under_wsl" {
+  # WSL reports Windows-WSL to is_windows but runs the Linux agy: a Windows
+  # agy.exe must not be picked up there.
+  mkdir -p "$SCRATCH/lad/agy/bin"
+  make_agy_acp_stub "$SCRATCH/lad/agy/bin/agy.exe" "launch"
+  run env HOME="$SCRATCH" PATH="/usr/bin:/bin" LOCALAPPDATA="$SCRATCH/lad" \
+    bash -c "source '$SETUP_SH' >/dev/null 2>&1; uname(){ echo Linux; }; DETECTED_OS=Windows-WSL; resolve_agy_cmd || echo NOT-FOUND"
+  [ "$status" -eq 0 ]
+  [ "$output" = "NOT-FOUND" ]
+}
+
+@test "provision_agy_dry_run_on_git_bash_names_the_powershell_installer" {
+  run env HOME="$SCRATCH" PATH="/usr/bin:/bin" LOCALAPPDATA="$SCRATCH/lad" \
+    bash -c "source '$SETUP_SH' >/dev/null 2>&1; $GIT_BASH_UNAME; DRY_RUN=true; provision_agy"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"https://antigravity.google/cli/install.ps1"* ]]
+  [[ "$output" != *"install.sh"* ]]
+}
+
+@test "provision_agy_on_git_bash_installs_via_powershell_and_finds_agy_exe" {
+  make_agy_acp_stub "$SCRATCH/agy-template" "launch"
+  # Fake powershell.exe: records its argv, then "installs" agy.exe where
+  # install.ps1 puts it.
+  cat > "$SCRATCH/bin/powershell.exe" <<SH
+#!/bin/sh
+printf '%s\n' "\$*" > "$SCRATCH/powershell.args"
+mkdir -p "$SCRATCH/lad/agy/bin"
+cp "$SCRATCH/agy-template" "$SCRATCH/lad/agy/bin/agy.exe"
+SH
+  chmod +x "$SCRATCH/bin/powershell.exe"
+  run env HOME="$SCRATCH" PATH="$SCRATCH/bin:/usr/bin:/bin" LOCALAPPDATA="$SCRATCH/lad" \
+    bash -c "source '$SETUP_SH' >/dev/null 2>&1; $GIT_BASH_UNAME
+      AUTO_ACCEPT=true
+      prompt_yes_no(){ return 0; }
+      download_file(){ echo \"DL: \$1\"; printf 'stub' > \"\$2\"; }
+      run_agy_mcp_selftest(){ echo \"SELFTEST-BIN: \$1\"; }
+      provision_agy"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"DL: https://antigravity.google/cli/install.ps1"* ]]
+  [[ "$output" == *"agy installed"* ]]
+  [[ "$output" == *"SELFTEST-BIN: $SCRATCH/lad/agy/bin/agy.exe"* ]]
+  grep -q -- '-ExecutionPolicy Bypass -File .*install\.ps1$' "$SCRATCH/powershell.args"
+}
+
+@test "windows_launchers_delegate_agy_provisioning_to_setup_sh" {
+  # setup.cmd -> setup.ps1 -> setup.sh: the launchers forward every arg and
+  # hold no agy logic of their own, so provision_agy runs on Windows by
+  # delegation (#474 thin-launcher contract).
+  grep -qF 'setup.ps1' deploy/setup.cmd
+  grep -qF '%*' deploy/setup.cmd
+  grep -qF '& $bashExe $setupSh @forward' deploy/setup.ps1
+  grep -qF 'agy' deploy/setup.ps1
+  run grep -qF 'antigravity.google/cli' deploy/setup.ps1
+  [ "$status" -ne 0 ]
+  run grep -qF 'antigravity.google/cli' deploy/setup.cmd
+  [ "$status" -ne 0 ]
+}
