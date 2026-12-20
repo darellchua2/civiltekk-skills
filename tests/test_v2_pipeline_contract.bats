@@ -522,3 +522,49 @@ plan_template() {
   [ "$status" -eq 0 ] && [ "$output" = "f.txt:1" ]
   rm -rf "$d"
 }
+
+@test "pipeline: the merge watcher authorizes on the rollup, not the watch exit status alone (#791)" {
+  # gh pr checks --watch exits 0 on a CANCELLED check (gh tallies it apart
+  # from failures and reads only its failed/pending counts for the exit
+  # status), so the pre-#791 rule — exit 0 as the primary green signal, the
+  # rollup counted only on a non-zero exit — merged
+  # betekk/canvastekk-frontend-nextjs#5239 with its test run cancelled.
+  # Fails on the pre-fix tree: both old sentences are present, the new ones
+  # absent.
+  local wp=skills/worktree-pipeline-skill/SKILL.md flat_file
+  # Newline+indent normalized: the phrases wrap across lines in the markdown.
+  flat_file="$(mktemp)" || return 1
+  tr '\n' ' ' < "$wp" | tr -s ' ' > "$flat_file"
+  # `run` + a status assertion: a bare `! grep` never fails under set -e.
+  run grep -qiF 'exit 0 remains the primary green signal' "$flat_file"
+  [ "$status" -eq 1 ]
+  run grep -qiF 'the green watch, not the count, authorizes merging' "$flat_file"
+  [ "$status" -eq 1 ]
+  run grep -qiF 'never the exit code alone' "$flat_file"
+  [ "$status" -eq 0 ]
+  run grep -qiF 'Merge only when the watch exited 0 **and** the count is 0' "$flat_file"
+  [ "$status" -eq 0 ]
+  run grep -qiF 'gh pr view -R <owner/name> <num> --json statusCheckRollup' "$wp"
+  [ "$status" -eq 0 ]
+  rm -f "$flat_file"
+}
+
+@test "pipeline: fixture - the documented rollup count reads a cancelled check as red and a skipped one as clear (#791)" {
+  # The documented 10b count, extracted from the skill so the test runs the
+  # shipped expression. It is read on EVERY watch exit, because gh's exit
+  # status ignores CANCELLED. SKIPPED/NEUTRAL stay clear (#644: a docs-only
+  # PR still merges); a pending run is not red — the watch exit status
+  # covers it. Pins the expression: it passes before and after the #791 fix.
+  local prog
+  prog="$(grep -o "jq '\[\.statusCheckRollup\[\] .*'" skills/worktree-pipeline-skill/SKILL.md | sed "s/^jq '//; s/'\$//")"
+  [ -n "$prog" ]
+  rollup() { printf '%s' "$1" | jq "$prog"; }
+  # The #5239 shape: one cancelled run beside passed and skipped ones.
+  run rollup '{"statusCheckRollup":[{"conclusion":"SUCCESS"},{"conclusion":"SKIPPED"},{"conclusion":"CANCELLED"}]}'
+  [ "$status" -eq 0 ] && [ "$output" = "1" ]
+  run rollup '{"statusCheckRollup":[{"conclusion":"FAILURE"},{"conclusion":"TIMED_OUT"},{"conclusion":"CANCELLED"}]}'
+  [ "$status" -eq 0 ] && [ "$output" = "3" ]
+  # #644 stays true: passed, skipped and neutral entries read as clear.
+  run rollup '{"statusCheckRollup":[{"conclusion":"SUCCESS"},{"conclusion":"SKIPPED"},{"conclusion":"NEUTRAL"}]}'
+  [ "$status" -eq 0 ] && [ "$output" = "0" ]
+}
