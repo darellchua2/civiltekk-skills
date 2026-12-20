@@ -47,10 +47,11 @@
     — **Done:** signature `(sel, project, existing, sharedProject)`; deny-all heads emitted only on a clean slate; merge strips exactly `{skill,*,deny}`/`{subagent,*,deny}` from existing `permissions` and `agents.build.permissions` when shared (user-authored denies keep); `instructions` removed from the generated object, merged config keeps `existing.instructions` unless deep-equals `["AGENTS.md"]`; files: `installer/init.mjs`; fixes: none
 
 ### Phase 3: Docs
-- [ ] **3.1** In `README.md`, extend the civiltekk-init sentence: clean-slate isolation applies to an empty repo; in a repo with its own `opencode.json` or skills, the generated rules are allow-only (#800)
+- [x] **3.1** In `README.md`, extend the civiltekk-init sentence: clean-slate isolation applies to an empty repo; in a repo with its own `opencode.json` or skills, the generated rules are allow-only (#800)
     — **Why:** the README promises "clean-slate isolation" unconditionally
     — **Done when:** `grep -n '#800' README.md` shows the sentence; the bats suite still passes (README count guards)
     — **Consumers affected:** readers
+    — **Done:** README §3 sentence extended (line 99): deny-all-first on an empty repo, allow-only when the repo has its own `opencode.json` or skills, `#800` inline; files: `README.md`; fixes: none
 
 ## Technical Notes
 - Root cause and repro: issue #800; seen in betekk/canvastekk-frontend-nextjs on 2026-12-20 (41 project skills refused).
@@ -70,3 +71,4 @@ None (independent of #799).
 
 LOG Phase 1 red run (expected, tests-first): light gate `bats tests/init.bats tests/skill_profiles.bats` → 58 ok / 4 not ok, all four the new #800 tests — 12 (a) shared-repo note missing, 13 (b) `skill deny-all leaked: [{skill,*,deny}, …]`, 14 (c) `instructions key … got ["AGENTS.md"]`, 15 (d) re-run note missing (deny-all not healed); pre-existing pins 11 ("v2-shaped … deny-all first") and 22 ("--permit seeds deny-all-first") plus all of `skill_profiles.bats` green; `node --check installer/init.mjs` and `node installer/build-registry.mjs --check` green; bats exit 1.
 GATE e1a46b14 tier=light lint=n.a typecheck=n.a build=t unit=t e2e=n.a
+GATE b9a65cf6 tier=full lint=n.a typecheck=t build=t unit=t e2e=n.a — full exit gate on the Phase 3 tree: build-registry --check green, `node --check` on init/source/build-site green, `jq . package.json deploy/opencode.json` green, `bats tests/` 859 ok / 0 not ok (exit 0).
