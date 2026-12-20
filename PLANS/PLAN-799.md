@@ -27,14 +27,16 @@ The 17 by-name-only skills: requirements-inline-skill, testing-inline-skill, lin
 ## Implementation Phases
 
 ### Phase 1: Guard first (red)
-- [ ] **1.1** Add `tests/test_autoinvoke_hidden.bats` with three tests: (a) every skill in the 17-skill list above carries `opencode/autoinvoke: false` inside its frontmatter `metadata:` block; (b) every skill under `skills/` that carries the flag is named by exact ID in at least one other file under `skills/` or `agents/` (a hidden skill with no by-ID loader is unreachable), run against a root passed in, so (b) also runs against the fixture; (c) `parseFrontmatter` from `installer/build-registry.mjs` reads the flag as `"false"` under `metadata`
+- [x] **1.1** Add `tests/test_autoinvoke_hidden.bats` with three tests: (a) every skill in the 17-skill list above carries `opencode/autoinvoke: false` inside its frontmatter `metadata:` block; (b) every skill under `skills/` that carries the flag is named by exact ID in at least one other file under `skills/` or `agents/` (a hidden skill with no by-ID loader is unreachable), run against a root passed in, so (b) also runs against the fixture; (c) `parseFrontmatter` from `installer/build-registry.mjs` reads the flag as `"false"` under `metadata`
     — **Why:** the flag is invisible in normal use; without a pin, a later edit can drop it (skill reappears in every prompt) or flag a skill nothing loads by ID (skill becomes unreachable)
     — **Done when:** `bats tests/test_autoinvoke_hidden.bats` fails test (a) on this tree (no skill carries the flag yet) and passes (b) and (c)
     — **Consumers affected:** `release.yml` bats job (new file)
-- [ ] **1.2** Add the negative fixture `tests/fixtures/autoinvoke/skills/orphan-skill/SKILL.md` (flagged, referenced by nothing) and a fourth test asserting guard (b) reports `orphan-skill` when run against `tests/fixtures/autoinvoke`
+    — **Done:** red run shown — test (a) fails naming all 17 unpinned skills, (b) and (c) pass; guard (b) takes a root argument (`autoinvoke_orphans ROOT`); files: tests/test_autoinvoke_hidden.bats; fixes: none
+- [x] **1.2** Add the negative fixture `tests/fixtures/autoinvoke/skills/orphan-skill/SKILL.md` (flagged, referenced by nothing) and a fourth test asserting guard (b) reports `orphan-skill` when run against `tests/fixtures/autoinvoke`
     — **Why:** guard (b) derives its input by scanning files; a derived guard ships a committed fixture proving it reports a violation
     — **Done when:** the fourth test passes and its assertion names `orphan-skill`; removing the fixture's flag makes it fail (shown once, then restored)
     — **Consumers affected:** none
+    — **Done:** fixture + fourth test in place (test 4 green, names orphan-skill); negative proof shown — flag removed → test 4 fails ("did not report orphan-skill"), restored → passes; fixture inert (build-registry --check `registry OK`, full bats suite green except red-by-design (a)); files: tests/fixtures/autoinvoke/, tests/test_autoinvoke_hidden.bats; fixes: none
 
 ### Phase 2: Hide the by-name-only skills
 - [ ] **2.1** Add `  opencode/autoinvoke: false` to the `metadata:` block of the 10 family A skills; where no `metadata:` block exists (blast-radius-skill), add `metadata:` on the line after `compatibility:`
@@ -72,3 +74,4 @@ None.
 - A deny pattern blocks the pipeline → patterns proven on the machine in #5309 (`--force-with-lease`, `bash -c`, absolute-path `rm -rf` still allowed).
 
 ## Trace
+GATE 39961513 tier=light lint=n.a typecheck=n.a build=t unit=t e2e=n.a — Phase 1 red-by-design: (a) red naming all 17 unpinned skills, (b)(c)(4) green; build-registry --check `registry OK`; full bats suite 854/855 green (only (a) red); jq package.json + deploy/opencode.json green
