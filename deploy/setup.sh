@@ -112,6 +112,7 @@ RESOLVER_SCRIPT="${INSTALLER_DIR}/resolve-models.mjs"
 MERGE_PACKS_SCRIPT="${DEPLOY_DIR}/merge-packs.mjs"
 PACKS_DIR="${DEPLOY_DIR}/packs"
 APPLY_SKILL_PROFILE_SCRIPT="${DEPLOY_DIR}/apply-skill-profile.mjs"
+AGY_MCP_SELFTEST_SCRIPT="${DEPLOY_DIR}/agy-mcp-selftest.py"
 SKILL_PROFILES_FILE="${DEPLOY_DIR}/skill-profiles.json"
 TUI_SCRIPT="${DEPLOY_DIR}/tui.mjs"
 AGENT_TIERS="${INSTALLER_DIR}/agent-tiers.json"
@@ -3704,6 +3705,92 @@ deploy_plugins() {
     return 0
 }
 
+# Detect the conflicting Antigravity plugin (@anthonyhaussman/opencode-agy-auth
+# in deployed plugins[] or global `opencode-bridge` in `agy plugin list`).
+# Warn-only (#792): prints exact removal steps, never edits user config and
+# never restarts services.
+check_agy_conflicting_plugin() {
+    local has_npm_plugin=false
+    local has_agy_bridge=false
+    local agy_cmd=""
+    if command_exists agy; then
+        agy_cmd="agy"
+    elif [ -x "${HOME}/.local/bin/agy" ]; then
+        agy_cmd="${HOME}/.local/bin/agy"
+    fi
+
+    if [ -f "$CONFIG_FILE" ]; then
+        if [ -z "${PYTHON_BIN:-}" ]; then
+            resolve_python >/dev/null 2>&1 || true
+        fi
+        if [ -n "${PYTHON_BIN:-}" ]; then
+            if $PYTHON_BIN -c '
+import json, sys
+try:
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
+        cfg = json.load(f)
+except Exception:
+    sys.exit(1)
+plugins = cfg.get("plugins") or []
+found = any(isinstance(p, str) and "@anthonyhaussman/opencode-agy-auth" in p for p in plugins)
+sys.exit(0 if found else 1)
+' "$CONFIG_FILE" >/dev/null 2>&1; then
+                has_npm_plugin=true
+            fi
+        elif grep -qF "@anthonyhaussman/opencode-agy-auth" "$CONFIG_FILE" 2>/dev/null; then
+            has_npm_plugin=true
+        fi
+    fi
+
+    if [ -n "$agy_cmd" ] && "$agy_cmd" plugin list 2>/dev/null | grep -qF "opencode-bridge"; then
+        has_agy_bridge=true
+    fi
+
+    if [ "$has_npm_plugin" = true ] || [ "$has_agy_bridge" = true ]; then
+        log_warn "Conflicting Antigravity plugin detected (@anthonyhaussman/opencode-agy-auth / opencode-bridge)"
+        echo "  It installs a global agy plugin that adds a duplicate MCP bridge and confuses diagnosis."
+        echo "  To remove it:"
+        echo "    1. Remove '@anthonyhaussman/opencode-agy-auth' from plugins[] in ${CONFIG_FILE}"
+        echo "    2. Run: agy plugin uninstall opencode-bridge"
+        echo "    3. Restart the service: opencode service restart"
+    fi
+    return 0
+}
+
+# Non-critical, no-quota ACP MCP self-test (#792). Every path warns and returns 0.
+run_agy_mcp_selftest() {
+    if [ ! -f "$AGY_MCP_SELFTEST_SCRIPT" ]; then
+        log_info "agy MCP self-test helper not found at ${AGY_MCP_SELFTEST_SCRIPT} — skipping"
+        return 0
+    fi
+    if [ -z "${PYTHON_BIN:-}" ]; then
+        resolve_python >/dev/null 2>&1 || true
+    fi
+    if [ -z "${PYTHON_BIN:-}" ]; then
+        log_info "Skipping agy MCP self-test (no working Python 3.8+ interpreter found)"
+        return 0
+    fi
+
+    local probe_out rc=0
+    probe_out="$($PYTHON_BIN "$AGY_MCP_SELFTEST_SCRIPT" 2>&1)" || rc=$?
+    case "$rc" in
+        0)
+            log_success "agy MCP self-test passed (session MCP server launched)"
+            ;;
+        2)
+            log_warn "agy did not launch the session MCP server — OpenCode tools will be unavailable to agy-agent."
+            echo "  Fix (Gemini Enterprise): Google Cloud console > Gemini Enterprise > Settings > AI developer tools > Security"
+            echo "    - Set 'MCP servers' to Enabled"
+            echo "    - Leave 'Allowed server configuration' empty (agy-agent names its bridge oc_<hash> per session, so an id allowlist cannot match)"
+            echo "    - Requires IAM role: roles/discoveryengine.agentspaceAdmin"
+            ;;
+        *)
+            log_info "agy MCP self-test could not complete (${probe_out:-rc=$rc}) — skipping"
+            ;;
+    esac
+    return 0
+}
+
 # Provision the Antigravity CLI (agy) runtime for the opencode-agy-agent
 # plugin (#784): the plugin registers the agy-agent provider, but it stays
 # inert until a signed-in `agy` binary exists on the machine. Non-critical
@@ -3714,15 +3801,22 @@ provision_agy() {
     log_info "Setting up the Antigravity CLI (agy)..."
 
     if [ "$DRY_RUN" = true ]; then
-        if command_exists agy; then
-            echo "[DRY-RUN] agy found — would verify 'agy login --status' and offer the paste-code login"
+        if command_exists agy || [ -x "${HOME}/.local/bin/agy" ]; then
+            echo "[DRY-RUN] agy found — would verify 'agy login --status', offer paste-code login if needed, run no-prompt ACP MCP self-test ('agy acp --app-data-dir opencode-agent'), and check for conflicting plugins (@anthonyhaussman/opencode-agy-auth / opencode-bridge)"
         else
-            echo "[DRY-RUN] agy not found — would offer the official installer (https://antigravity.google/cli/install.sh, download-then-run)"
+            echo "[DRY-RUN] agy not found — would offer the official installer (https://antigravity.google/cli/install.sh, download-then-run), then verify login, run no-prompt ACP MCP self-test, and check for conflicting plugins"
         fi
         return 0
     fi
 
-    if ! command_exists agy; then
+    local agy_cmd=""
+    if command_exists agy; then
+        agy_cmd="agy"
+    elif [ -x "${HOME}/.local/bin/agy" ]; then
+        agy_cmd="${HOME}/.local/bin/agy"
+    fi
+
+    if [ -z "$agy_cmd" ]; then
         echo ""
         echo "  The opencode-agy-agent plugin needs Google's Antigravity CLI (agy)."
         if prompt_yes_no "Install agy now? (official installer: download then run)" "y"; then
@@ -3735,36 +3829,58 @@ provision_agy() {
                 # The installer appends ~/.local/bin to the shell rc, which the
                 # CURRENT shell does not re-read — verify by file, not PATH
                 # (mirrors setup_opencode's install verification).
-                if [ -x "${HOME}/.local/bin/agy" ] || command_exists agy; then
+                if command_exists agy; then
+                    agy_cmd="agy"
+                    log_success "agy installed"
+                elif [ -x "${HOME}/.local/bin/agy" ]; then
+                    agy_cmd="${HOME}/.local/bin/agy"
                     log_success "agy installed"
                 else
                     log_warn "installer ran but no agy binary found — install manually: https://antigravity.google/docs/install"
+                    check_agy_conflicting_plugin
                     return 0
                 fi
             else
                 log_warn "agy install failed — run it manually: curl -fsSL https://antigravity.google/cli/install.sh -o /tmp/agy-install.sh && bash /tmp/agy-install.sh"
+                check_agy_conflicting_plugin
                 return 0
             fi
         else
             log_info "Skipping agy install — the Antigravity Agent provider stays unconfigured until agy is installed"
+            check_agy_conflicting_plugin
             return 0
         fi
     fi
 
-    log_info "agy found ($(agy --version 2>/dev/null || echo 'version unknown'))"
-    if agy login --status >/dev/null 2>&1; then
-        log_success "agy is signed in ($(agy login --status 2>&1 | head -1))"
+    local agy_signed_in=false
+    log_info "agy found ($("$agy_cmd" --version 2>/dev/null || echo 'version unknown'))"
+    if "$agy_cmd" login --status >/dev/null 2>&1; then
+        agy_signed_in=true
+        log_success "agy is signed in ($("$agy_cmd" login --status 2>&1 | head -1))"
     else
         echo "  agy is not signed in. The paste-code login avoids the localhost-callback"
         echo "  failure mode: it prints a URL, you approve in a browser, then paste the"
         echo "  authorization code back into the terminal."
         if [ -t 0 ] && [ "$AUTO_ACCEPT" = false ] && prompt_yes_no "Run 'agy login --no-browser' now?" "y"; then
-            agy login --no-browser || log_warn "agy login did not complete — re-run: agy login --no-browser"
+            "$agy_cmd" login --no-browser || log_warn "agy login did not complete — re-run: agy login --no-browser"
         else
             log_info "Sign in later with: agy login --no-browser"
         fi
-        agy login --status >/dev/null 2>&1 || log_warn "agy still unsigned in — the Antigravity Agent provider lists no models until 'agy login' completes"
+        if "$agy_cmd" login --status >/dev/null 2>&1; then
+            agy_signed_in=true
+        else
+            log_warn "agy still unsigned in — the Antigravity Agent provider lists no models until 'agy login' completes"
+        fi
     fi
+
+    if [ "$agy_signed_in" = true ]; then
+        run_agy_mcp_selftest
+    else
+        log_info "Skipping agy MCP self-test (agy is not signed in)"
+    fi
+
+    check_agy_conflicting_plugin
+
     # One active Google account per app-data-dir — this is how you switch the
     # account the plugin uses (reconnecting in opencode alone never re-prompts).
     log_info "Multiple accounts: switch with 'agy acp --login --app-data-dir opencode-agent'"
@@ -5357,6 +5473,7 @@ print_next_steps() {
         echo "  localhost callback), then in opencode: opencode auth login → Google →"
         echo "  \"Sign in with Google (agy)\". Switch accounts:"
         echo "  agy acp --login --app-data-dir opencode-agent"
+        echo "  Gemini Enterprise MCP prerequisite: enable AI developer tools > Security > MCP servers (empty allowlist); see plugins/README.md"
         echo ""
     fi
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
