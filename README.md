@@ -96,7 +96,7 @@ Provider swap (Z.AI default): `./deploy/setup.sh --provider anthropic|openai|ope
 
 ### 3. Per-project subset — presets
 
-Not every project needs 34 agents + 79 skills. `civiltekk-init` installs a curated preset into `./.opencode/` (clean-slate isolation; additive over a global deploy — it warns):
+Not every project needs 34 agents + 79 skills. `civiltekk-init` installs a curated preset into `./.opencode/` (clean-slate isolation: deny-all-first on an empty repo; in a repo with its own `opencode.json` or skills the generated rules are allow-only, so the repo's own allows survive, #800; additive over a global deploy — it warns):
 
 ```bash
 civiltekk-init --list categories                              # introspect (JSON)

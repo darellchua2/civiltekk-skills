@@ -692,6 +692,32 @@ export async function writeInstall(sel, opts, reg, depMap) {
     for (const c of plan.conflicts) console.error(`conflict (skipped, use --force): ${relative(project, c.path)}`);
   }
 
+  // #800: shared-project detection — deny-all-first isolation is only safe on
+  // a clean slate. If the repo has its own root opencode.json(c), or a skill
+  // directory that is neither in this selection nor in the previous manifest,
+  // the generated .opencode/ rules load LAST and their deny-all would override
+  // the repo's own allows (last-match-wins). Computed BEFORE the copy loop:
+  // after it the selection's skills exist on disk and would mask the check.
+  const knownSkills = new Set([...(prevManifest.skills || []), ...sel.skills]);
+  let foreignSkillDir = false;
+  if (ocProject) {
+    try {
+      for (const entry of readdirSync(skillsDir)) {
+        if (knownSkills.has(entry)) continue;
+        const entryPath = join(skillsDir, entry);
+        if (statSync(entryPath).isDirectory() && existsSync(join(entryPath, "SKILL.md"))) {
+          foreignSkillDir = true;
+          break;
+        }
+      }
+    } catch {} // no project skills dir yet — nothing foreign to find
+  }
+  const sharedProject = ocProject
+    && (existsSync(join(project, "opencode.json")) || existsSync(join(project, "opencode.jsonc")) || foreignSkillDir);
+  if (sharedProject) {
+    console.error("note: existing project config/skills detected — generated rules are allow-only, no deny-all (#800)");
+  }
+
   // write agents + skills
   await mkdir(agentsDir, { recursive: true });
   await mkdir(skillsDir, { recursive: true });
@@ -734,7 +760,7 @@ export async function writeInstall(sel, opts, reg, depMap) {
       manifest.configPath = prevManifest.configPath ?? null; // claim only what we wrote (#412)
     } else if (!existsSync(ocFile) || force || prevManifest.configPath === ocFile) {
       const existingOc = await readJsonMaybe(ocFile);
-      const oc = await generateOpenencodeJson(sel, project, existingOc);
+      const oc = await generateOpenencodeJson(sel, project, existingOc, sharedProject);
       await mkdir(ocDir, { recursive: true });
       await writeFile(ocFile, JSON.stringify(oc, null, 2) + "\n", "utf8");
     }
@@ -811,14 +837,21 @@ async function dirDiffers(src, dst) {
 }
 
 // Phase 3.3: generate <project>/.opencode/opencode.json (v2 shape)
-async function generateOpenencodeJson(sel, project, existing) {
+// #800: sharedProject=true (the repo has its own root opencode.json(c) or
+// skills) → allow-only rules. A deny-all here would override the repo's own
+// allows, because .opencode/ config loads last (last-match-wins).
+async function generateOpenencodeJson(sel, project, existing, sharedProject = false) {
   const src = await readJsonMaybe(SOURCE_OC);
-  // v2 permissions array: LAST matching rule wins => deny-all first, allows after.
-  const agentRules = [{ action: "subagent", resource: "*", effect: "deny" }]; // FIRST
+  // v2 permissions array: LAST matching rule wins => deny-all first, allows
+  // after — the deny-all head only lands on a clean slate (#800: a shared
+  // repo gets allow-only rules).
+  const agentRules = []; // subagent deny-all FIRST on a clean slate
+  if (!sharedProject) agentRules.push({ action: "subagent", resource: "*", effect: "deny" });
   for (const stem of sel.agents) agentRules.push({ action: "subagent", resource: stem, effect: "allow" });
   agentRules.push({ action: "subagent", resource: "explore", effect: "allow" });
   agentRules.push({ action: "subagent", resource: "general", effect: "allow" });
-  const skillRules = [{ action: "skill", resource: "*", effect: "deny" }]; // FIRST
+  const skillRules = []; // skill deny-all FIRST on a clean slate
+  if (!sharedProject) skillRules.push({ action: "skill", resource: "*", effect: "deny" });
   for (const s of sel.skills) skillRules.push({ action: "skill", resource: s, effect: "allow" });
   const servers = {};
   const toolRules = [];
@@ -834,7 +867,8 @@ async function generateOpenencodeJson(sel, project, existing) {
   const oc = {
     "$schema": "https://opencode.ai/config.json",
     experimental: { subagent_depth: 3 },
-    instructions: ["AGENTS.md"],
+    // #800: no `instructions` seed — OpenCode loads AGENTS.md on its own; the
+    // key only duplicated what the repo root already provides.
     permissions: [...skillRules, ...toolRules],
     agents: {
       build: { permissions: agentRules },
@@ -852,15 +886,29 @@ async function generateOpenencodeJson(sel, project, existing) {
   // selection-scoped keys; sibling permission entries and unknown top-level
   // keys survive a project add untouched.
   if (!existing) return oc;
-  return {
-    ...existing,
+  // #800: an installer-written deny-all ({skill,*,deny} at the top level)
+  // must not survive a regeneration in a shared repo — an earlier install
+  // wrote it on a then-clean slate, so regeneration strips exactly those two
+  // triples (this path only runs when the manifest owns the file or --force;
+  // user-authored denies with other actions or resources stay).
+  const isInstallerDenyAll = (r) => !!r && r.effect === "deny" && r.resource === "*"
+    && (r.action === "skill" || r.action === "subagent");
+  const stripDenyAll = (rules) => (rules || []).filter((r) => !isInstallerDenyAll(r));
+  const { instructions: prevInstructions, ...existingRest } = existing;
+  const merged = {
+    ...existingRest,
     $schema: existing.$schema || oc.$schema,
     experimental: existing.experimental || oc.experimental,
-    instructions: existing.instructions || oc.instructions,
-    permissions: mergePermissions(existing.permissions, oc.permissions),
-    agents: { ...(existing.agents || {}), build: oc.agents.build },
+    permissions: mergePermissions(sharedProject ? stripDenyAll(existing.permissions) : existing.permissions, oc.permissions),
+    agents: { ...(existing.agents || {}), build: oc.agents.build }, // build is regenerated whole: allow-only in a shared repo
     mcp: { ...(existing.mcp || {}), servers: { ...(existing.mcp?.servers || {}), ...oc.mcp.servers } },
   };
+  // #800: keep instructions the user authored; drop the installer's own
+  // ["AGENTS.md"] seed (the generated object no longer carries the key).
+  if (prevInstructions !== undefined && JSON.stringify(prevInstructions) !== JSON.stringify(["AGENTS.md"])) {
+    merged.instructions = prevInstructions;
+  }
+  return merged;
 }
 
 // #4470: union semantics for project adds — existing entries are the base,
