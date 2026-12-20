@@ -73,10 +73,11 @@ Phase order follows the map: config lands before the pin test that asserts it; t
     — **Done:** roster pin updated to seven agents; base counterexample shows 6 rows (updated -eq 7 fails on base), new tree shows 7; no stale test-name refs; files: tests/test_agent_detection_seed.bats; fixes: none
 
 ### Phase 4: pin test
-- [ ] **4.1** Add `tests/test_agy_plugin_pin.bats`: shipped-config assertion (agy git URL present, `opencode-gemini-auth` absent), survival through the three deploy-time writers (resolver fresh copy, apply-skill-profile lean, merge-packs markitdown — the `test_browser_plugin_pin.bats` harness), and a drop-pin negative fixture (a config without the entry must fail the check)
+- [x] **4.1** Add `tests/test_agy_plugin_pin.bats`: shipped-config assertion (agy git URL present, `opencode-gemini-auth` absent), survival through the three deploy-time writers (resolver fresh copy, apply-skill-profile lean, merge-packs markitdown — the `test_browser_plugin_pin.bats` harness), and a drop-pin negative fixture (a config without the entry must fail the check)
     — **Why:** the plugins array is plain data every writer passes through; the browser pin proved this harness class prevents silent rewrites
     — **Done when:** the new test passes on the Phase-1+ tree; its shipped-config assertion demonstrably fails against `origin/dev`'s config (base counterexample), and its negative fixture fails the checker
     — **Consumers affected:** CI
+    — **Done:** tests/test_agy_plugin_pin.bats added — shipped-config pin, survival through resolver/apply-skill-profile/merge-packs, drop-pin negative fixture (fails with the expected message); failing-before: checker rejects origin/dev's config; files: tests/test_agy_plugin_pin.bats; fixes: none
 
 ### Phase 5: exit gate (full)
 - [ ] **5.1** Full gate on the finished tree: `bash -n` on changed shell files, JSON validation, and the touched-surface bats files (browser pin, agy pin, agent detection, plan executor, install wizard, skills-only parity, menu multipick, setup shim, select items, provider credentials, deploy delegate, count drift)
