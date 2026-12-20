@@ -568,3 +568,23 @@ plan_template() {
   run rollup '{"statusCheckRollup":[{"conclusion":"SUCCESS"},{"conclusion":"SKIPPED"},{"conclusion":"NEUTRAL"}]}'
   [ "$status" -eq 0 ] && [ "$output" = "0" ]
 }
+
+@test "pipeline: the merge decision reads the run's own attempt after a rerun" {
+  # gh pr checks --watch exited 0 twice on 2026-12-19 (frontend#5206,
+  # devops#2038) while a required check had failed or been cancelled; the
+  # checks view also carries the previous attempt's conclusion until a
+  # rerun reports. Fails on the pre-fix tree: the run-based sentences are
+  # absent.
+  local wp=skills/worktree-pipeline-skill/SKILL.md flat_file
+  flat_file="$(mktemp)" || return 1
+  tr '\n' ' ' < "$wp" | tr -s ' ' > "$flat_file"
+  run grep -qiF "merge on the run's own attempt" "$flat_file"
+  [ "$status" -eq 0 ]
+  run grep -qiF 'merge only on that attempt' "$flat_file"
+  [ "$status" -eq 0 ]
+  run grep -qiF 'completed success' "$flat_file"
+  [ "$status" -eq 0 ]
+  run grep -qiF 'gh run watch <run-id>' "$wp"
+  [ "$status" -eq 0 ]
+  rm -f "$flat_file"
+}
