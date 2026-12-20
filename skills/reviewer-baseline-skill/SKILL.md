@@ -9,6 +9,7 @@ license: Apache-2.0
 compatibility: opencode
 metadata:
   pattern: shared-baseline
+  opencode/autoinvoke: false
 category: Code Quality
 ---
 

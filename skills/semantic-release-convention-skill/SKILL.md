@@ -5,6 +5,8 @@ description: >-
   labels, branch-aware tagging, changelogs, release pipelines.
 license: Apache-2.0
 compatibility: opencode
+metadata:
+  opencode/autoinvoke: false
 category: Git/Workflow
 ---
 

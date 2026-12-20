@@ -11,6 +11,7 @@ compatibility: opencode
 metadata:
   pattern: decision-tree
   mirrors: architecture-review-subagent
+  opencode/autoinvoke: false
 category: Code Quality
 ---
 

@@ -10,6 +10,7 @@ license: Apache-2.0
 compatibility: opencode
 metadata:
   mirrors: testing-subagent
+  opencode/autoinvoke: false
 category: Code Quality
 ---
 

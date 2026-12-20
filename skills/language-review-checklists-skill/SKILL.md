@@ -11,6 +11,7 @@ license: Apache-2.0
 compatibility: opencode
 metadata:
   pattern: checklist
+  opencode/autoinvoke: false
 category: Code Quality
 ---
 

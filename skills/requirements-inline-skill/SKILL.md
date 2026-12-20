@@ -11,6 +11,7 @@ license: Apache-2.0
 compatibility: opencode
 metadata:
   mirrors: requirements-specialist-subagent
+  opencode/autoinvoke: false
 category: Planning & Alignment
 ---
 

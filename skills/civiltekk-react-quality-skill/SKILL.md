@@ -1,15 +1,13 @@
 ---
 name: civiltekk-react-quality-skill
 description: >-
-  React and Next.js quality, four routes. perf: waterfall elimination, bundle
-  size, server-side caching, data fetching, re-render and rendering
-  optimization — triggers: react performance, nextjs optimization, bundle
-  size, waterfall, slow page, unnecessary re-renders. hooks-antipatterns:
+  React and Next.js quality, four routes: perf, hooks-antipatterns,
+  render-antipatterns, ts-dry. Triggers: react performance, nextjs
+  optimization, bundle size, waterfall, slow page, unnecessary re-renders,
   stale useState from props, StrictMode double-execution, dependency traps,
-  stale refs, toast.promise leaks. render-antipatterns: missing fragment
-  keys, unsafe JSON.parse, revalidatePath/redirect swallowing, ssr:false
-  hydration. ts-dry: apply the DRY principle to eliminate TypeScript code
-  duplication with refactoring patterns.
+  stale refs, toast.promise leaks, missing fragment keys, unsafe JSON.parse,
+  revalidatePath/redirect swallowing, ssr:false hydration, TypeScript code
+  duplication, DRY principle.
 license: Apache-2.0
 compatibility: opencode
 metadata:

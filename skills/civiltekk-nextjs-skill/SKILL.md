@@ -19,6 +19,7 @@ license: Apache-2.0
 compatibility: opencode
 metadata:
   pattern: "mcp-diagnosis, image-implementation"
+  opencode/autoinvoke: false
 category: Framework-Specific
 ---
 
