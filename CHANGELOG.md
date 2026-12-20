@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [22.2.0](https://github.com/darellchua2/civiltekk-skills/compare/v22.1.0...v22.2.0) (2026-12-20)
+
+### Features
+
+* **deploy:** agy MCP self-test, conflict check and Windows support ([#796](https://github.com/darellchua2/civiltekk-skills/issues/796)) ([52942b6](https://github.com/darellchua2/civiltekk-skills/commit/52942b678a43b58d5cc1cf18cb52de61e0125f7b)), closes [#792](https://github.com/darellchua2/civiltekk-skills/issues/792) [#792](https://github.com/darellchua2/civiltekk-skills/issues/792) [#792](https://github.com/darellchua2/civiltekk-skills/issues/792) [#792](https://github.com/darellchua2/civiltekk-skills/issues/792) [#792](https://github.com/darellchua2/civiltekk-skills/issues/792) [#792](https://github.com/darellchua2/civiltekk-skills/issues/792)
+
+### Bug Fixes
+
+* **skills:** worktree-pipeline merges on the run's own attempt after a rerun ([#798](https://github.com/darellchua2/civiltekk-skills/issues/798)) ([acf0fab](https://github.com/darellchua2/civiltekk-skills/commit/acf0fab979577048f9635e620a46b804329cbdc1)), closes [#5206](https://github.com/darellchua2/civiltekk-skills/issues/5206) [#2038](https://github.com/darellchua2/civiltekk-skills/issues/2038) [#791](https://github.com/darellchua2/civiltekk-skills/issues/791)
+
 ## [22.1.0](https://github.com/darellchua2/civiltekk-skills/compare/v22.0.1...v22.1.0) (2026-12-20)
 
 ### Features
