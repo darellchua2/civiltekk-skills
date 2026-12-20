@@ -406,6 +406,20 @@ Invoke with ticket refs: `--dry-run` optional, `[base-branch]`,
     auto-merge. `SKIPPED` and `NEUTRAL` are never red (GitHub marks
     not-applicable jobs `SKIPPED`, so docs-only PRs carry them in the rollup
     and stay green).
+    **Run-based verification — merge on the run's own attempt, not the
+    checks view.** The rollup guard reads checks as GitHub reports them; a
+    rerun or a just-pushed head leaves that view stale. Before
+    `gh pr merge`, confirm the exact workflow run for the current head SHA
+    concluded `success` on its current attempt: after a `gh run rerun`,
+    wait for the new attempt to start, `gh run watch <run-id>`, and merge
+    only on that attempt's `<attempt> completed success`
+    (`gh run view <run-id>` shows the attempt and the conclusion). Why:
+    `gh pr checks --watch` exited 0 twice on 2026-12-19
+    (betekk/canvastekk-frontend-nextjs#5206,
+    betekk/canvastekk-devops#2038) while a required check had failed or
+    been cancelled — the checks view carries the previous attempt's
+    conclusion until the rerun reports, so the only reliable merge signal
+    is the run's own completed-success reading.
     The `-R <owner/name>` flags are mandatory — the watcher runs
     unattended, so prose scoping rules elsewhere never reach it (session
     repo ≠ ticket repo for `repo/KEY` tickets).
