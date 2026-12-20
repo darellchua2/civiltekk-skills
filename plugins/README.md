@@ -78,6 +78,38 @@ authenticate through `agy` (Google Cloud SSO or ADC) instead.
 Not set: `experimental.browser_stream_tunnel` is in the published config
 schema but absent from the v2.4.2 binary.
 
+### Gemini Enterprise prerequisite
+
+- **Enable MCP servers (org-wide):** Google Cloud console > Gemini Enterprise >
+  Settings > AI developer tools > Security > **MCP servers: Enabled** (labelled
+  Preview; requires `roles/discoveryengine.agentspaceAdmin`). When disabled
+  (the default), `agy` silently ignores every session MCP server without error,
+  and OpenCode tools (`bash`, `read`, `edit`, `subagent`, etc.) are missing from
+  `agy-agent`.
+- **Leave "Allowed server configuration" empty:** `agy-agent` names its
+  per-session stdio bridge `oc_<hash>`, so an ID-based allowlist cannot match
+  it.
+- **Policy vs. permission split:** console **Terminal auto-execution** and
+  **Outside-of-file-access** settings govern `agy`'s built-in tools only.
+  `agy-agent` tools run as OpenCode tools, so OpenCode permissions control
+  prompts.
+- **Ubuntu 23.10+ AppArmor:** `kernel.apparmor_restrict_unprivileged_userns=1`
+  makes `agy`'s terminal sandbox unavailable, so "Proceed in sandbox" will not
+  work.
+- **Binary env var:** `agy-agent` reads `AGY_PATH` (default
+  `~/.local/bin/agy`; on Windows `%LOCALAPPDATA%\agy\bin\agy.exe`).
+  `OPENCODE_AGY_PATH` belongs to `@anthonyhaussman/opencode-agy-auth` and is
+  ignored.
+- **Windows:** `deploy/setup.cmd` and `deploy/setup.ps1` forward to
+  `setup.sh`, so the same agy step runs there. Under Git-Bash it installs agy
+  with Google's `install.ps1` and probes the `agy.exe` above; under WSL it
+  installs the Linux build inside WSL, which only a WSL-side OpenCode can use.
+  The MCP self-test needs Python 3.8+ (`python`, `python3` or `py -3`) and is
+  skipped with a note when none is found.
+- **Weekly quota multiplier:** "Limit any single-user's quota" in Gemini
+  Enterprise > Usage & spend controls per-user weekly quota (`1×` can be
+  exhausted in a day of agent use).
+
 ## Plugin notes
 
 ### `opencode-location-keepalive-v2.ts`

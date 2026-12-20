@@ -68,11 +68,13 @@ STUB
   # Fresh machine (#737 contract): the official curl installer is PRIMARY —
   # npm @opencode/cli is only the fallback prompt after the installer fails.
   # Decline the prompt; the run must finish without ever naming opencode-ai
-  # as an install target (#499). PATH is scrubbed so the fixture cannot see a
-  # real system opencode (the flavor must be "none" for the fresh-machine
-  # branch — on dev machines with the Desktop symlink it would classify
-  # desktop and early-return).
+  # as an install target (#499). The flavor must be "none" for the
+  # fresh-machine branch. Scrubbing PATH is not enough: a packaged install at
+  # /usr/bin/opencode (Linux .deb/.rpm) survives it and classifies "other",
+  # and the Desktop symlink classifies "desktop" — both early-return. So the
+  # detector is pinned to "none"; flavor classification has its own tests.
   run bash -c "export HOME='$d'; export PATH='/usr/bin:/bin'; source '$SETUP_SH' >/dev/null 2>&1
+    detect_opencode_flavor(){ OPENCODE_FLAVOR=none; OPENCODE_BIN_PATH=''; echo none; }
     command_exists(){ [ \"\$1\" = npm ]; }
     npm(){ echo '2.0.11'; }
     prompt_yes_no(){ echo \"PROMPT: \$1\"; return 1; }
