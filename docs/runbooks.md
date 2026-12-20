@@ -2,6 +2,14 @@
 
 Environment incidents and their fix, newest first. Capture rule: `civiltekk-memory-skill`.
 
+## Counting setup.sh function output in a sandbox: never replace PATH, prepend an empty dir
+
+Setting `PATH="/nonexistent"` to simulate missing binaries kills the outer `bash` lookup itself (`bash: command not found` — rc 0, zero output), which reads exactly like a real absence and can fake a base counterexample. Prepend a fresh empty dir instead (`PATH="$d/empty:$PATH"`, the pattern `tests/test_agent_detection_seed.bats` already uses) so shell/`mktemp`/`grep` survive while the probed binaries stay missing. Seen 2026-12-20 (feat/784 base-counterexample evidence).
+
+## PLAN Trace gate memos are append-only — never `sed s/^GATE/`, never amend a pushed commit
+
+Phase memos append under `## Trace` (newest last). A `sed "s/^GATE .*/…"` replacement overwrites the previous phase's memo line, and amending an already-pushed phase commit to fix it turns the next push non-fast-forward (rejected; no force-push on pipeline lanes). Restore order in the NEXT phase's atomic commit instead — the Trace is append-only across the run, so a memo landing one commit late is a deviation worth a LOG line, not a rewrite. Seen 2026-12-20 (feat/784 phases 2-3).
+
 ## `bats tests/` shows one red test on a machine that has an `opencode` binary under `/usr/bin`
 Created: 2026-12-19
 **Symptom:** A full local run of `bats tests/` ends 828 ok, 1 not ok: `setup_opencode_fresh_install_offers_official_installer_first` (`tests/test_v2_cli_package.bats:83`) never reaches its prompt. The same suite is green in hosted CI on the same commit (the #782 run, base `7ca5cf2b`).

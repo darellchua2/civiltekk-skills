@@ -6,14 +6,14 @@
 
 ## Acceptance Criteria
 
-- [ ] `deploy/opencode.json` ships the agy plugin in `plugins[]` (replaces `opencode-gemini-auth@latest`); `plugins/README.md` documents the new entry
-- [ ] `detect_installed_agents` reports `agy` found/missing in banner + summary
-- [ ] Config-deploy modes run a non-critical provision step: install offer when missing (official installer, download-then-run), version + login flow when present
-- [ ] Interactive runs offer to launch `agy login --no-browser` inline (`-y`/headless print the commands); next-steps cover switching accounts (`agy acp --login --app-data-dir opencode-agent`)
-- [ ] `--dry-run` previews the step without executing anything
-- [ ] Pin test asserts the `plugins[]` agy entry survives every deploy-time writer (pattern: `test_browser_plugin_pin.bats`)
-- [ ] Any service restart rides the shared `service_restart_allowed` gate (#767 contract) — the provision step performs no restarts of its own
-- [ ] `plugins/README.md` and setup.sh help text stay consistent (plugins are not counted — no count literals)
+- [x] `deploy/opencode.json` ships the agy plugin in `plugins[]` (replaces `opencode-gemini-auth@latest`); `plugins/README.md` documents the new entry
+- [x] `detect_installed_agents` reports `agy` found/missing in banner + summary
+- [x] Config-deploy modes run a non-critical provision step: install offer when missing (official installer, download-then-run), version + login flow when present
+- [x] Interactive runs offer to launch `agy login --no-browser` inline (`-y`/headless print the commands); next-steps cover switching accounts (`agy acp --login --app-data-dir opencode-agent`)
+- [x] `--dry-run` previews the step without executing anything
+- [x] Pin test asserts the `plugins[]` agy entry survives every deploy-time writer (pattern: `test_browser_plugin_pin.bats`)
+- [x] Any service restart rides the shared `service_restart_allowed` gate (#767 contract) — the provision step performs no restarts of its own
+- [x] `plugins/README.md` and setup.sh help text stay consistent (plugins are not counted — no count literals)
 
 ## Dependency & Consumer Map
 
