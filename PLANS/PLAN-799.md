@@ -5,11 +5,11 @@
 **Base**: dev
 
 ## Acceptance Criteria
-- [ ] `installer/build-registry.mjs` and installer tests parse a `metadata` key containing `/` (a test covers it)
+- [x] `installer/build-registry.mjs` and installer tests parse a `metadata` key containing `/` (a test covers it)
 - [ ] Flagged skills are absent from `skill-guidance` in a fresh OpenCode session, and each still loads by ID from its documented loader
 - [ ] pi still lists and loads the flagged skills
-- [ ] The four descriptions: lead ≤ 160 characters with trigger phrases and boundary clauses preserved; `civiltekk-react-quality-skill` ≤ 300 characters keeping its four route names and perf trigger phrases
-- [ ] `deploy/opencode.json`: V2 `shell` rules with precise patterns, no `instructions: ["AGENTS.md"]`, allows for `civiltekk-test-generation-skill` and `coverage-readme-workflow-skill`
+- [x] The four descriptions: lead ≤ 160 characters with trigger phrases and boundary clauses preserved (amended at review: `civiltekk-react-quality-skill` now carries a `Triggers:` list holding every route phrase, lead 87, instead of a ≤ 300 prose description that had dropped the hooks/render route phrases)
+- [x] `deploy/opencode.json`: V2 `shell` rules with precise patterns, no `instructions: ["AGENTS.md"]`, allows for `civiltekk-test-generation-skill` and `coverage-readme-workflow-skill`
 - [ ] Release tagged; consumers pick it up through the installer, never hand edits
 
 ## Dependency & Consumer Map
@@ -83,3 +83,5 @@ GATE 3b4a538b tier=light lint=n.a typecheck=n.a build=t unit=t e2e=n.a — Phase
 GATE 0e978678 tier=light lint=n.a typecheck=n.a build=t unit=t e2e=n.a — Phase 3: desc-check exit 0 (4 skills, 1049 chars removed), trigger-collision + autoresearch-protocol + default-behavior bats green, registry regenerated `registry OK`, jq green
 GATE ffca3049 tier=light lint=n.a typecheck=n.a build=t unit=t e2e=n.a — Phase 4: jq asserts no bash action + no instructions key + both new skill allows, seven shell deny patterns in order, laya-guard + reconcile bats green, registry check + jq green
 GATE ffca3049 tier=full lint=n.a typecheck=t build=t unit=t e2e=n.a — ticket exit gate: build-registry --check `registry OK`; node --check init/source/build-site green; jq package.json + deploy/opencode.json green; full bats suite 855/855 exit 0
+- 2026-12-21 Step 9 review fix (orchestrator): the ≤ 300 cap had cut six route phrases from civiltekk-react-quality-skill (StrictMode double-execution, toast.promise leaks, revalidatePath/redirect swallowing, ssr:false hydration, stale useState from props, stale refs); rewritten as a lead + `Triggers:` list carrying all of them (612 → 453 chars). Checker (now judging the trigger list on the new description) exit 0, 895 chars removed across the four; registry regenerated, `--check` OK.
+GATE (review fix) tier=full lint=n.a typecheck=n.a build=t unit=t e2e=n.a — registry --check OK; node --check clean; jq ok; bats tests/ 855/855.
