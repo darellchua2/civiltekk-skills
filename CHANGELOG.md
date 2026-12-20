@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [22.3.0](https://github.com/darellchua2/civiltekk-skills/compare/v22.2.0...v22.3.0) (2026-12-20)
+
+### Features
+
+* **skills:** hide by-name-only skills from the OpenCode skill list ([#801](https://github.com/darellchua2/civiltekk-skills/issues/801)) ([1364418](https://github.com/darellchua2/civiltekk-skills/commit/1364418ed61ba331619815c0d5cedf8656e61de7)), closes [#799](https://github.com/darellchua2/civiltekk-skills/issues/799) [betekk/canvastekk-frontend-nextjs#5309](https://github.com/betekk/canvastekk-frontend-nextjs/issues/5309) [#5309](https://github.com/darellchua2/civiltekk-skills/issues/5309)
+
+### Bug Fixes
+
+* **installer:** allow-only project rules in a repo with its own config ([#802](https://github.com/darellchua2/civiltekk-skills/issues/802)) ([787ff6f](https://github.com/darellchua2/civiltekk-skills/commit/787ff6f5e0d892f09aa6d42e4692ae365152f67c)), closes [#800](https://github.com/darellchua2/civiltekk-skills/issues/800) [#800](https://github.com/darellchua2/civiltekk-skills/issues/800)
+
 ## [22.2.0](https://github.com/darellchua2/civiltekk-skills/compare/v22.1.0...v22.2.0) (2026-12-20)
 
 ### Features
