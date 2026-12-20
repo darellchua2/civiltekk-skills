@@ -80,7 +80,7 @@ Phase order follows the map: config lands before the pin test that asserts it; t
     — **Done:** tests/test_agy_plugin_pin.bats added — shipped-config pin, survival through resolver/apply-skill-profile/merge-packs, drop-pin negative fixture (fails with the expected message); failing-before: checker rejects origin/dev's config; files: tests/test_agy_plugin_pin.bats; fixes: none
 
 ### Phase 5: exit gate (full)
-- [ ] **5.1** Full gate on the finished tree: `bash -n` on changed shell files, JSON validation, and the touched-surface bats files (browser pin, agy pin, agent detection, plan executor, install wizard, skills-only parity, menu multipick, setup shim, select items, provider credentials, deploy delegate, count drift)
+- [x] **5.1** Full gate on the finished tree: `bash -n` on changed shell files, JSON validation, and the touched-surface bats files (browser pin, agy pin, agent detection, plan executor, install wizard, skills-only parity, menu multipick, setup shim, select items, provider credentials, deploy delegate, count drift)
     — **Why:** the ticket exit gate is full-tier per the pipeline contract
     — **Done when:** all green; gate memo written for the final SHA
     — **Consumers affected:** none
