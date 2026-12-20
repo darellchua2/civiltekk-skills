@@ -388,21 +388,24 @@ Invoke with ticket refs: `--dry-run` optional, `[base-branch]`,
     §Phase 1 head-class rule); capture the merge
     SHA via `gh pr view -R <owner/name> <num> --json mergeCommit`; report the outcome to the
     main session (merge SHA on success; the failing check names on red).
-    **Red-verdict guard:** a red verdict matches only `statusCheckRollup`
-    conclusions `FAILURE` / `TIMED_OUT` / `CANCELLED` (plus the
-    pending-at-timeout rule below) — `SKIPPED` and `NEUTRAL` are never red
-    (GitHub marks not-applicable jobs `SKIPPED`, so docs-only PRs carry them
-    in the rollup and stay green). A green watch (exit 0) proceeds to merge
-    even when the rollup contains `SKIPPED` entries — exit 0 remains the
-    primary green signal. When the watch exits non-zero with checks
-    reported, classify before declaring red:
+    **Red-verdict guard — the rollup authorizes the merge, never the exit
+    code alone.** Whatever the watch's exit status, count the red
+    `statusCheckRollup` conclusions before any merge:
 
     ```bash
-    jq '[.statusCheckRollup[] | select(.conclusion == "FAILURE" or .conclusion == "TIMED_OUT" or .conclusion == "CANCELLED")] | length'
+    gh pr view -R <owner/name> <num> --json statusCheckRollup \
+      | jq '[.statusCheckRollup[] | select(.conclusion == "FAILURE" or .conclusion == "TIMED_OUT" or .conclusion == "CANCELLED")] | length'
     ```
 
-    Nonzero count → red; zero → not red — report for manual verdict rather
-    than auto-merge (the green watch, not the count, authorizes merging).
+    Merge only when the watch exited 0 **and** the count is 0. `gh pr checks
+    --watch` exits 0 on a `CANCELLED` check (gh tallies cancellations apart
+    from failures and reads only its failed and pending counts for the exit
+    status), which merged betekk/canvastekk-frontend-nextjs#5239 on
+    2026-12-19 with its test run cancelled. Count above zero → red; zero on
+    a non-zero exit → not red — report for manual verdict rather than
+    auto-merge. `SKIPPED` and `NEUTRAL` are never red (GitHub marks
+    not-applicable jobs `SKIPPED`, so docs-only PRs carry them in the rollup
+    and stay green).
     The `-R <owner/name>` flags are mandatory — the watcher runs
     unattended, so prose scoping rules elsewhere never reach it (session
     repo ≠ ticket repo for `repo/KEY` tickets).
