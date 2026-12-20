@@ -344,6 +344,7 @@ PEONPING_ONLY=false       # --peonping (sound-notification installer only)
 INSTALL_DESKTOP=false     # --install-desktop (OpenCode Desktop installer, OS-gated)
 DOCTOR_ONLY=false         # --doctor (print-only opencode install inventory)
 PEONPING_ADDON=false      # peonping as an add-on step on a config-deploy base (#673)
+PROVISIONED_AGY=false     # agy provision step ran this run (#784 — gates next-steps guidance)
 ENABLE_AUTO_UPDATE=false
 UPDATE_SCHEDULE="manual"
 CHECK_UPDATE_ONLY=false
@@ -3703,6 +3704,74 @@ deploy_plugins() {
     return 0
 }
 
+# Provision the Antigravity CLI (agy) runtime for the opencode-agy-agent
+# plugin (#784): the plugin registers the agy-agent provider, but it stays
+# inert until a signed-in `agy` binary exists on the machine. Non-critical
+# plan step — every failure path warns and returns 0. Performs NO service
+# restarts of its own (#767).
+provision_agy() {
+    echo ""
+    log_info "Setting up the Antigravity CLI (agy)..."
+
+    if [ "$DRY_RUN" = true ]; then
+        if command_exists agy; then
+            echo "[DRY-RUN] agy found — would verify 'agy login --status' and offer the paste-code login"
+        else
+            echo "[DRY-RUN] agy not found — would offer the official installer (https://antigravity.google/cli/install.sh, download-then-run)"
+        fi
+        return 0
+    fi
+
+    if ! command_exists agy; then
+        echo ""
+        echo "  The opencode-agy-agent plugin needs Google's Antigravity CLI (agy)."
+        if prompt_yes_no "Install agy now? (official installer: download then run)" "y"; then
+            local installer
+            installer="$(mktemp "${TMPDIR:-/tmp}/agy-install.XXXXXX")"
+            # Download-then-run, never `curl | sh` (the shipped permissions
+            # deny that pattern); download_file carries retries.
+            if download_file "https://antigravity.google/cli/install.sh" "$installer" && bash "$installer"; then
+                rm -f "$installer"
+                # The installer appends ~/.local/bin to the shell rc, which the
+                # CURRENT shell does not re-read — verify by file, not PATH
+                # (mirrors setup_opencode's install verification).
+                if [ -x "${HOME}/.local/bin/agy" ] || command_exists agy; then
+                    log_success "agy installed"
+                else
+                    log_warn "installer ran but no agy binary found — install manually: https://antigravity.google/docs/install"
+                    return 0
+                fi
+            else
+                log_warn "agy install failed — run it manually: curl -fsSL https://antigravity.google/cli/install.sh -o /tmp/agy-install.sh && bash /tmp/agy-install.sh"
+                return 0
+            fi
+        else
+            log_info "Skipping agy install — the Antigravity Agent provider stays unconfigured until agy is installed"
+            return 0
+        fi
+    fi
+
+    log_info "agy found ($(agy --version 2>/dev/null || echo 'version unknown'))"
+    if agy login --status >/dev/null 2>&1; then
+        log_success "agy is signed in ($(agy login --status 2>&1 | head -1))"
+    else
+        echo "  agy is not signed in. The paste-code login avoids the localhost-callback"
+        echo "  failure mode: it prints a URL, you approve in a browser, then paste the"
+        echo "  authorization code back into the terminal."
+        if [ -t 0 ] && [ "$AUTO_ACCEPT" = false ] && prompt_yes_no "Run 'agy login --no-browser' now?" "y"; then
+            agy login --no-browser || log_warn "agy login did not complete — re-run: agy login --no-browser"
+        else
+            log_info "Sign in later with: agy login --no-browser"
+        fi
+        agy login --status >/dev/null 2>&1 || log_warn "agy still unsigned in — the Antigravity Agent provider lists no models until 'agy login' completes"
+    fi
+    # One active Google account per app-data-dir — this is how you switch the
+    # account the plugin uses (reconnecting in opencode alone never re-prompts).
+    log_info "Multiple accounts: switch with 'agy acp --login --app-data-dir opencode-agent'"
+    PROVISIONED_AGY=true
+    return 0
+}
+
 # ─────────────────────────────────────────────────────────────────────────────
 # AGENT DEPLOYMENT (v2.0 — resolver-driven)
 # ─────────────────────────────────────────────────────────────────────────────
@@ -3978,6 +4047,7 @@ build_plan() {
         else
             PLAN_STEPS+=("true|agents|Deploy agents|deploy_agents")
             PLAN_STEPS+=("true|plugins|Deploy plugins|deploy_plugins")
+            PLAN_STEPS+=("false|provision-agy|Provision the agy CLI (Antigravity)|provision_agy")
         fi
         PLAN_STEPS+=("false|init-symlink|Install civiltekk-init shim (+opencode-init compat)|setup_opencode_init_symlink")
         PLAN_STEPS+=("false|setup-symlink|Install civiltekk-setup shim (+opencode-setup compat)|setup_opencode_setup_symlink")
@@ -4006,6 +4076,7 @@ build_plan() {
         else
             PLAN_STEPS+=("true|agents|Deploy agents|deploy_agents")
             PLAN_STEPS+=("true|plugins|Deploy plugins|deploy_plugins")
+            PLAN_STEPS+=("false|provision-agy|Provision the agy CLI (Antigravity)|provision_agy")
         fi
         PLAN_STEPS+=("false|init-symlink|Install civiltekk-init shim (+opencode-init compat)|setup_opencode_init_symlink")
         PLAN_STEPS+=("false|setup-symlink|Install civiltekk-setup shim (+opencode-setup compat)|setup_opencode_setup_symlink")
@@ -5279,6 +5350,15 @@ print_next_steps() {
     echo ""
     echo "  Auth: opencode mcp auth atlassian / opencode mcp auth github"
     echo ""
+    # agy (Antigravity) guidance — only when relevant (#784): the provision
+    # step ran this run, or agy is installed and signed-in guidance applies.
+    if [ "$PROVISIONED_AGY" = true ] || [ "${AGY_INSTALLED:-false}" = true ]; then
+        echo "  Antigravity (agy): sign in with 'agy login --no-browser' (paste-code — no"
+        echo "  localhost callback), then in opencode: opencode auth login → Google →"
+        echo "  \"Sign in with Google (agy)\". Switch accounts:"
+        echo "  agy acp --login --app-data-dir opencode-agent"
+        echo ""
+    fi
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     echo "                     📚 Documentation"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

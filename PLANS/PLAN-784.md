@@ -56,15 +56,17 @@ Phase order follows the map: config lands before the pin test that asserts it; t
     — **Done:** roster pin updated to seven agents; base counterexample shows 6 rows (updated -eq 7 fails on base), new tree shows 7; no stale test-name refs; files: tests/test_agent_detection_seed.bats; fixes: none
 
 ### Phase 3: provision step + plan wiring + next-steps
-- [ ] **3.1** Add `provision_agy()` (defined after `deploy_plugins()`): dry-run previews and returns; agy missing → offer official-installer install via `download_file` then `bash` (never `curl | sh`), verify `~/.local/bin/agy`; agy present → print version, verify `agy login --status`, and on an interactive TTY offer to run `agy login --no-browser` inline; `-y`/headless print the exact commands; non-fatal on every failure path; no service restart of its own (#767)
+- [x] **3.1** Add `provision_agy()` (defined after `deploy_plugins()`): dry-run previews and returns; agy missing → offer official-installer install via `download_file` then `bash` (never `curl | sh`), verify `~/.local/bin/agy`; agy present → print version, verify `agy login --status`, and on an interactive TTY offer to run `agy login --no-browser` inline; `-y`/headless print the exact commands; non-fatal on every failure path; no service restart of its own (#767)
     — **Why:** the plugin is inert without the agy runtime + sign-in — this is the ticket's core end-user setup flow (install → login → switch-account hint)
     — **Done when:** `bash -n` passes; a sourced dry-run prints the preview and executes nothing; the multi-account hint (`agy acp --login --app-data-dir opencode-agent`) is printed alongside the login guidance
     — **Consumers affected:** `build_plan` (3.2), `print_next_steps` (3.3)
-- [ ] **3.2** Wire `PLAN_STEPS+=("false|provision-agy|Provision the agy CLI (Antigravity)|provision_agy")` into both config-deploy branches (skills-only and full), immediately after each `Deploy plugins` step; the `--select` branch is intentionally untouched (picker-driven, repo-owned TS plugins only)
+    — **Done:** provision_agy() added (dry-run previews; download-then-run installer offer; login-status verify; interactive paste-code login offer; multi-account hint; no self-restarts); files: deploy/setup.sh; fixes: none
+- [x] **3.2** Wire `PLAN_STEPS+=("false|provision-agy|Provision the agy CLI (Antigravity)|provision_agy")` into both config-deploy branches (skills-only and full), immediately after each `Deploy plugins` step; the `--select` branch is intentionally untouched (picker-driven, repo-owned TS plugins only)
     — **Why:** the step must ride the same modes that deploy the config carrying the plugin
     — **Done when:** `build_plan` under `SKILLS_ONLY=true` and under full both list the step after plugins; step is non-critical in both
     — **Consumers affected:** `test_install_wizard.bats` step-count assertions (bump +1 for affected modes), `test_skills_only_parity.bats` expected list, presence-based greps in `test_plan_executor.bats` / `test_menu_multipick.bats` / `test_setup_shim.bats` / `test_select_items.bats` / `test_provider_credentials.bats` (verified unaffected)
-- [ ] **3.3** Extend `print_next_steps` with an agy block (login, `opencode auth login` → Google → "Sign in with Google (agy)", account-switch hint), printed only when the provision step ran or `AGY_INSTALLED=true`
+    — **Done:** provision-agy step wired after plugins in both config-deploy branches (select branch untouched); wizard pins proved parity-based (wizard-vs-flag equality) and parity test presence-based — no test edits needed, all 10 consumer suites green; files: deploy/setup.sh; fixes: none
+- [x] **3.3** Extend `print_next_steps` with an agy block (login, `opencode auth login` → Google → "Sign in with Google (agy)", account-switch hint), printed only when the provision step ran or `AGY_INSTALLED=true`
     — **Why:** the epilogue is where the ticket's connect-guidance AC lives
     — **Done when:** a skills-only dry-run summary shows the block; a run with agy absent from the machine shows no agy next-steps noise beyond the probe row
     — **Consumers affected:** none
@@ -87,6 +89,8 @@ Phase order follows the map: config lands before the pin test that asserts it; t
 
 GATE 60c01c5e tier=light lint=t typecheck=- build=- unit=t e2e=-
 LOG phase2: agy model delegation unavailable (two silent subagent idles) — implemented inline per arm-fallback rule
+LOG phase2→3: the phase-2 memo-fix amend raced its own push (non-FF rejected; no force-push) — the restored append-only Trace rides this phase-3 commit
+GATE c4657686 tier=light lint=t typecheck=- build=- unit=t e2e=-
 
 ## Technical Notes
 
