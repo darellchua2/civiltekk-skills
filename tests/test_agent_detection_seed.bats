@@ -20,14 +20,14 @@ seed_env() {
   fi
 }
 
-@test "detection_lists_all_six_agents" {
+@test "detection_lists_all_seven_agents" {
   local d count
   d="$(mktemp -d)"
   # Locale-safe: (✓|✗) alternation byte-matches where a [✓✗] class would
-  # not under LC_ALL=C; count pinned at exactly 6 (a lone grep -c in the
+  # not under LC_ALL=C; count pinned at exactly 7 (a lone grep -c in the
   # last pipeline position only asserts >= 1).
-  count=$(HOME="$d" PATH="$d/emptybin:$PATH" bash -c "source '$SETUP_SH' >/dev/null 2>&1; detect_installed_agents" 2>/dev/null | grep -cE '^  (✓|✗) (opencode|pi|codex|claude|kimi|kilo): ')
-  [ "$count" -eq 6 ]
+  count=$(HOME="$d" PATH="$d/emptybin:$PATH" bash -c "source '$SETUP_SH' >/dev/null 2>&1; detect_installed_agents" 2>/dev/null | grep -cE '^  (✓|✗) (opencode|pi|codex|claude|kimi|kilo|agy): ')
+  [ "$count" -eq 7 ]
   rm -rf "$d"
 }
 

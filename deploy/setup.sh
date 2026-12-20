@@ -2237,16 +2237,21 @@ agent_report() {
 # Binary probe OR config-dir fallback: an installed-but-off-PATH agent still
 # reports (and still seeds — the config dir is where the seed writes).
 detect_installed_agents() {
-    local opencode_ok=false pi_ok=false codex_ok=false claude_ok=false kimi_ok=false kilo_ok=false
+    local opencode_ok=false pi_ok=false codex_ok=false claude_ok=false kimi_ok=false kilo_ok=false agy_ok=false
     command_exists opencode && opencode_ok=true
     { command_exists pi || [ -d "${HOME}/.pi/agent" ]; } && pi_ok=true
     { command_exists codex || [ -d "${HOME}/.codex" ]; } && codex_ok=true
     { command_exists claude || [ -d "${HOME}/.claude" ]; } && claude_ok=true
     [ -d "${HOME}/.kimi-code" ] && kimi_ok=true
     { [ -d "${HOME}/.kilo" ] || [ -d "${HOME}/.config/kilo" ]; } && kilo_ok=true
+    # Binary probe OR config-dir fallback: agy installs to ~/.local/bin but its
+    # credentials live under ~/.gemini/antigravity-cli — an installed-but-off-PATH
+    # agy still reports (same pattern as pi/codex above).
+    { command_exists agy || [ -d "${HOME}/.gemini/antigravity-cli" ]; } && agy_ok=true
 
     PI_INSTALLED="$pi_ok"
     CODEX_INSTALLED="$codex_ok"
+    AGY_INSTALLED="$agy_ok"
 
     echo "Coding Agents Detected:"
     agent_report "opencode" "$opencode_ok"
@@ -2255,6 +2260,7 @@ detect_installed_agents() {
     agent_report "claude" "$claude_ok"
     agent_report "kimi" "$kimi_ok"
     agent_report "kilo" "$kilo_ok"
+    agent_report "agy" "$agy_ok"
     return 0
 }
 

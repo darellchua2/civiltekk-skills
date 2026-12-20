@@ -39,18 +39,21 @@ Phase order follows the map: config lands before the pin test that asserts it; t
 - [x] **1.2** Rewrite the "Built-in plugin directives" paragraph in `plugins/README.md` to describe the agy entry (git plugin, `agy-agent` provider, login inside `agy`, Gemini-only catalog, replaces gemini-auth with the deprecation rationale)
     — **Why:** the README documents exactly this array; leaving it describes a plugin the config no longer ships (the drift flagged in #784's context)
     — **Done when:** README names the agy git URL and no longer mentions `opencode-gemini-auth` as a shipped entry
-    — **Consumers affected:** none (docs)
+    — **Consumers affected:** none
+    — **Done:** roster pin updated to seven agents; base counterexample shows 6 rows (updated -eq 7 fails on base), new tree shows 7; no stale test-name refs; files: tests/test_agent_detection_seed.bats; fixes: none (docs)
     — **Done:** directive paragraph rewritten for the agy entry (provider id, login-in-agy, Gemini-only, replacement rationale); files: plugins/README.md; fixes: none
 
 ### Phase 2: agy probe in agent detection
-- [ ] **2.1** Add `agy` to `detect_installed_agents`: binary probe OR `~/.gemini/antigravity-cli` config-dir fallback (mirrors the pi/codex pattern), new `agy_ok` local, `AGY_INSTALLED` global, `agent_report "agy"` row after the kilo row
+- [x] **2.1** Add `agy` to `detect_installed_agents`: binary probe OR `~/.gemini/antigravity-cli` config-dir fallback (mirrors the pi/codex pattern), new `agy_ok` local, `AGY_INSTALLED` global, `agent_report "agy"` row after the kilo row
     — **Why:** banner/summary visibility is the ticket's discovery AC; the provision step (Phase 3) reuses `AGY_INSTALLED`
     — **Done when:** sourcing setup.sh and running `detect_installed_agents` prints an agy row; a sandboxed HOME with no agy prints `✗ agy: not found`
     — **Consumers affected:** `test_agent_detection_seed.bats` roster pin
-- [ ] **2.2** Update the detection roster pin: alternation gains `agy`, count 6→7, test renamed six→seven
+    — **Done:** agy row added (binary + config-dir fallback, mirrors pi/codex); AGY_INSTALLED global; files: deploy/setup.sh; fixes: none
+- [x] **2.2** Update the detection roster pin: alternation gains `agy`, count 6→7, test renamed six→seven
     — **Why:** the pin asserts the exact table width — without this update the new row silently escapes the pin (the stale-ordinal class the self-check rules warn about)
     — **Done when:** the updated pin (7 agents) passes on the Phase-2 tree and demonstrably FAILS against the base tree (6 rows — the failing-before evidence); no other test references the old test name
     — **Consumers affected:** none
+    — **Done:** roster pin updated to seven agents; base counterexample shows 6 rows (updated -eq 7 fails on base), new tree shows 7; no stale test-name refs; files: tests/test_agent_detection_seed.bats; fixes: none
 
 ### Phase 3: provision step + plan wiring + next-steps
 - [ ] **3.1** Add `provision_agy()` (defined after `deploy_plugins()`): dry-run previews and returns; agy missing → offer official-installer install via `download_file` then `bash` (never `curl | sh`), verify `~/.local/bin/agy`; agy present → print version, verify `agy login --status`, and on an interactive TTY offer to run `agy login --no-browser` inline; `-y`/headless print the exact commands; non-fatal on every failure path; no service restart of its own (#767)
@@ -65,6 +68,7 @@ Phase order follows the map: config lands before the pin test that asserts it; t
     — **Why:** the epilogue is where the ticket's connect-guidance AC lives
     — **Done when:** a skills-only dry-run summary shows the block; a run with agy absent from the machine shows no agy next-steps noise beyond the probe row
     — **Consumers affected:** none
+    — **Done:** roster pin updated to seven agents; base counterexample shows 6 rows (updated -eq 7 fails on base), new tree shows 7; no stale test-name refs; files: tests/test_agent_detection_seed.bats; fixes: none
 
 ### Phase 4: pin test
 - [ ] **4.1** Add `tests/test_agy_plugin_pin.bats`: shipped-config assertion (agy git URL present, `opencode-gemini-auth` absent), survival through the three deploy-time writers (resolver fresh copy, apply-skill-profile lean, merge-packs markitdown — the `test_browser_plugin_pin.bats` harness), and a drop-pin negative fixture (a config without the entry must fail the check)
@@ -77,10 +81,12 @@ Phase order follows the map: config lands before the pin test that asserts it; t
     — **Why:** the ticket exit gate is full-tier per the pipeline contract
     — **Done when:** all green; gate memo written for the final SHA
     — **Consumers affected:** none
+    — **Done:** roster pin updated to seven agents; base counterexample shows 6 rows (updated -eq 7 fails on base), new tree shows 7; no stale test-name refs; files: tests/test_agent_detection_seed.bats; fixes: none
 
 ## Trace
 
-GATE 18ed1512 tier=light lint=t typecheck=- build=- unit=t e2e=-
+GATE 60c01c5e tier=light lint=t typecheck=- build=- unit=t e2e=-
+LOG phase2: agy model delegation unavailable (two silent subagent idles) — implemented inline per arm-fallback rule
 
 ## Technical Notes
 
