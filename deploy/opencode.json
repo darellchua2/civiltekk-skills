@@ -26,18 +26,38 @@
       "effect": "allow"
     },
     {
-      "action": "bash",
-      "resource": "git push --force*",
+      "action": "shell",
+      "resource": "git push --force *",
       "effect": "deny"
     },
     {
-      "action": "bash",
-      "resource": "rm -rf /*",
+      "action": "shell",
+      "resource": "git push -f *",
       "effect": "deny"
     },
     {
-      "action": "bash",
-      "resource": "curl * | sh",
+      "action": "shell",
+      "resource": "git push * --force",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rm -rf / *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rm -rf /?",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "sh",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "bash",
       "effect": "deny"
     },
     {
@@ -381,6 +401,16 @@
       "effect": "allow"
     },
     {
+      "action": "skill",
+      "resource": "civiltekk-test-generation-skill",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "coverage-readme-workflow-skill",
+      "effect": "allow"
+    },
+    {
       "action": "codegraph*",
       "resource": "*",
       "effect": "allow"
@@ -412,9 +442,6 @@
     }
   ],
   "plugins": ["opencode.browser", "git+https://github.com/NeuralNomadsAI/opencode-agy-agent.git#main"],
-  "instructions": [
-    "AGENTS.md"
-  ],
   "media": {
     "image": {
       "max_width": 6000,
