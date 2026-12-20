@@ -7,6 +7,10 @@ startup, waits up to `--marker-timeout` seconds for the marker, then closes
 the session and terminates agy. Never sends `session/prompt` (uses zero
 model quota).
 
+Portable across Linux, macOS and Windows (Git-Bash/WSL launches from
+deploy/setup.ps1): agy's stdout is drained by a reader thread into a queue,
+because select() on pipes is unsupported on Windows.
+
 Exit codes:
   0  Session MCP server launched (marker file appeared)
   2  `session/new` succeeded, but agy did not launch the MCP server in time
@@ -18,31 +22,57 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import select
+import queue
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 EXIT_LAUNCHED = 0
 EXIT_NOT_LAUNCHED = 2
 EXIT_UNAVAILABLE = 3
 
+_EOF = object()
+
+
+def _is_runnable(path: str) -> bool:
+    return os.path.isfile(path) and os.access(path, os.X_OK)
+
+
+def agy_candidates() -> List[str]:
+    """Install locations checked after PATH, in the plugin's order.
+
+    Mirrors opencode-agy-agent's own lookup: AGY_PATH wins, then the
+    platform default (%LOCALAPPDATA%\\agy\\bin\\agy.exe on Windows,
+    ~/.local/bin/agy elsewhere).
+    """
+    home = os.path.expanduser("~")
+    local_app = os.environ.get("LOCALAPPDATA") or os.path.join(
+        home, "AppData", "Local"
+    )
+    return [
+        os.path.join(home, ".local", "bin", "agy"),
+        os.path.join(home, ".local", "bin", "agy.exe"),
+        os.path.join(local_app, "agy", "bin", "agy.exe"),
+    ]
+
 
 def find_agy(explicit: Optional[str] = None) -> Optional[str]:
-    """Locate the agy binary on PATH or ~/.local/bin/agy."""
+    """Locate agy: --agy-bin, then AGY_PATH, then PATH, then install dirs."""
     if explicit:
-        if os.path.isfile(explicit) and os.access(explicit, os.X_OK):
-            return explicit
-        return None
+        return explicit if _is_runnable(explicit) else None
+    env_path = os.environ.get("AGY_PATH")
+    if env_path and _is_runnable(env_path):
+        return env_path
     on_path = shutil.which("agy")
     if on_path:
         return on_path
-    local_bin = os.path.expanduser("~/.local/bin/agy")
-    if os.path.isfile(local_bin) and os.access(local_bin, os.X_OK):
-        return local_bin
+    for candidate in agy_candidates():
+        if _is_runnable(candidate):
+            return candidate
     return None
 
 
@@ -53,6 +83,31 @@ def send_jsonrpc(proc: subprocess.Popen, payload: Dict[str, Any]) -> None:
     line = (json.dumps(payload, separators=(",", ":")) + "\n").encode("utf-8")
     proc.stdin.write(line)
     proc.stdin.flush()
+
+
+def start_reader(proc: subprocess.Popen) -> "queue.Queue[Any]":
+    """Drain agy stdout on a daemon thread; parsed dicts, then _EOF."""
+    inbox: "queue.Queue[Any]" = queue.Queue()
+
+    def pump() -> None:
+        assert proc.stdout is not None
+        try:
+            for raw in iter(proc.stdout.readline, b""):
+                text = raw.decode("utf-8", errors="replace").strip()
+                if not text:
+                    continue
+                try:
+                    msg = json.loads(text)
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(msg, dict):
+                    inbox.put(msg)
+        except (OSError, ValueError):
+            pass
+        inbox.put(_EOF)
+
+    threading.Thread(target=pump, name="agy-stdout", daemon=True).start()
+    return inbox
 
 
 def handle_incoming_message(proc: subprocess.Popen, msg: Dict[str, Any]) -> None:
@@ -68,81 +123,62 @@ def handle_incoming_message(proc: subprocess.Popen, msg: Dict[str, Any]) -> None
         )
 
 
+def next_message(inbox: "queue.Queue[Any]", deadline: float) -> Any:
+    """Return the next message, _EOF, or None when the deadline passes."""
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        return None
+    try:
+        return inbox.get(timeout=min(0.1, remaining))
+    except queue.Empty:
+        return None
+
+
 def read_until_response(
     proc: subprocess.Popen,
-    stdout_fd: int,
-    buf: bytearray,
+    inbox: "queue.Queue[Any]",
     target_id: int,
     deadline: float,
 ) -> Optional[Dict[str, Any]]:
-    """Read newline-delimited JSON-RPC messages until target_id or deadline/EOF."""
+    """Service agy messages until the response to target_id, EOF or deadline."""
     while time.monotonic() < deadline:
-        # Drain any complete lines already buffered before waiting on select.
-        while b"\n" in buf:
-            raw_line, _, rest = buf.partition(b"\n")
-            buf[:] = rest
-            text = raw_line.decode("utf-8", errors="replace").strip()
-            if not text:
-                continue
-            try:
-                msg = json.loads(text)
-            except json.JSONDecodeError:
-                continue
-            if not isinstance(msg, dict):
-                continue
-            handle_incoming_message(proc, msg)
-            if msg.get("id") == target_id and "method" not in msg:
-                return msg
-
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            break
-        ready, _, _ = select.select([stdout_fd], [], [], min(0.1, remaining))
-        if not ready:
-            if proc.poll() is not None:
-                return None
-            continue
-        chunk = os.read(stdout_fd, 4096)
-        if not chunk:
+        msg = next_message(inbox, deadline)
+        if msg is _EOF:
             return None
-        buf.extend(chunk)
+        if msg is None:
+            continue
+        handle_incoming_message(proc, msg)
+        if msg.get("id") == target_id and "method" not in msg:
+            return msg
     return None
+
+
+def marker_written(marker_path: str) -> bool:
+    return os.path.isfile(marker_path) and os.path.getsize(marker_path) > 0
 
 
 def wait_for_marker(
     proc: subprocess.Popen,
-    stdout_fd: int,
-    buf: bytearray,
+    inbox: "queue.Queue[Any]",
     marker_path: str,
     marker_deadline: float,
     hard_deadline: float,
 ) -> bool:
     """Poll for the marker file while continuing to service agy requests."""
     deadline = min(marker_deadline, hard_deadline)
+    eof = False
     while time.monotonic() < deadline:
-        if os.path.isfile(marker_path) and os.path.getsize(marker_path) > 0:
+        if marker_written(marker_path):
             return True
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            break
-        ready, _, _ = select.select([stdout_fd], [], [], min(0.1, remaining))
-        if ready:
-            chunk = os.read(stdout_fd, 4096)
-            if chunk:
-                buf.extend(chunk)
-                while b"\n" in buf:
-                    raw_line, _, rest = buf.partition(b"\n")
-                    buf[:] = rest
-                    text = raw_line.decode("utf-8", errors="replace").strip()
-                    if not text:
-                        continue
-                    try:
-                        msg = json.loads(text)
-                    except json.JSONDecodeError:
-                        continue
-                    if isinstance(msg, dict):
-                        handle_incoming_message(proc, msg)
-    return os.path.isfile(marker_path) and os.path.getsize(marker_path) > 0
+        if eof:
+            time.sleep(min(0.1, max(0.0, deadline - time.monotonic())))
+            continue
+        msg = next_message(inbox, deadline)
+        if msg is _EOF:
+            eof = True
+        elif msg is not None:
+            handle_incoming_message(proc, msg)
+    return marker_written(marker_path)
 
 
 def run_probe(
@@ -154,6 +190,7 @@ def run_probe(
     temp_dir = tempfile.mkdtemp(prefix="civiltekk-agy-probe-")
     marker_path = os.path.join(temp_dir, "mcp-launched.marker")
     proc: Optional[subprocess.Popen] = None
+    inbox: "Optional[queue.Queue[Any]]" = None
     session_id: Optional[str] = None
     hard_deadline = time.monotonic() + hard_timeout
 
@@ -173,9 +210,7 @@ def run_probe(
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
         )
-        assert proc.stdout is not None
-        stdout_fd = proc.stdout.fileno()
-        buf = bytearray()
+        inbox = start_reader(proc)
 
         # 1. initialize
         send_jsonrpc(
@@ -197,7 +232,7 @@ def run_probe(
                 },
             },
         )
-        init_resp = read_until_response(proc, stdout_fd, buf, 1, hard_deadline)
+        init_resp = read_until_response(proc, inbox, 1, hard_deadline)
         if init_resp is None or "error" in init_resp:
             print("unavailable: agy ACP initialize failed or timed out")
             return EXIT_UNAVAILABLE
@@ -222,7 +257,7 @@ def run_probe(
                 },
             },
         )
-        sess_resp = read_until_response(proc, stdout_fd, buf, 2, hard_deadline)
+        sess_resp = read_until_response(proc, inbox, 2, hard_deadline)
         if sess_resp is None or "error" in sess_resp:
             print("unavailable: agy ACP session/new failed or timed out")
             return EXIT_UNAVAILABLE
@@ -234,8 +269,7 @@ def run_probe(
         # 3. Wait for marker file (never send session/prompt)
         launched = wait_for_marker(
             proc,
-            stdout_fd,
-            buf,
+            inbox,
             marker_path,
             time.monotonic() + marker_timeout,
             hard_deadline,
@@ -252,7 +286,7 @@ def run_probe(
         return EXIT_UNAVAILABLE
     finally:
         if proc is not None:
-            if session_id and proc.poll() is None:
+            if session_id and inbox is not None and proc.poll() is None:
                 try:
                     send_jsonrpc(
                         proc,
@@ -263,14 +297,12 @@ def run_probe(
                             "params": {"sessionId": session_id},
                         },
                     )
-                    if proc.stdout is not None:
-                        read_until_response(
-                            proc,
-                            proc.stdout.fileno(),
-                            bytearray(),
-                            3,
-                            min(time.monotonic() + 1.0, hard_deadline),
-                        )
+                    read_until_response(
+                        proc,
+                        inbox,
+                        3,
+                        min(time.monotonic() + 1.0, hard_deadline),
+                    )
                 except (OSError, BrokenPipeError):
                     pass
             if proc.poll() is None:
@@ -280,16 +312,14 @@ def run_probe(
                 except subprocess.TimeoutExpired:
                     proc.kill()
                     proc.wait(timeout=2.0)
-            if proc.stdin is not None:
-                try:
-                    proc.stdin.close()
-                except OSError:
-                    pass
-            if proc.stdout is not None:
-                try:
-                    proc.stdout.close()
-                except OSError:
-                    pass
+            for stream in (proc.stdin, proc.stdout):
+                if stream is not None:
+                    try:
+                        stream.close()
+                    except OSError:
+                        pass
+        # Windows holds a lock on the marker until the MCP child exits; a
+        # leftover temp dir is harmless, so cleanup stays best-effort.
         shutil.rmtree(temp_dir, ignore_errors=True)
 
 
@@ -300,7 +330,10 @@ def main() -> int:
     parser.add_argument(
         "--agy-bin",
         default=None,
-        help="Optional explicit path to agy binary (defaults to PATH or ~/.local/bin/agy)",
+        help=(
+            "Optional explicit path to agy binary (defaults to AGY_PATH, PATH, "
+            "~/.local/bin/agy or %%LOCALAPPDATA%%\\agy\\bin\\agy.exe)"
+        ),
     )
     parser.add_argument(
         "--marker-timeout",
@@ -318,7 +351,10 @@ def main() -> int:
 
     agy_bin = find_agy(args.agy_bin)
     if not agy_bin:
-        print("unavailable: agy binary not found on PATH or ~/.local/bin/agy")
+        print(
+            "unavailable: agy binary not found (AGY_PATH, PATH, ~/.local/bin/agy, "
+            "%LOCALAPPDATA%\\agy\\bin\\agy.exe)"
+        )
         return EXIT_UNAVAILABLE
 
     return run_probe(agy_bin, args.marker_timeout, args.hard_timeout)

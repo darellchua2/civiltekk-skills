@@ -3705,6 +3705,50 @@ deploy_plugins() {
     return 0
 }
 
+# True only for native-Windows bash (Git-Bash/MSYS/Cygwin), where agy is the
+# Windows build. Deliberately NOT is_windows: that also matches WSL, which
+# runs the Linux agy from install.sh (#792).
+agy_windows_host() {
+    case "$(uname -s)" in
+        MINGW*|MSYS*|CYGWIN*|Windows*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+# Print the agy command to run, or nothing when agy is absent (#792). Order
+# mirrors opencode-agy-agent's own lookup: AGY_PATH, then PATH, then the
+# platform install dir — ~/.local/bin/agy (install.sh) or, under Git-Bash on
+# Windows, %LOCALAPPDATA%\agy\bin\agy.exe (install.ps1).
+resolve_agy_cmd() {
+    if [ -n "${AGY_PATH:-}" ] && [ -x "$AGY_PATH" ]; then
+        echo "$AGY_PATH"
+        return 0
+    fi
+    if command_exists agy; then
+        echo "agy"
+        return 0
+    fi
+    local candidate local_app
+    for candidate in "${HOME}/.local/bin/agy" "${HOME}/.local/bin/agy.exe"; do
+        if [ -x "$candidate" ]; then
+            echo "$candidate"
+            return 0
+        fi
+    done
+    if agy_windows_host; then
+        local_app="${LOCALAPPDATA:-${HOME}/AppData/Local}"
+        if command_exists cygpath; then
+            local_app="$(cygpath -u "$local_app" 2>/dev/null || echo "$local_app")"
+        fi
+        candidate="${local_app}/agy/bin/agy.exe"
+        if [ -x "$candidate" ]; then
+            echo "$candidate"
+            return 0
+        fi
+    fi
+    return 1
+}
+
 # Detect the conflicting Antigravity plugin (@anthonyhaussman/opencode-agy-auth
 # in deployed plugins[] or global `opencode-bridge` in `agy plugin list`).
 # Warn-only (#792): prints exact removal steps, never edits user config and
@@ -3713,11 +3757,7 @@ check_agy_conflicting_plugin() {
     local has_npm_plugin=false
     local has_agy_bridge=false
     local agy_cmd=""
-    if command_exists agy; then
-        agy_cmd="agy"
-    elif [ -x "${HOME}/.local/bin/agy" ]; then
-        agy_cmd="${HOME}/.local/bin/agy"
-    fi
+    agy_cmd="$(resolve_agy_cmd)" || agy_cmd=""
 
     if [ -f "$CONFIG_FILE" ]; then
         if [ -z "${PYTHON_BIN:-}" ]; then
@@ -3771,8 +3811,18 @@ run_agy_mcp_selftest() {
         return 0
     fi
 
+    # Pass the binary provision_agy resolved so the probe tests the same agy.
+    # Windows Python cannot open MSYS paths (/c/Users/...), so convert them.
+    local agy_bin="${1:-}" probe_args=()
+    if [ -n "$agy_bin" ] && [ "$agy_bin" != "agy" ]; then
+        if agy_windows_host && command_exists cygpath; then
+            agy_bin="$(cygpath -w "$agy_bin" 2>/dev/null || echo "$agy_bin")"
+        fi
+        probe_args=(--agy-bin "$agy_bin")
+    fi
+
     local probe_out rc=0
-    probe_out="$($PYTHON_BIN "$AGY_MCP_SELFTEST_SCRIPT" 2>&1)" || rc=$?
+    probe_out="$($PYTHON_BIN "$AGY_MCP_SELFTEST_SCRIPT" ${probe_args[@]+"${probe_args[@]}"} 2>&1)" || rc=$?
     case "$rc" in
         0)
             log_success "agy MCP self-test passed (session MCP server launched)"
@@ -3800,48 +3850,67 @@ provision_agy() {
     echo ""
     log_info "Setting up the Antigravity CLI (agy)..."
 
+    # Windows (Git-Bash via setup.ps1/setup.cmd) uses Google's PowerShell
+    # installer, which writes %LOCALAPPDATA%\agy\bin\agy.exe; install.sh is
+    # Linux/macOS only. WSL reports Linux and keeps install.sh.
+    local installer_url="https://antigravity.google/cli/install.sh"
+    local manual_install="curl -fsSL https://antigravity.google/cli/install.sh -o /tmp/agy-install.sh && bash /tmp/agy-install.sh"
+    if agy_windows_host; then
+        installer_url="https://antigravity.google/cli/install.ps1"
+        manual_install="(PowerShell) irm https://antigravity.google/cli/install.ps1 -OutFile install.ps1; powershell -ExecutionPolicy Bypass -File .\\install.ps1; del install.ps1"
+    fi
+
     if [ "$DRY_RUN" = true ]; then
-        if command_exists agy || [ -x "${HOME}/.local/bin/agy" ]; then
+        if resolve_agy_cmd >/dev/null; then
             echo "[DRY-RUN] agy found — would verify 'agy login --status', offer paste-code login if needed, run no-prompt ACP MCP self-test ('agy acp --app-data-dir opencode-agent'), and check for conflicting plugins (@anthonyhaussman/opencode-agy-auth / opencode-bridge)"
         else
-            echo "[DRY-RUN] agy not found — would offer the official installer (https://antigravity.google/cli/install.sh, download-then-run), then verify login, run no-prompt ACP MCP self-test, and check for conflicting plugins"
+            echo "[DRY-RUN] agy not found — would offer the official installer (${installer_url}, download-then-run), then verify login, run no-prompt ACP MCP self-test, and check for conflicting plugins"
         fi
         return 0
     fi
 
     local agy_cmd=""
-    if command_exists agy; then
-        agy_cmd="agy"
-    elif [ -x "${HOME}/.local/bin/agy" ]; then
-        agy_cmd="${HOME}/.local/bin/agy"
-    fi
+    agy_cmd="$(resolve_agy_cmd)" || agy_cmd=""
 
     if [ -z "$agy_cmd" ]; then
         echo ""
         echo "  The opencode-agy-agent plugin needs Google's Antigravity CLI (agy)."
         if prompt_yes_no "Install agy now? (official installer: download then run)" "y"; then
-            local installer
-            installer="$(mktemp "${TMPDIR:-/tmp}/agy-install.XXXXXX")"
+            local installer_dir installer install_ok=false
+            installer_dir="$(mktemp -d "${TMPDIR:-/tmp}/agy-install.XXXXXX")"
             # Download-then-run, never `curl | sh` (the shipped permissions
             # deny that pattern); download_file carries retries.
-            if download_file "https://antigravity.google/cli/install.sh" "$installer" && bash "$installer"; then
-                rm -f "$installer"
-                # The installer appends ~/.local/bin to the shell rc, which the
-                # CURRENT shell does not re-read — verify by file, not PATH
+            if agy_windows_host; then
+                # powershell -File needs a .ps1 extension and a Windows path.
+                installer="${installer_dir}/install.ps1"
+                if download_file "$installer_url" "$installer"; then
+                    local win_installer="$installer"
+                    if command_exists cygpath; then
+                        win_installer="$(cygpath -w "$installer" 2>/dev/null || echo "$installer")"
+                    fi
+                    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$win_installer" && install_ok=true
+                fi
+            else
+                installer="${installer_dir}/install.sh"
+                if download_file "$installer_url" "$installer" && bash "$installer"; then
+                    install_ok=true
+                fi
+            fi
+            rm -rf "$installer_dir"
+            if [ "$install_ok" = true ]; then
+                # The installer updates PATH for NEW shells only (shell rc on
+                # Unix, user PATH on Windows) — verify by file, not PATH
                 # (mirrors setup_opencode's install verification).
-                if command_exists agy; then
-                    agy_cmd="agy"
-                    log_success "agy installed"
-                elif [ -x "${HOME}/.local/bin/agy" ]; then
-                    agy_cmd="${HOME}/.local/bin/agy"
+                if agy_cmd="$(resolve_agy_cmd)"; then
                     log_success "agy installed"
                 else
+                    agy_cmd=""
                     log_warn "installer ran but no agy binary found — install manually: https://antigravity.google/docs/install"
                     check_agy_conflicting_plugin
                     return 0
                 fi
             else
-                log_warn "agy install failed — run it manually: curl -fsSL https://antigravity.google/cli/install.sh -o /tmp/agy-install.sh && bash /tmp/agy-install.sh"
+                log_warn "agy install failed — run it manually: ${manual_install}"
                 check_agy_conflicting_plugin
                 return 0
             fi
@@ -3874,7 +3943,7 @@ provision_agy() {
     fi
 
     if [ "$agy_signed_in" = true ]; then
-        run_agy_mcp_selftest
+        run_agy_mcp_selftest "$agy_cmd"
     else
         log_info "Skipping agy MCP self-test (agy is not signed in)"
     fi
