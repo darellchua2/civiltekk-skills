@@ -886,7 +886,7 @@ async function generateOpenencodeJson(sel, project, existing, sharedProject = fa
   // selection-scoped keys; sibling permission entries and unknown top-level
   // keys survive a project add untouched.
   if (!existing) return oc;
-  // #800: an installer-written deny-all ({skill,*,deny} / {subagent,*,deny})
+  // #800: an installer-written deny-all ({skill,*,deny} at the top level)
   // must not survive a regeneration in a shared repo — an earlier install
   // wrote it on a then-clean slate, so regeneration strips exactly those two
   // triples (this path only runs when the manifest owns the file or --force;
@@ -894,20 +894,13 @@ async function generateOpenencodeJson(sel, project, existing, sharedProject = fa
   const isInstallerDenyAll = (r) => !!r && r.effect === "deny" && r.resource === "*"
     && (r.action === "skill" || r.action === "subagent");
   const stripDenyAll = (rules) => (rules || []).filter((r) => !isInstallerDenyAll(r));
-  const existingAgents = { ...(existing.agents || {}) };
-  if (existingAgents.build) {
-    existingAgents.build = {
-      ...existingAgents.build,
-      permissions: sharedProject ? stripDenyAll(existingAgents.build.permissions) : existingAgents.build.permissions,
-    };
-  }
   const { instructions: prevInstructions, ...existingRest } = existing;
   const merged = {
     ...existingRest,
     $schema: existing.$schema || oc.$schema,
     experimental: existing.experimental || oc.experimental,
     permissions: mergePermissions(sharedProject ? stripDenyAll(existing.permissions) : existing.permissions, oc.permissions),
-    agents: { ...existingAgents, build: oc.agents.build },
+    agents: { ...(existing.agents || {}), build: oc.agents.build }, // build is regenerated whole: allow-only in a shared repo
     mcp: { ...(existing.mcp || {}), servers: { ...(existing.mcp?.servers || {}), ...oc.mcp.servers } },
   };
   // #800: keep instructions the user authored; drop the installer's own
