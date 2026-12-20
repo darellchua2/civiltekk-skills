@@ -9,6 +9,7 @@ description: >-
   Not for running or fixing existing failing suites.
 metadata:
   protocol: autoresearch-opt-in
+  opencode/autoinvoke: false
 category: Framework
 license: Apache-2.0
 compatibility: opencode

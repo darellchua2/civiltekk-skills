@@ -5,6 +5,7 @@ license: Apache-2.0
 compatibility: opencode
 metadata:
   protocol: autoresearch-opt-in
+  opencode/autoinvoke: false
 category: Framework
 ---
 

@@ -39,14 +39,16 @@ The 17 by-name-only skills: requirements-inline-skill, testing-inline-skill, lin
     — **Done:** fixture + fourth test in place (test 4 green, names orphan-skill); negative proof shown — flag removed → test 4 fails ("did not report orphan-skill"), restored → passes; fixture inert (build-registry --check `registry OK`, full bats suite green except red-by-design (a)); files: tests/fixtures/autoinvoke/, tests/test_autoinvoke_hidden.bats; fixes: none
 
 ### Phase 2: Hide the by-name-only skills
-- [ ] **2.1** Add `  opencode/autoinvoke: false` to the `metadata:` block of the 10 family A skills; where no `metadata:` block exists (blast-radius-skill), add `metadata:` on the line after `compatibility:`
+- [x] **2.1** Add `  opencode/autoinvoke: false` to the `metadata:` block of the 10 family A skills; where no `metadata:` block exists (blast-radius-skill), add `metadata:` on the line after `compatibility:`
     — **Why:** these are loaded by subagents, pipeline arms and other skills by exact ID; listing them every model step costs ~1.1k tokens per request in consumer repos
     — **Done when:** test (a) passes for family A; test (b) passes; `node installer/build-registry.mjs --check` passes
     — **Consumers affected:** listed loaders (unchanged: hidden skills still load by ID per OpenCode v2 Skills docs); pi (ignores the key)
-- [ ] **2.2** Same for the 7 family B skills (create `metadata:` for semantic-release-convention-skill and domain-modeling-skill)
+    — **Done:** flag added to all 10 family A skills (blast-radius-skill got a new `metadata:` block after `compatibility:`); tests (a)(b) pass; registry check `registry OK`; files: skills/{9 family A}/SKILL.md + skills/blast-radius-skill/SKILL.md; fixes: none
+- [x] **2.2** Same for the 7 family B skills (create `metadata:` for semantic-release-convention-skill and domain-modeling-skill)
     — **Why:** these are dependency skills that consumer configs allow only so gates and subagents can load them by ID; hiding keeps the allow from adding them to every prompt
     — **Done when:** `bats tests/test_autoinvoke_hidden.bats` passes all four tests
     — **Consumers affected:** betekk/canvastekk-frontend-nextjs gates (`betekk-frontend-structure-folding`, `betekk-frontend-test-scope-folding`), `ticketing-skill`, `testing-subagent`, `tdd-subagent`, `linting-subagent`, `coverage-subagent`, design/requirements subagents
+    — **Done:** flag added to all 7 family B skills (semantic-release-convention-skill and domain-modeling-skill got new `metadata:` blocks); all four autoinvoke tests pass; portability + trigger-collision suites pass; files: skills/{7 family B}/SKILL.md; fixes: none
 
 ### Phase 3: Shorten four descriptions
 - [ ] **3.1** Rewrite the descriptions of civiltekk-pr-workflow-skill, civiltekk-zai-media-skill, civiltekk-documentation-sync-skill to a lead ≤ 160 characters + their `Triggers:` text unchanged (including pr-workflow's trailing boundary sentence); rewrite civiltekk-react-quality-skill to ≤ 300 characters keeping `perf`, `hooks-antipatterns`, `render-antipatterns`, `ts-dry` and the phrases `react performance`, `nextjs optimization`, `bundle size`, `waterfall`, `slow page`, `unnecessary re-renders`; any identifier the checker reports lost goes verbatim into the body as `> Scope (moved from the description): …` under the first heading; then regenerate `installer/registry.json` with `node installer/build-registry.mjs`
@@ -75,3 +77,4 @@ None.
 
 ## Trace
 GATE 39961513 tier=light lint=n.a typecheck=n.a build=t unit=t e2e=n.a — Phase 1 red-by-design: (a) red naming all 17 unpinned skills, (b)(c)(4) green; build-registry --check `registry OK`; full bats suite 854/855 green (only (a) red); jq package.json + deploy/opencode.json green
+GATE 3b4a538b tier=light lint=n.a typecheck=n.a build=t unit=t e2e=n.a — Phase 2: autoinvoke tests 4/4 green (17 flags pinned, no orphans), portability + trigger-collision green, build-registry --check `registry OK`, jq green
