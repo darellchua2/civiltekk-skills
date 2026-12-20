@@ -39,17 +39,21 @@ Rules:
 ## Built-in plugin directives in `opencode.json`
 
 `deploy/opencode.json` ships `"plugins": ["opencode.browser",
-"opencode-gemini-auth@latest"]`. The first entry is a
+"git+https://github.com/NeuralNomadsAI/opencode-agy-agent.git#main"]`. The first entry is a
 directive for OpenCode's built-in browser plugin, not a package: the loader
 resolves it against its built-ins, nothing is installed, and the local plugins
 above stay zero-dependency.
 
-The second entry is a real npm package: OpenCode auto-installs it into its
-plugin cache on next start. It adds Gemini CLI OAuth login for Gemini Code
-Assist Standard/Enterprise accounts (V2: `/connect` → Google → OAuth with
-Google). Upstream caveat: Google deprecated the consumer-account OAuth flow
-(June 2026) and calls third-party OAuth use policy-violating — consumer and
-free-tier accounts must use the plain Gemini API-key flow instead.
+The second entry is a git package: OpenCode clones it into its plugin cache on
+next start. It registers the `agy-agent` provider, which runs Google's signed-in
+Antigravity CLI (`agy acp`) over ACP — sign-in stays inside `agy`
+(`agy login --no-browser`), and the models it lists are Gemini only: Google's
+ACP documentation reserves Claude/GPT-OSS for named IDE clients. Model IDs come
+from `agy` at runtime (`agy-agent/<model-id>`, e.g. `agy-agent/gemini-3-pro`);
+thought-level variants: `low|medium|high|xhigh`. Replaced
+`opencode-gemini-auth` (2026-12-20): Google deprecated the consumer-account
+OAuth flow that plugin relied on (June 2026), and Gemini Enterprise accounts
+authenticate through `agy` (Google Cloud SSO or ADC) instead.
 
 - **It changes nothing on current OpenCode.** `opencode.browser` is on by
   default (measured `active` on v2.4.2 with an empty `plugins` array). The

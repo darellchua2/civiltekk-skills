@@ -31,14 +31,16 @@ Phase order follows the map: config lands before the pin test that asserts it; t
 ## Implementation Phases
 
 ### Phase 1: Config swap (agy plugin entry + docs)
-- [ ] **1.1** Replace `opencode-gemini-auth@latest` with `git+https://github.com/NeuralNomadsAI/opencode-agy-agent.git#main` in `deploy/opencode.json` `plugins[]`
+- [x] **1.1** Replace `opencode-gemini-auth@latest` with `git+https://github.com/NeuralNomadsAI/opencode-agy-agent.git#main` in `deploy/opencode.json` `plugins[]`
     — **Why:** the whole ticket hangs off this entry; the resolver/merger writers and the wizard consume it downstream
     — **Done when:** JSON parses; the plugins array contains the agy git URL and no `opencode-gemini-auth`; the browser-pin check on the file still passes
     — **Consumers affected:** every deploy-time config writer (survival proven in Phase 4)
-- [ ] **1.2** Rewrite the "Built-in plugin directives" paragraph in `plugins/README.md` to describe the agy entry (git plugin, `agy-agent` provider, login inside `agy`, Gemini-only catalog, replaces gemini-auth with the deprecation rationale)
+    — **Done:** plugins array now ships the agy git URL, browser pin intact; files: deploy/opencode.json; fixes: none
+- [x] **1.2** Rewrite the "Built-in plugin directives" paragraph in `plugins/README.md` to describe the agy entry (git plugin, `agy-agent` provider, login inside `agy`, Gemini-only catalog, replaces gemini-auth with the deprecation rationale)
     — **Why:** the README documents exactly this array; leaving it describes a plugin the config no longer ships (the drift flagged in #784's context)
     — **Done when:** README names the agy git URL and no longer mentions `opencode-gemini-auth` as a shipped entry
     — **Consumers affected:** none (docs)
+    — **Done:** directive paragraph rewritten for the agy entry (provider id, login-in-agy, Gemini-only, replacement rationale); files: plugins/README.md; fixes: none
 
 ### Phase 2: agy probe in agent detection
 - [ ] **2.1** Add `agy` to `detect_installed_agents`: binary probe OR `~/.gemini/antigravity-cli` config-dir fallback (mirrors the pi/codex pattern), new `agy_ok` local, `AGY_INSTALLED` global, `agent_report "agy"` row after the kilo row
@@ -75,6 +77,10 @@ Phase order follows the map: config lands before the pin test that asserts it; t
     — **Why:** the ticket exit gate is full-tier per the pipeline contract
     — **Done when:** all green; gate memo written for the final SHA
     — **Consumers affected:** none
+
+## Trace
+
+GATE 18ed1512 tier=light lint=t typecheck=- build=- unit=t e2e=-
 
 ## Technical Notes
 
