@@ -411,7 +411,7 @@
       "effect": "deny"
     }
   ],
-  "plugins": ["opencode.browser", "opencode-gemini-auth@latest"],
+  "plugins": ["opencode.browser", "git+https://github.com/NeuralNomadsAI/opencode-agy-agent.git#main"],
   "instructions": [
     "AGENTS.md"
   ],
