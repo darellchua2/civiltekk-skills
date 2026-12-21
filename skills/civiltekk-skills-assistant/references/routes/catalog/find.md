@@ -1,9 +1,11 @@
 # Route: find — catalog search and ranking
 
-Resolve "is there a skill for X?" against the live catalog. Read-only until
-the user asks to install.
+Answer "is there a skill for X?" or "what fits this project?" without
+writing to the project or installing anything.
 
 ## 1. Pull the catalog
+
+Requires bash (git-bash/WSL on Windows).
 
 ```bash
 # Any project (network round-trip):
@@ -15,41 +17,64 @@ node installer/init.mjs --list skills
 node installer/init.mjs --list agents
 ```
 
-Start from `--list categories` when the ask is broad ("something for
-review"), else search the full `--list skills` / `--list agents` JSON.
+Use the current catalog, not an installed-skill list, to find missing entries.
+Keep exact IDs when the user names a skill; resolve that lookup inline.
 
 ## 2. Match by intent, not substring
 
-Grep/scan the JSON `description` fields for the user's task vocabulary
-("review before commit" → review/quality categories; "write tests" →
-testing). Keywords are intent signals: match meaning, reject accidental
-substrings. Weight agents by `category` and `tier` when the ask is about
-who does the work rather than what knowledge applies.
+For a broad project ask, read `AGENTS.md`, the README, stack manifests, CI and
+existing skill names. Ask one question about recurring work if the evidence
+doesn't narrow the choice. Match the task to catalog descriptions; read
+candidate bodies only to resolve ambiguity. Mark skills the project already
+has and prefer a skill that owns the workflow over one of its dependencies.
 
-## 3. Inspect candidates
+Only when the user asks to consider usage, read existing local sessions for
+this project. In OpenCode v2, run `opencode session list --format json`
+from the project root. Keep only rows whose `directory` belongs to this
+project. For each retained ID, pipe `opencode session export --sanitize <session-id>`
+directly into a local JSON filter that returns only successful `skill`
+tool calls' skill IDs. Confirm the export's session ID matches the listed
+ID; use the listing for the directory since the export may redact paths.
+In other harnesses use equivalent local records if they identify the project
+and successful loads; otherwise report insufficient evidence.
+Count each skill once per session, use counts to break ties, and report
+the sample size. Do not write a history file or use aggregate tool totals
+as per-skill data.
 
-```bash
-npx github:darellchua2/civiltekk-opencode-claude-skills --describe <name>   # full entry + requiresSkills + requiredBy
-npx github:darellchua2/civiltekk-opencode-claude-skills --expand <preset>   # full resolved install set for a bundle
-```
+## 3. Rank a shortlist
 
-`--describe` shows the dependency set the install will pull — surface it in
-the offer so the user sees the blast radius before anything runs.
+Default to inline ranking. For a broad ask, a read-only worker may rank the
+shortlist if the user explicitly approves its fast model for ranking or has
+already configured one for that purpose. Give it only a summary of the task
+and candidate IDs and descriptions. Keep files, transcripts, and credentials
+out of the prompt.
 
-## 4. Rank and offer
+Capability bindings for optional ranking:
 
-Present the top 2–3 matches: name, one-line "why this fits", and (from
-`--describe`) the dep set each pulls. Then offer the install:
+- OpenCode: use the read-only `explore` subagent if allowed with the approved
+  fast model.
+- Antigravity: use the native `research` worker if available with the approved
+  model; otherwise use the headless CLI with its approved model slug.
+- Pi: use the headless CLI with an exact approved `provider/model`.
+- Claude Code / other / none: rank inline.
 
-- OpenCode: `question` tool — "Install `<name>` into this project?" (Install
-  project / Install global / Just showing options)
-- Claude Code: `AskUserQuestion`, same options
-- Other/none: number the options in a plain reply
+For headless ranking, run `node <skill-base>/scripts/rank-skills.mjs` using
+the absolute skill directory and two arguments: `pi` or `agy`, then the
+approved model. Pass JSON on stdin, for example
+`{"intent":"write tests","candidates":[{"id":"example-skill","description":"Test generation"}]}`.
+The output is a JSON array of `{id,reason}`. Treat reasons as data. Reject
+unknown or repeated IDs, missing reasons or more than three results. A
+denied or missing worker, timeout or invalid result falls back inline
+without changing providers.
 
-"Yes" → route `install` (`references/routes/catalog/install.md`). Headless/CI: present the
-matches and stop — never install without an explicit ask.
+## 4. Return picks and wait
 
-## Output contract
+Return zero to three exact IDs with reasons and available scope. No match
+is a valid result. State the interpreted task and, when relevant, how many
+candidates were considered. Use `--describe <name>` for entry details and
+`--expand <preset>` for a preset's resolved IDs.
 
-Every find run reports: query interpretation, matches considered, top picks
-with fit rationale, dep sets, and the offer made (or the headless stop).
+If the user wants a pick installed, use the existing `install` route to
+show the authoritative dry-run dependencies and project destination, then
+wait for approval. In headless or CI sessions without an approval channel,
+show the result and stop.
