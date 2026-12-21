@@ -1,38 +1,5 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "providers": {
-    "zai-coding-plan": {
-      "models": {
-        "glm-5.3-flashx": {
-          "name": "GLM-5.3 FlashX (custom)",
-          "capabilities": {
-            "tools": true,
-            "input": [
-              "text",
-              "image",
-              "video",
-              "pdf"
-            ],
-            "output": [
-              "text"
-            ]
-          },
-          "limit": {
-            "context": 1048576,
-            "output": 131072
-          },
-          "cost": {
-            "input": 0,
-            "output": 0,
-            "cache": {
-              "read": 0,
-              "write": 0
-            }
-          }
-        }
-      }
-    }
-  },
   "permissions": [
     {
       "action": "skill",
