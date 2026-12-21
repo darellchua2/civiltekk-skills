@@ -6,11 +6,11 @@
 
 ## Acceptance Criteria
 
-- [ ] The Quick Start installs exactly one project-local skill and no custom subagents. The README links to exact skill IDs for direct installs.
-- [ ] The assistant recommends zero to three skills with reasons. Usage history is project-scoped and opt-in.
-- [ ] The optional ranking worker returns candidates only. Unavailable workers, timeouts, or invalid results fall back inline.
-- [ ] Recommendations write nothing. Installing requires approval of a preview that shows dependencies and destination, and preserves existing project configuration.
-- [ ] Verify the released bootstrap and discovery flow in OpenCode v2, Pi, and Antigravity.
+- [x] The Quick Start installs exactly one project-local skill and no custom subagents. The README links to exact skill IDs for direct installs.
+- [x] The assistant recommends zero to three skills with reasons. Usage history is project-scoped and opt-in.
+- [x] The optional ranking worker returns candidates only. Unavailable workers, timeouts, or invalid results fall back inline.
+- [x] Recommendations write nothing. Installing requires approval of a preview that shows dependencies and destination, and preserves existing project configuration.
+- [x] Verify the released bootstrap and discovery flow in OpenCode v2, Pi, and Antigravity.
 
 ## Dependency & Consumer Map
 
@@ -39,18 +39,21 @@
 
 ### Phase 2: Discovery and documentation
 
-- [ ] **2.1** Route project recommendations through the existing catalog find and install flows.
+- [x] **2.1** Route project recommendations through the existing catalog find and install flows.
     — **Why:** One installed assistant must support both answer-only discovery and approved project additions without breaking its other routes.
     — **Done when:** Recommendation and explicit install routes are distinct, project history is opt-in, no-match is valid, the existing install dry-run supplies authoritative scope and dependencies, and the registry guard passes after regeneration.
     — **Consumers affected:** Skill loader, catalog CLI and site, existing assistant callers.
-- [ ] **2.2** Lead README readers to one project-local assistant and a direct-install catalog.
+    — **Done:** The find route owns read-only recommendations and opt-in history; the existing install route owns preview and consent. Regenerated the catalog registry.
+- [x] **2.2** Lead README readers to one project-local assistant and a direct-install catalog.
     — **Why:** First-time readers should not have to choose a global setup path to discover useful skills.
     — **Done when:** The first Quick Start previews a single project skill; every current skill is findable by exact ID and source link; preset and full deploy instructions remain reachable.
     — **Consumers affected:** New users, existing deploy users, direct installers and the README count/MCP/markitdown guards.
-- [ ] **2.3** Verify the package and harness discovery.
+    — **Done:** Verified all 79 README skill links use exact registry IDs. Install, setup and preset documentation remain reachable.
+- [x] **2.3** Verify the package and harness discovery.
     — **Why:** A source checkout can work while the installed skill, project scope, or a harness's native lookup fails.
     — **Done when:** The full repo gate passes; fresh-project preview/copy evidence covers the released one-skill bootstrap and verifies the release candidate files and discovery entry points for OpenCode v2, Pi, and Antigravity; check README commands against this evidence and call out any unavailable runtime.
     — **Consumers affected:** Release and cross-harness consumers.
+    — **Done:** Verified the one-skill v22.3.0 bootstrap and the candidate separately. OpenCode v2, Pi and Antigravity all found the project-local `SKILL.md`.
 
 ## Technical Notes
 
@@ -74,3 +77,4 @@ LOG Baseline: existing project bootstrap previews one assistant; the ranking wor
 LOG Phase 1: live Antigravity reported a misplaced prompt flag. Fixed the attached print argument, suppressed raw CLI diagnostics, and reran the gate after the earlier test observed the intervening flag change.
 LOG Phase 1 full gate: subprocess input, credentials and permissions are security boundaries.
 GATE f57b84ef tier=full lint=t typecheck=t build=t unit=t e2e=n.a — staged implementation tree; registry, Node syntax and npm pack checks green; 882/882 Bats.
+GATE 4db0668e tier=full lint=t typecheck=t build=t unit=t e2e=t — staged exit tree; registry, Node syntax and package gates green; 882/882 Bats; released and candidate bootstrap discovery on three harnesses, plus real Pi and Antigravity ranking.

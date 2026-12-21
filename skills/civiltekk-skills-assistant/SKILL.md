@@ -1,12 +1,11 @@
 ---
 name: civiltekk-skills-assistant
 description: >-
-  Router for the civiltekk catalog: install, enable, update or remove MCP
-  servers and catalog entries (dry-run then consent), author or edit skills
-  and agents, generalize, retire or rename, audit. Not for org-skill
-  manifests (betekk-skills-assistant) or deploy-doc counts
-  (civiltekk-documentation-sync-skill). Triggers: install skill, create
-  skill, author agent, audit skills, de-specify skill.
+  Recommends project skills and manages the CivilTekk catalog. Install or
+  maintain skills, agents and MCP servers after preview and consent; author,
+  generalize, retire or audit entries. Triggers: recommend project skills,
+  find a skill, install skill, create skill, author agent, audit skills,
+  de-specify skill.
 license: Apache-2.0
 compatibility: opencode
 metadata:
@@ -38,6 +37,7 @@ maintain files predate that (#657 lineage in the route files).
 ## When to use me
 
 - "Install skill X", "add a subagent", "enable an MCP server", "what's installed", "update my skills", "remove skill X"
+- "What skills fit this project?", "find a skill for X" — recommend without installing
 - Creating or editing a skill, a `SKILL.md`, an agent or a subagent
 - Generalizing or de-specifying a skill, or splitting an oversized body into a router
 - Retiring, removing, renaming or deprecating a catalog skill
@@ -51,13 +51,14 @@ maintain files predate that (#657 lineage in the route files).
 4. Authoring a new skill or agent, or editing one? → **create** — read `references/creation.md` + the variant side file it names
 5. De-specifying, generalizing or splitting a skill beyond its origin? → **generalize** — read `references/generalize.md`
 6. Retiring, removing, renaming or deprecating a skill? → **retire** — read `references/retire.md`
-7. Anything else about existing skills (validate, scan, overlap, cost)? → **audit** — read `references/audit.md` and run its passes
+7. Finding a skill, browsing the catalog or recommending skills for a project? → **find** — read `references/routes/catalog.md` and follow its `find` route.
+8. Anything else about existing skills (validate, scan, overlap, cost)? → **audit** — read `references/audit.md` and run its passes
 
 ## Side files (load rules)
 
 | Read | When | Use |
 |------|------|-----|
-| `references/routes/catalog.md` | route `install`, catalog entries | Catalog front door: the `find` / `install` / `maintain` sub-routes and the shared invariants |
+| `references/routes/catalog.md` | find or manage catalog entries | Catalog front door: the `find` / `install` / `maintain` sub-routes and the shared invariants |
 | `references/routes/catalog/find.md`, `catalog/install.md`, `catalog/maintain.md` | the one sub-route `catalog.md` selects — never all three | Search and ranking; describe → dry-run → add → verify; inventory, `update`, `remove` |
 | `references/routes/mcp.md` | route `install`, MCP servers | Inventory, precheck, enable (global pack or per-project entry), verify |
 | `references/retire.md` | route `retire` | Successor decision, ordered sweep, registry rebuild, re-derived counts, installed-copy removal, proof greps |

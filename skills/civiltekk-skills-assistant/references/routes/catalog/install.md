@@ -9,8 +9,8 @@ add → verify. Never skip the dry-run.
 npx github:darellchua2/civiltekk-opencode-claude-skills --describe <name>
 ```
 
-Confirms the name resolves and shows the `requiresSkills` set the install
-will pull transitively. Unknown name → route `find` first.
+Confirms the name resolves. The dry run shows the complete install set.
+Unknown name → route `find` first.
 
 ## 2. Dry-run (mandatory)
 
@@ -18,8 +18,9 @@ will pull transitively. Unknown name → route `find` first.
 npx github:darellchua2/civiltekk-opencode-claude-skills add <name> --project . --dry-run
 ```
 
-Show the resolved manifest — entry, dep set, target paths, warnings — and
-get user confirmation before the real add. `--no-deps` only when the user
+Preview the exact requested scope and flags. Show the entry, dependencies,
+destination and warnings, then wait for confirmation before the real add.
+If the scope or flags change, preview again. `--no-deps` only when the user
 explicitly asks for it (it installs the bare entry and skips the mapped
 plugin artifacts — say that when honoring it).
 
@@ -54,6 +55,9 @@ ls <dest-dir>/<name>/SKILL.md   # project: .agents/skills/<name>/SKILL.md (openc
 Check every path the installer printed exists. Missing file → re-run
 `--dry-run`, compare, report the gap — do not hand-create files. Note that a
 fresh session may be needed before the harness discovers the new entry.
+If an existing OpenCode project config was preserved, check its skill
+permissions before calling the install usable. Report any blocked ID and
+the narrowly scoped project allow rule it needs; do not force overwrite.
 
 ## 6. AGENTS.md wire-up (optional, ask once)
 
