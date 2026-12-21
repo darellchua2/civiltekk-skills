@@ -78,3 +78,5 @@ LOG Phase 1: live Antigravity reported a misplaced prompt flag. Fixed the attach
 LOG Phase 1 full gate: subprocess input, credentials and permissions are security boundaries.
 GATE f57b84ef tier=full lint=t typecheck=t build=t unit=t e2e=n.a — staged implementation tree; registry, Node syntax and npm pack checks green; 882/882 Bats.
 GATE 4db0668e tier=full lint=t typecheck=t build=t unit=t e2e=t — staged exit tree; registry, Node syntax and package gates green; 882/882 Bats; released and candidate bootstrap discovery on three harnesses, plus real Pi and Antigravity ranking.
+LOG Review: restored the org-manifest and deploy-doc routing exclusions and the find output contract. Verified on a synthetic OpenCode session that the listing retains its project directory and the sanitized export retains the session ID. Original re-gate time limits expired with no test failures; the longer bounded run completed.
+GATE c2b779b4 tier=full lint=t typecheck=t build=t unit=t e2e=n.a — reviewed staged tree; registry, Node syntax and package gates green; 882/882 Bats.

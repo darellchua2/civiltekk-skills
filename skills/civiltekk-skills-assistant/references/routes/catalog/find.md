@@ -28,11 +28,18 @@ doesn't narrow the choice. Match the task to catalog descriptions; read
 candidate bodies only to resolve ambiguity. Mark skills the project already
 has and prefer a skill that owns the workflow over one of its dependencies.
 
-Only when the user asks to consider usage, read existing sessions for this
-project. Count each successful skill load once per session per skill. Use
-those counts as a tiebreaker, report the sample size or insufficient evidence,
-and do not write a history file. If the harness only exposes aggregate tool
-totals, state the limitation rather than treating totals as per-skill data.
+Only when the user asks to consider usage, read existing local sessions for
+this project. In OpenCode v2, run `opencode session list --format json`
+from the project root. Keep only rows whose `directory` belongs to this
+project. For each retained ID, pipe `opencode session export --sanitize <session-id>`
+directly into a local JSON filter that returns only successful `skill`
+tool calls' skill IDs. Confirm the export's session ID matches the listed
+ID; use the listing for the directory since the export may redact paths.
+In other harnesses use equivalent local records if they identify the project
+and successful loads; otherwise report insufficient evidence.
+Count each skill once per session, use counts to break ties, and report
+the sample size. Do not write a history file or use aggregate tool totals
+as per-skill data.
 
 ## 3. Rank a shortlist
 
@@ -63,8 +70,11 @@ without changing providers.
 ## 4. Return picks and wait
 
 Return zero to three exact IDs with reasons and available scope. No match
-is a valid result. If the user wants a pick installed, use the existing
-`install` route: preview the resolved dependencies and project destination,
-show that preview, then wait for approval. Use `--describe` for entry details
-and `--expand` for preset details; the installer's dry run is authoritative
-for the items it will add. Never install from a worker recommendation alone.
+is a valid result. State the interpreted task and, when relevant, how many
+candidates were considered. Use `--describe <name>` for entry details and
+`--expand <preset>` for a preset's resolved IDs.
+
+If the user wants a pick installed, use the existing `install` route to
+show the authoritative dry-run dependencies and project destination, then
+wait for approval. In headless or CI sessions without an approval channel,
+show the result and stop.

@@ -1,11 +1,11 @@
 ---
 name: civiltekk-skills-assistant
 description: >-
-  Recommends project skills and manages the CivilTekk catalog. Install or
-  maintain skills, agents and MCP servers after preview and consent; author,
-  generalize, retire or audit entries. Triggers: recommend project skills,
-  find a skill, install skill, create skill, author agent, audit skills,
-  de-specify skill.
+  Recommends project skills; previews installs and manages catalog entries and
+  MCP servers. Author, generalize, retire or audit entries. Not for org
+  manifests (betekk-skills-assistant) or deploy-doc counts
+  (civiltekk-documentation-sync-skill). Triggers: recommend project skills,
+  find a skill, install skill, create skill, author agent, audit skills, de-specify skill.
 license: Apache-2.0
 compatibility: opencode
 metadata:
