@@ -26,14 +26,16 @@
 
 ### Phase 1: Ranking worker
 
-- [ ] **1.1** Implement the optional one-shot CLI ranker inside the assistant skill.
+- [x] **1.1** Implement the optional one-shot CLI ranker inside the assistant skill.
     — **Why:** Pi and Antigravity can return a short list without inheriting the main session or gaining installer authority.
     — **Done when:** Local CLI help and upstream headless docs confirm the flags; a configured Pi or Antigravity command runs with a subprocess environment allowlist and can rank only supplied IDs; malformed, unavailable, or timed-out workers return a clear inline-fallback signal.
     — **Consumers affected:** The assistant's recommendation route and isolated npx skill installs.
-- [ ] **1.2** Exercise the worker contract and the standalone project bootstrap with executable tests.
+    — **Done:** Ran real Pi and Antigravity prompts with a synthetic Markdown candidate; both returned that exact ID. Files: `rank-skills.mjs`; fixes: exact-provider lookup, strict response validation, hard timeout, Antigravity attached print argument.
+- [x] **1.2** Exercise the worker contract and the standalone project bootstrap with executable tests.
     — **Why:** Guard output validation, subprocess permissions, and files that must ship inside the one installed skill.
     — **Done when:** `bats tests/test_skill_advisor.bats` passes, with the absent-worker baseline and fake CLI environment isolation, malformed output, timeout, unlisted ID, and valid-output cases.
     — **Consumers affected:** Release test job and consumers of the packaged assistant.
+    — **Done:** Ran 23 targeted tests and verified the shipped script in the npm package. Files: `tests/test_skill_advisor.bats`; fixes: checked invalid output fallback, attached Antigravity print argument, and a worker that ignores TERM.
 
 ### Phase 2: Discovery and documentation
 
@@ -69,3 +71,6 @@ The parent selects a shortlist from repo metadata and reads bodies only to resol
 ## Trace
 
 LOG Baseline: existing project bootstrap previews one assistant; the ranking worker and its contract tests are absent on origin/dev.
+LOG Phase 1: live Antigravity reported a misplaced prompt flag. Fixed the attached print argument, suppressed raw CLI diagnostics, and reran the gate after the earlier test observed the intervening flag change.
+LOG Phase 1 full gate: subprocess input, credentials and permissions are security boundaries.
+GATE f57b84ef tier=full lint=t typecheck=t build=t unit=t e2e=n.a — staged implementation tree; registry, Node syntax and npm pack checks green; 882/882 Bats.
