@@ -20,7 +20,7 @@
 | `tests/test_skill_advisor.bats` | Worker contract and existing project install entry point | Release PR test job | Medium: verify the same files users install |
 | `skills/civiltekk-skills-assistant/SKILL.md` and `references/routes/catalog{.md,/find.md}` | Existing catalog and install route; optional ranker | Existing explicit catalog, MCP and maintenance routes; new project recommendation callers | Medium: trigger precedence and write consent |
 | `installer/registry.json` | Assistant frontmatter | CLI catalog, catalog site, release registry guard | Low: regenerated data |
-| `README.md` | Verified bootstrap and routes | New users, direct installs, full-deploy and preset users | Medium: old anchors and exact IDs |
+| `README.md` | Existing bootstrap preview (Trace) and new routes | New users, direct installs, deploy/preset users, count/MCP/markitdown Bats guards | Medium: old anchors and exact IDs |
 
 ## Implementation Phases
 
@@ -28,11 +28,11 @@
 
 - [ ] **1.1** Implement the optional one-shot CLI ranker inside the assistant skill.
     — **Why:** Pi and Antigravity can return a short list without inheriting the main session or gaining installer authority.
-    — **Done when:** A configured Pi or Antigravity command can rank only supplied IDs; malformed, unavailable, or timed-out workers return a clear inline-fallback signal.
+    — **Done when:** Local CLI help and upstream headless docs confirm the flags; a configured Pi or Antigravity command runs with a subprocess environment allowlist and can rank only supplied IDs; malformed, unavailable, or timed-out workers return a clear inline-fallback signal.
     — **Consumers affected:** The assistant's recommendation route and isolated npx skill installs.
 - [ ] **1.2** Exercise the worker contract and the standalone project bootstrap with executable tests.
     — **Why:** Guard output validation, subprocess permissions, and files that must ship inside the one installed skill.
-    — **Done when:** `bats tests/test_skill_advisor.bats` passes, with failure before the change demonstrated by a missing worker and with fake CLI timeout, unlisted ID, and valid-output cases.
+    — **Done when:** `bats tests/test_skill_advisor.bats` passes, with the absent-worker baseline and fake CLI environment isolation, malformed output, timeout, unlisted ID, and valid-output cases.
     — **Consumers affected:** Release test job and consumers of the packaged assistant.
 
 ### Phase 2: Discovery and documentation
@@ -44,15 +44,15 @@
 - [ ] **2.2** Lead README readers to one project-local assistant and a direct-install catalog.
     — **Why:** First-time readers should not have to choose a global setup path to discover useful skills.
     — **Done when:** The first Quick Start previews a single project skill; every current skill is findable by exact ID and source link; preset and full deploy instructions remain reachable.
-    — **Consumers affected:** New users, existing deploy users and direct installers.
+    — **Consumers affected:** New users, existing deploy users, direct installers and the README count/MCP/markitdown guards.
 - [ ] **2.3** Verify the package and harness discovery.
     — **Why:** A source checkout can work while the installed skill, project scope, or a harness's native lookup fails.
-    — **Done when:** The full repo gate passes; fresh-project preview/copy evidence covers the released one-skill bootstrap and verifies the release candidate files and discovery entry points for OpenCode v2, Pi, and Antigravity, with unavailable runtime evidence called out explicitly.
+    — **Done when:** The full repo gate passes; fresh-project preview/copy evidence covers the released one-skill bootstrap and verifies the release candidate files and discovery entry points for OpenCode v2, Pi, and Antigravity; check README commands against this evidence and call out any unavailable runtime.
     — **Consumers affected:** Release and cross-harness consumers.
 
 ## Technical Notes
 
-The parent selects a shortlist from repo metadata and reads bodies only to resolve ambiguity. It validates candidates and owns the existing dry-run/confirm/write boundary. Do not send transcripts, credentials, or raw repo files to a ranking worker. History, when explicitly requested, is scoped to the current project and counts per distinct session; absence of evidence is not popularity. A CLI worker takes explicitly selected model and summarized input, runs from a scratch directory rather than the project, and falls back without changing providers.
+The parent selects a shortlist from repo metadata and reads bodies only to resolve ambiguity. It validates candidates and owns the existing dry-run/confirm/write boundary. Do not send transcripts, credentials, or raw repo files as ranking input. On request, read existing current-project history for successful skill loads; count once per session, write no sidecar, and report insufficient evidence honestly. A CLI worker takes an explicitly selected model and summarized input, runs from a scratch directory with an allowlisted environment, and falls back without changing providers. Confirm CLI bindings against local help and the Pi CLI and Antigravity headless docs.
 
 ## Dependencies
 
