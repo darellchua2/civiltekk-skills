@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [22.4.0](https://github.com/darellchua2/civiltekk-skills/compare/v22.3.0...v22.4.0) (2026-12-22)
+
+### Features
+
+* **skill:** promote sweep-proven routerize rules into generalize.md ([abaec3a](https://github.com/darellchua2/civiltekk-skills/commit/abaec3ae8d4126c391e11c87d75d97ddf37c8c5a)), closes [808/#809](https://github.com/808/civiltekk-skills/issues/809) [#809](https://github.com/darellchua2/civiltekk-skills/issues/809) [betekk/canvastekk-tracker#4514](https://github.com/betekk/canvastekk-tracker/issues/4514)
+* **skills:** recommend skills from one project bootstrap ([#804](https://github.com/darellchua2/civiltekk-skills/issues/804)) ([10e8702](https://github.com/darellchua2/civiltekk-skills/commit/10e87020720384d69d54004eeb8faf8013de7a8e)), closes [#803](https://github.com/darellchua2/civiltekk-skills/issues/803)
+
+### Code Refactoring
+
+* **skills:** routerize uiux-review and frontend-design, trim ticketing to budget ([#811](https://github.com/darellchua2/civiltekk-skills/issues/811)) ([549e851](https://github.com/darellchua2/civiltekk-skills/commit/549e851c14c63e3a1f08f146518a9aaf4143dd84)), closes [#809](https://github.com/darellchua2/civiltekk-skills/issues/809) [409/#546](https://github.com/409/civiltekk-skills/issues/546) [#809](https://github.com/darellchua2/civiltekk-skills/issues/809)
+* **skills:** routerize worktree-pipeline-skill (hub-and-spoke) ([#810](https://github.com/darellchua2/civiltekk-skills/issues/810)) ([2d0916a](https://github.com/darellchua2/civiltekk-skills/commit/2d0916aaef01069e2f26857014bf9adff13851f6)), closes [#808](https://github.com/darellchua2/civiltekk-skills/issues/808) [#808](https://github.com/darellchua2/civiltekk-skills/issues/808) [#808](https://github.com/darellchua2/civiltekk-skills/issues/808) [#782](https://github.com/darellchua2/civiltekk-skills/issues/782) [#791](https://github.com/darellchua2/civiltekk-skills/issues/791)
+
 ## [22.3.0](https://github.com/darellchua2/civiltekk-skills/compare/v22.2.0...v22.3.0) (2026-12-20)
 
 ### Features
