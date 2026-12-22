@@ -47,30 +47,36 @@
     — **Done:** block appended byte-identical to the main checkout's pre-run edit (that local edit is discarded at merge cleanup per Technical Notes); `grep -c "Skill & Agent Installation" AGENTS.md` reads 1 (0 pre-edit); files: `AGENTS.md`; fixes: none
 
 ### Phase 2: Side files (content move — spokes before hub)
-- [ ] **2.1** Add `references/phases/1-parse-args.md` from the seed authored in the main checkout, applying the F1 shrink: the `## 'blocked-by:' hold, not skip` section becomes a parse-time pointer (evaluation point = the Step 3 body fetch; the hold/auto-resume mechanics single-home in the router execution model per 3.1); keep the `../rebase-conflict-rule.md` pointer in the resume text
+- [x] **2.1** Add `references/phases/1-parse-args.md` from the seed authored in the main checkout, applying the F1 shrink: the `## 'blocked-by:' hold, not skip` section becomes a parse-time pointer (evaluation point = the Step 3 body fetch; the hold/auto-resume mechanics single-home in the router execution model per 3.1); keep the `../rebase-conflict-rule.md` pointer in the resume text
     — **Why:** the phase file's skip-when ("skip when past parsing") would hide hold semantics exactly when auto-resume fires; one rule, one home. The seed as authored still carries the full hold mechanics — 2.1 is real editing work, not a verbatim copy.
     — **Done when:** the file carries a `Load when:` header plus a WHAT clause (Gap-1 answer shape) and `grep -c "Auto-resume"` reads 0 (fails against the seed as authored, which carries the mechanics).
     — **Consumers affected:** router Step-1 row; the 3.5 guard's header shape.
-- [ ] **2.2** Add `references/phases/2-5-ticket-setup.md` carrying Steps 2–5 mechanics and the `Duplicate-target search` / `target-state re-check` phrase pins
+    — **Done:** seed copied from the main checkout, skip-when removed from the header, WHAT clause added, hold section shrunk to a parse-time pointer (mechanics single-home in the router at 3.1); `grep -c "Auto-resume"` reads 0 (1 on the seed), `Load when:` + `WHAT:` + `../rebase-conflict-rule.md` each read 1; files: `references/phases/1-parse-args.md`; fixes: none
+- [x] **2.2** Add `references/phases/2-5-ticket-setup.md` carrying Steps 2–5 mechanics and the `Duplicate-target search` / `target-state re-check` phrase pins
     — **Why:** per-step detail (merged-check, duplicate search, worktree, CodeGraph, probes) is dead weight at every other step.
     — **Done when:** the four pins from `test_v2_pipeline_contract.bats` #765 blocks (`Duplicate-target search`, `open AND closed`, `target-state re-check`, cat-file probe, `removal target`, `addition target`, `requested end state`) appear verbatim; WHEN+WHAT header present.
     — **Consumers affected:** pin re-points in 3.2.
-- [ ] **2.3** Add `references/phases/6-plan-authoring.md` (6a–6f) preserving the `## 6a.`–`## 6f.` sub-headings verbatim and carrying the 6e commit snippet (`set -e -o pipefail`, `commitlint_gate=0`, commit→gate→push order)
+    — **Done:** Steps 2–5 transcribed with all seven #765 pins verbatim (each reads 1) plus the `../rebase-conflict-rule.md` pointer in the Step-2 resume text; WHEN+WHAT header present; files: `references/phases/2-5-ticket-setup.md`; fixes: none
+- [x] **2.3** Add `references/phases/6-plan-authoring.md` (6a–6f) preserving the `## 6a.`–`## 6f.` sub-headings verbatim and carrying the 6e commit snippet (`set -e -o pipefail`, `commitlint_gate=0`, commit→gate→push order)
     — **Why:** five external files anchor on `§6b` (solution-docs-skill ×3, requirements-specialist-subagent ×2); dropping the heading dangles them (review F5). The 6e snippet pins move here per the F2 split.
     — **Done when:** all six `^## 6[a-f].` headings present; the awk-order test target (commit → `commitlint --strict` → push inside one fenced block) matches `test_v2_pipeline_contract.bats:286`.
     — **Consumers affected:** `solution-docs-skill`, `requirements-specialist-subagent` anchors; 6e-snippet pins in 3.2.
-- [ ] **2.4** Add `references/phases/7-9-review-execute.md` carrying reviewer triage, the staged-tree grep rules and the #782 probe rules verbatim (`An alternation takes -E`, absence-probe base counterexample, both exact grep forms)
+    — **Done:** six `^## 6[a-f].` headings verified; `fails on the unmodified tree` ×2, `committed negative fixture` ×2, `Acceptance greps are referenced, not quoted` ×1, `commitlint_gate=0` ×1, `set -e -o pipefail` ×1 all read green; the 6e awk-order probe (commit → `commitlint --strict` → push in one fenced block) passes; files: `references/phases/6-plan-authoring.md`; fixes: none
+- [x] **2.4** Add `references/phases/7-9-review-execute.md` carrying reviewer triage, the staged-tree grep rules and the #782 probe rules verbatim (`An alternation takes -E`, absence-probe base counterexample, both exact grep forms)
     — **Why:** `architecture-review-skill` §6 must keep pointing at one owner without carrying a copy (#782 one-owner rule); the phrases move wholesale here.
     — **Done when:** all six #782 pinned phrases + both exact grep-form lines present; no copy added to `architecture-review-skill`.
     — **Consumers affected:** `architecture-review-skill` §6 control greps (re-pointed in 3.3).
-- [ ] **2.5** Add `references/phases/10-pr-merge.md` carrying 10a/10b mechanics, the single-line rollup jq expression, run-based verification sentences, lane-discovery classifier, notification handling, registry-purge snippet, harness binding block
+    — **Done:** all six #782 pins + both exact grep forms + `git grep --cached`/`--untracked` + the tier3 Step 8/9 pins (`ticket exit gate`/`is full` flat, `Re-gate after review fixes`, `gate once on the fixed tree`, `Step 9 code review`, `(unconditional) backstops`) verified in-file; no `architecture-review-skill` edit; files: `references/phases/7-9-review-execute.md`; fixes: 1 (three pins that had wrapped across lines re-set onto single lines — wrap-and-grep miss caught by the pin sweep)
+- [x] **2.5** Add `references/phases/10-pr-merge.md` carrying 10a/10b mechanics, the single-line rollup jq expression, run-based verification sentences, lane-discovery classifier, notification handling, registry-purge snippet, harness binding block
     — **Why:** the jq expression is extracted from the skill body by `test_v2_pipeline_contract.bats:559` and executed — it must stay one line matching the extraction regex.
     — **Done when:** `grep -o "jq '\[\.statusCheckRollup\[\] .*'"` matches; the #791 rollup + run-based phrase pins present; `gh run watch <run-id>` literal present.
     — **Consumers affected:** rollup/run-based pin re-points in 3.2; `test_tiered_gating.bats` Step-10 pins in 3.3.
-- [ ] **2.6** Add `references/rebase-conflict-rule.md` (set -e, marker-check, whole-branch sweep) with the why rewritten as signature/mechanism/test
+    — **Done:** extraction regex matches and the extracted program executes (1 on the #5239 cancelled shape, 0 on the clear shape); all #791 + run-based + zero-checks-lane pins read 1 each; `GATE <short-sha> tier=full` + `never satisfies this citation` present for the 3.3 Step-10 re-point; harness binding block NOT copied here — it stays router-resident per the 3.4 decision (a one-line pointer instead); files: `references/phases/10-pr-merge.md`; fixes: none
+- [x] **2.6** Add `references/rebase-conflict-rule.md` (set -e, marker-check, whole-branch sweep) with the why rewritten as signature/mechanism/test
     — **Why:** three phase files reference it; a topic leaf avoids triple duplication.
     — **Done when:** the three numbered rules present; phase files point at `../rebase-conflict-rule.md`.
     — **Consumers affected:** phases 2/6/10 resume text.
+    — **Done:** the three numbered rules carried verbatim; why rewritten as Signature/Mechanism/Test-evidence; `Load when:`+`WHAT:` header present; pointers verified in phases 1, 2-5, 6, 10 (1 each); files: `references/rebase-conflict-rule.md`; fixes: none
 
 ### Phase 3: Router rewrite + pin re-points + new guard (ONE atomic commit)
 - [ ] **3.1** Rewrite `skills/worktree-pipeline-skill/SKILL.md` as the router: identity, invocation, arm selection + dependency preflight, execution model (with the full blocked-by hold rule as its single home), per-step sequence/load table (step → one-line action → file → skip-when; Step-8 row carries `plan-execution-skill --inline` verbatim), Worker brief verbatim, commit-gate summary one-liners, rebase-rule pointer, 10b harness-binding block resident (three rows: OpenCode background shell / Claude Code background Bash / Other-foreground fallback), Failure Policy, Guarantees, Return Contract; body ≤ 8192 chars
@@ -138,3 +144,5 @@ name the SHA whose tree passed the gate; a memo appends with the next commit
 (a commit cannot contain its own SHA) — the ticket exit gate memo is issued at
 run end for the final pushed SHA and lands via the pipeline's follow-on docs
 commit (plan-execution-skill gate.md §Commit + push).
+
+GATE 0152f5d2 tier=light lint=n.a typecheck=n.a build=n.a unit=t e2e=n.a — Phase 1 hygiene: Done-when greps (`.gitignore` entry, AGENTS.md block count 0→1) + 5 affected suites (62 ok)
