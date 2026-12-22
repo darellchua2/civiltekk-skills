@@ -3,7 +3,8 @@
 > **Load rule:** read when the lifecycle op is **update** (SKILL.md
 > §Lifecycle). This file carries the ref-to-artifact mechanics, the
 > idempotency check, and the house comment template. The ref-detection
-> order and the never-block rule are SKILL.md §Update (contract); platform
+> order is SKILL.md §Update (contract); the never-block rule is SKILL.md
+> §MCP Availability Guard (canonical); platform
 > commands/endpoints are `references/github.md` / `references/jira.md`.
 
 ## Mechanics
