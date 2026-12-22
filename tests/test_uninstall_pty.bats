@@ -13,7 +13,7 @@ setup() {
   TEST_HOME="$(mktemp -d)"
   export HOME="$TEST_HOME"
   OC="${TEST_HOME}/.config/opencode"
-  DRIVER="$(mktemp /tmp/opencode/pty-drive.XXXXXX.py)"
+  DRIVER="${BATS_TEST_TMPDIR}/pty-drive.py"
   cat > "$DRIVER" <<'PYEOF'
 import pty, os, sys, time, select, struct, fcntl, termios
 
@@ -114,7 +114,6 @@ install_two() {
   command -v python3 >/dev/null 2>&1 || skip "python3 not available"
   install_two
   run python3 "$DRIVER" "$TEST_HOME" "$REPO" yes
-  echo "$output" >> /tmp/opencode/816-pty-yes.log
   [ "$status" -eq 0 ]
   [ ! -e "$OC/skills/code-principles-skill" ]
   [ -d "$OC/skills/tdd-workflow-skill" ]
@@ -127,7 +126,6 @@ install_two() {
   command -v python3 >/dev/null 2>&1 || skip "python3 not available"
   install_two
   run python3 "$DRIVER" "$TEST_HOME" "$REPO" no
-  echo "$output" >> /tmp/opencode/816-pty-no.log
   [ "$status" -eq 0 ]
   # the confirm prompt itself must have been reached and answered — the
   # cancel wording proves the picker produced a selection
@@ -144,7 +142,6 @@ install_two() {
   install_two
   printf 'not json {{{' > "$OC/.skill-manifest.json"
   run python3 "$DRIVER" "$TEST_HOME" "$REPO" corrupt-manifest
-  echo "$output" >> /tmp/opencode/816-pty-corrupt.log
   [[ "$output" == *"manifest"* ]]
   [[ "$output" != *"Uninstall cancelled"* ]]
   [[ "$output" != *"Uninstall complete"* ]]
@@ -158,7 +155,7 @@ install_two() {
   # a stub picker that "succeeds" but writes garbage — drives the REAL
   # uninstall_items parse path inside a pty
   local stub
-  stub="$(mktemp /tmp/opencode/stub-picker.XXXXXX.mjs)"
+  stub="${BATS_TEST_TMPDIR}/stub-picker.mjs"
   cat > "$stub" <<'EOF'
 import fs from "node:fs";
 const i = process.argv.indexOf("--out");
@@ -167,7 +164,6 @@ console.error("PICKER-OUTPUT");
 EOF
   STUB="$stub" run python3 "$DRIVER" "$TEST_HOME" "$REPO" stub-picker
   rm -f "$stub"
-  echo "$output" >> /tmp/opencode/816-pty-stub.log
   [[ "$output" == *"picker output unreadable"* ]]
   [[ "$output" != *"Unexpected end of JSON"* ]]
   [[ "$output" != *"    at "* ]]
