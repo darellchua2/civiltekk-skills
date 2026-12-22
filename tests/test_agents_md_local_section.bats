@@ -13,6 +13,7 @@ SHIPPED="deploy/.AGENTS.md"
 setup() {
     WORK_DIR="$(mktemp -d)"
     INSTALLED="$WORK_DIR/AGENTS.md"
+    SETUP_HOME="$WORK_DIR/home"
     # A stale inner body that differs from the real shipped content.
     INNER_OLD="$WORK_DIR/inner-old.md"
     printf '# Working Rules\n\n- stale shipped rule\n' > "$INNER_OLD"
@@ -277,4 +278,151 @@ FENCE_EOF
     local mode
     mode="$(stat -c %a "$INSTALLED")"
     [ "$mode" = "600" ]
+}
+
+# =============================================================================
+# Setup level (#794) — deploy_user_agents_md inside setup_config, run with a
+# throwaway HOME (pattern from tests/test_plan_executor.bats: source, then
+# set flags, then call the function with stdin closed).
+# =============================================================================
+
+SETUP_SH="deploy/setup.sh"
+
+fresh_config_dir() {
+    # Pre-create the live config so setup_config takes the keep-existing
+    # path (prompt default n) and only the AGENTS.md block runs for real.
+    mkdir -p "$SETUP_HOME/.config/opencode"
+    printf '{"sandbox": true}\n' > "$SETUP_HOME/.config/opencode/opencode.json"
+}
+
+run_config_setup() {
+    # run_config_setup <flags-after-source> — sandbox HOME, stdin closed.
+    # Through bats' run so $status/$output are populated for the assertions.
+    run bash -c "export HOME='$SETUP_HOME'; export LOG_FILE='$SETUP_HOME/setup.log'; source '$SETUP_SH' >/dev/null 2>&1
+$*
+setup_config" </dev/null
+}
+
+installed_path() {
+    printf '%s\n' "$SETUP_HOME/.config/opencode/AGENTS.md"
+}
+
+@test "setup_updates_shipped_part_and_keeps_local_section" {
+    fresh_config_dir
+    local installed tail
+    installed="$(installed_path)"
+    tail="$WORK_DIR/tail.md"
+    printf '\n## My Local\n\nkeep me byte-identical\n' > "$tail"
+    { printf '<!-- civiltekk:begin -->\n'; printf '# Working Rules\n\n- stale shipped rule\n'; printf '<!-- civiltekk:end -->\n'; cat "$tail"; } > "$installed"
+    run_config_setup "AUTO_ACCEPT=true; DRY_RUN=false"
+    [ "$status" -eq 0 ]
+    local expected="$WORK_DIR/expected.md"
+    write_wrapped_shipped "$expected"
+    cat "$tail" >> "$expected"
+    assert_same_bytes "$installed" "$expected"
+}
+
+@test "setup_reports_up_to_date_with_local_section" {
+    fresh_config_dir
+    local installed
+    installed="$(installed_path)"
+    write_wrapped_shipped "$installed"
+    printf '\n## Mine\nmine\n' >> "$installed"
+    cp "$installed" "$WORK_DIR/before.md"
+    run_config_setup "AUTO_ACCEPT=true; DRY_RUN=false"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"already up to date"* ]]
+    assert_same_bytes "$installed" "$WORK_DIR/before.md"
+}
+
+@test "setup_fresh_install_writes_shipped_without_prompt" {
+    fresh_config_dir
+    local installed
+    installed="$(installed_path)"
+    run_config_setup "AUTO_ACCEPT=true; DRY_RUN=false"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"AGENTS.md copied successfully"* ]]
+    local expected="$WORK_DIR/expected.md"
+    write_wrapped_shipped "$expected"
+    assert_same_bytes "$installed" "$expected"
+}
+
+@test "setup_unmarked_custom_section_kept_and_backed_up" {
+    fresh_config_dir
+    local installed
+    installed="$(installed_path)"
+    cat "$CUSTOM_MD" > "$installed"
+    cat "$OLD_SHIPPED" >> "$installed"
+    cp "$installed" "$WORK_DIR/before.md"
+    run_config_setup "AUTO_ACCEPT=true; DRY_RUN=false"
+    [ "$status" -eq 0 ]
+    local expected="$WORK_DIR/expected.md"
+    write_wrapped_shipped "$expected"
+    cat "$CUSTOM_MD" >> "$expected"
+    assert_same_bytes "$installed" "$expected"
+    # The old file is backed up byte-identical before the overwrite.
+    local backup
+    backup="$(find "$SETUP_HOME" -maxdepth 1 -name '.opencode-backup-*' -type d | head -1)"
+    [ -n "$backup" ]
+    assert_same_bytes "$backup/AGENTS.md" "$WORK_DIR/before.md"
+}
+
+@test "setup_dry_run_changes_nothing" {
+    fresh_config_dir
+    local installed tail
+    installed="$(installed_path)"
+    tail="$WORK_DIR/tail.md"
+    printf '\n## My Local\n\nkeep me\n' > "$tail"
+    { printf '<!-- civiltekk:begin -->\n'; printf '# Working Rules\n\n- stale shipped rule\n'; printf '<!-- civiltekk:end -->\n'; cat "$tail"; } > "$installed"
+    cp "$installed" "$WORK_DIR/before.md"
+    run_config_setup "AUTO_ACCEPT=true; DRY_RUN=true"
+    [ "$status" -eq 0 ]
+    assert_same_bytes "$installed" "$WORK_DIR/before.md"
+    local leaked
+    leaked="$(find "$SETUP_HOME" -path '*/.opencode-backup-*/AGENTS.md' | head -1)"
+    [ -z "$leaked" ]
+}
+
+@test "setup_invalid_file_left_alone_and_deploy_continues" {
+    fresh_config_dir
+    local installed
+    installed="$(installed_path)"
+    { printf '<!-- civiltekk:begin -->\n'; printf 'lone marker body\n'; } > "$installed"
+    cp "$installed" "$WORK_DIR/before.md"
+    run_config_setup "AUTO_ACCEPT=true; DRY_RUN=false"
+    [ "$status" -eq 0 ]
+    # Snapshot before assert_same_bytes: its run cmp clobbers $output.
+    local setup_output="$output"
+    assert_same_bytes "$installed" "$WORK_DIR/before.md"
+    [[ "$setup_output" == *"civiltekk"* ]]
+    [[ "$setup_output" == *"left untouched"* ]]
+}
+
+@test "setup_without_node_copies_when_missing" {
+    fresh_config_dir
+    local installed
+    installed="$(installed_path)"
+    run_config_setup "AUTO_ACCEPT=true; DRY_RUN=false; command_exists(){ if [ \"\$1\" = node ]; then return 1; fi; return 0; }"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"AGENTS.md copied successfully"* ]]
+    # No-node fallback is a whole-file copy: bare shipped bytes, no markers.
+    local expected="$WORK_DIR/expected.md"
+    cp "$SHIPPED" "$expected"
+    assert_same_bytes "$installed" "$expected"
+}
+
+@test "setup_without_node_leaves_existing_file_alone" {
+    fresh_config_dir
+    local installed tail
+    installed="$(installed_path)"
+    tail="$WORK_DIR/tail.md"
+    printf '\n## My Local\n\nkeep me\n' > "$tail"
+    { printf '<!-- civiltekk:begin -->\n'; printf '# Working Rules\n\n- stale shipped rule\n'; printf '<!-- civiltekk:end -->\n'; cat "$tail"; } > "$installed"
+    cp "$installed" "$WORK_DIR/before.md"
+    run_config_setup "AUTO_ACCEPT=true; DRY_RUN=false; command_exists(){ if [ \"\$1\" = node ]; then return 1; fi; return 0; }"
+    [ "$status" -eq 0 ]
+    # Snapshot before assert_same_bytes: its run cmp clobbers $output.
+    local setup_output="$output"
+    assert_same_bytes "$installed" "$WORK_DIR/before.md"
+    [[ "$setup_output" == *"left untouched"* ]]
 }

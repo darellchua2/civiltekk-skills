@@ -5,10 +5,10 @@
 **Base**: dev
 
 ## Acceptance Criteria
-- [ ] With a local section in the installed file, a non-interactive config deploy updates the shipped part and leaves the local section byte-identical
-- [ ] An installed file whose shipped part matches is reported "up to date" even with a local section
-- [ ] A fresh install is unchanged in behaviour: the shipped rules are installed without a prompt
-- [ ] The mechanism is documented in the README
+- [x] With a local section in the installed file, a non-interactive config deploy updates the shipped part and leaves the local section byte-identical
+- [x] An installed file whose shipped part matches is reported "up to date" even with a local section
+- [x] A fresh install is unchanged in behaviour: the shipped rules are installed without a prompt
+- [x] The mechanism is documented in the README
 
 ## Dependency & Consumer Map
 
@@ -56,18 +56,21 @@ Migrating an unmarked file: split it at `## ` headings (ignoring headings inside
     — **Done:** helper added with temp-file+rename writes, mode preservation, EOL-insensitive shipped-prefix detection and the 29-heading history list; 1.1 green 17/17; package.json has no `files` field so the helper ships in the tarball by default (like the other deploy/*.mjs); files: deploy/merge-agents-md.mjs; fixes: none
 
 ### Phase 2: Wire it into setup
-- [ ] **2.1** Add setup-level tests that source `setup.sh` with a throwaway `HOME` and run `setup_config` with `AUTO_ACCEPT=true`: the three acceptance criteria; an unmarked file with one custom `## ` section keeps that section and backs the old file up; `DRY_RUN=true` changes nothing; an `invalid` file is left alone with a warning and the deploy continues
+- [x] **2.1** Add setup-level tests that source `setup.sh` with a throwaway `HOME` and run `setup_config` with `AUTO_ACCEPT=true`: the three acceptance criteria; an unmarked file with one custom `## ` section keeps that section and backs the old file up; `DRY_RUN=true` changes nothing; an `invalid` file is left alone with a warning and the deploy continues
     — **Why:** the ticket's criteria are about the deploy, not the helper
     — **Done when:** the local-section tests fail on the unmodified `setup.sh`
     — **Consumers affected:** CI only
-- [ ] **2.2** Replace the AGENTS.md block in `setup_config` with a call to the helper, in a small function `deploy_user_agents_md`. `missing`: write, no prompt. `current`: the existing "already up to date" message. `stale`: existing prompt, default yes, reworded to say only the shipped section changes. `unmarked`: list the kept and replaced headings, then prompt, default yes. Back up with `create_backup` before any overwrite. If node is unavailable: copy when the file is missing, otherwise warn and leave it alone
+    — **Done:** 8 setup-level tests appended (3 acceptance criteria + unmarked-backup + dry-run + invalid + two no-node fallback pins); the six local-section pins failed on the unmodified `setup.sh` (see red-baseline LOG below); files: tests/test_agents_md_local_section.bats; fixes: run_config_setup now routes through bats `run` (status/output capture) and the two output assertions snapshot `$output` before `assert_same_bytes` clobbers it with `run cmp`
+- [x] **2.2** Replace the AGENTS.md block in `setup_config` with a call to the helper, in a small function `deploy_user_agents_md`. `missing`: write, no prompt. `current`: the existing "already up to date" message. `stale`: existing prompt, default yes, reworded to say only the shipped section changes. `unmarked`: list the kept and replaced headings, then prompt, default yes. Back up with `create_backup` before any overwrite. If node is unavailable: copy when the file is missing, otherwise warn and leave it alone
     — **Why:** this is the behaviour change the ticket asks for
     — **Done when:** 2.1 passes and `tests/test_plan_executor.bats` still passes
     — **Consumers affected:** all config-deploy modes
-- [ ] **2.3** Document it: a short README passage beside the existing "What setup does" text, and a `MIGRATION.md` entry. Correct the "save your own rules first" advice in the #814 MIGRATION entry, which this change makes obsolete
+    — **Done:** `deploy_user_agents_md` + `agents_merge_state` + `parse_agents_merge_json` added, AGENTS.md block in `setup_config` replaced with one call; write path rides `run_cmd` (dry-run safe) with `create_backup` before every overwrite; 2.1 green 25/25, test_plan_executor still green; files: deploy/setup.sh; fixes: merge-helper JSON captured with `|| true` (exit-3 invalid output is data, not failure) and parsed via herestring, not a pipeline stage (subshell assignments would be lost)
+- [x] **2.3** Document it: a short README passage beside the existing "What setup does" text, and a `MIGRATION.md` entry. Correct the "save your own rules first" advice in the #814 MIGRATION entry, which this change makes obsolete
     — **Why:** users need to know where their own rules go
     — **Done when:** README names the markers and says text outside them is never touched
     — **Consumers affected:** none
+    — **Done:** README passage beside "What setup does" names both markers and the never-touched guarantee; MIGRATION.md entry appended and the #814 advice marked obsolete with a #794 correction; files: README.md, MIGRATION.md; fixes: none
 
 ## Technical Notes
 - `restore_from_dir` and the backup functions copy the whole file, so rollback needs no change.
@@ -83,3 +86,7 @@ Migrating an unmarked file: split it at `## ` headings (ignoring headings inside
 ## Trace
 
 GATE 542c690a+staged tier=light lint=t typecheck=n.a build=- unit=t e2e=n.a
+LOG 2.1 red baseline: setup-level tests appended (8 new); on the unmodified setup.sh the six local-section pins fail (18,19,20,21,23,25 — whole-file overwrite loses user text) and the two guard pins pass by design (22 dry-run, 24 no-node fresh copy)
+LOG 2.2 fix-on-fail #1: merge-helper JSON lost in `agents_merge_state` — parser ran as a pipeline stage (subshell, assignments discarded) and nounset then killed the run; now parsed from a captured string via herestring. Invalid-state detection: helper exit 3 was treated as a crash and `|| merge_json=""` wiped the captured JSON; now `|| true` guards only the ERR trap and the JSON is judged by content.
+LOG 2.2 fix-on-fail #2: tests 23/25 failed on output assertions — `assert_same_bytes` runs `run cmp`, which clobbers `$output`; tests now snapshot the setup output before the byte check.
+GATE 8c8d0560+staged tier=full lint=t typecheck=n.a build=- unit=t e2e=n.a — bash -n setup.sh ok; node --check merge-agents-md.mjs ok; build-registry --check ok (agents=34, skills=79, no drift); git diff --check clean; shard-suite planned=924 ok=924 not_ok=0, 10/10 shards exit=0

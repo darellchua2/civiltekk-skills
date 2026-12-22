@@ -496,4 +496,28 @@ repo-root `AGENTS.md`.
 **Affected:** if you added rules of your own to your installed
 `~/.config/opencode/AGENTS.md`, save them before accepting the overwrite prompt
 on the next `./deploy/setup.sh` run — the shipped copy replaces it with the
-short version, and you will want to re-add yours afterwards.
+short version, and you will want to re-add yours afterwards. *(Correction,
+#794: this "save your own rules first" advice is obsolete — setup now keeps
+everything outside the civiltekk markers, so accepting the one-time migration
+prompt preserves your text.)*
+
+---
+
+## Installed `AGENTS.md` gains a user-owned local section (#794)
+
+**Behavior change.** `deploy/setup.sh` no longer overwrites the whole installed
+`~/.config/opencode/AGENTS.md`. The shipped rules now live between
+`<!-- civiltekk:begin -->` and `<!-- civiltekk:end -->` markers; everything
+outside the markers is yours, and every deploy leaves it byte-identical. The
+stale check compares only the shipped section, so a file whose markers hold
+the current rules is reported "already up to date" even with local text
+around them.
+
+On the first run against an older, unmarked file, setup offers a one-time
+migration (prompt, default yes; the old file is backed up first): sections
+whose heading matches a previously shipped one are replaced, and everything
+else — text above the first heading, code-fenced content, files with no
+trailing newline — is kept verbatim after the end marker. Files with lone,
+duplicated or reversed markers are left untouched with a warning and the
+deploy continues. Without node on the machine, setup falls back to a plain
+copy on a fresh install and never overwrites an existing file.

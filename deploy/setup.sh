@@ -112,6 +112,7 @@ RESOLVER_SCRIPT="${INSTALLER_DIR}/resolve-models.mjs"
 MERGE_PACKS_SCRIPT="${DEPLOY_DIR}/merge-packs.mjs"
 PACKS_DIR="${DEPLOY_DIR}/packs"
 APPLY_SKILL_PROFILE_SCRIPT="${DEPLOY_DIR}/apply-skill-profile.mjs"
+MERGE_AGENTS_MD_SCRIPT="${DEPLOY_DIR}/merge-agents-md.mjs"
 AGY_MCP_SELFTEST_SCRIPT="${DEPLOY_DIR}/agy-mcp-selftest.py"
 SKILL_PROFILES_FILE="${DEPLOY_DIR}/skill-profiles.json"
 TUI_SCRIPT="${DEPLOY_DIR}/tui.mjs"
@@ -2877,6 +2878,126 @@ park_jsonc_sibling() {
     fi
 }
 
+# Parse the merge helper's JSON (stdin) into AGENTS_MERGE_STATE plus the
+# display lists AGENTS_MERGE_KEPT / AGENTS_MERGE_REPLACED. Parsed with node
+# (already required to run the helper) so JSON escaping is handled there.
+parse_agents_merge_json() {
+    AGENTS_MERGE_STATE=""
+    AGENTS_MERGE_KEPT=""
+    AGENTS_MERGE_REPLACED=""
+    local line
+    while IFS= read -r line; do
+        case "$line" in
+            state=*) AGENTS_MERGE_STATE="${line#state=}" ;;
+            kept=*) AGENTS_MERGE_KEPT="${AGENTS_MERGE_KEPT}${AGENTS_MERGE_KEPT:+; }${line#kept=}" ;;
+            replaced=*) AGENTS_MERGE_REPLACED="${AGENTS_MERGE_REPLACED}${AGENTS_MERGE_REPLACED:+; }${line#replaced=}" ;;
+        esac
+    done
+}
+
+# Ask the merge helper how the installed AGENTS.md relates to the shipped one
+# (#794). Sets AGENTS_MERGE_STATE / _KEPT / _REPLACED; returns 1 when the
+# helper or its JSON failed (caller warns and leaves the file alone).
+# NOTE: the parser runs on a captured string via herestring, never as a
+# pipeline stage — pipeline elements are subshells, so its variable
+# assignments would not reach the caller.
+agents_merge_state() {
+    AGENTS_MERGE_STATE=""
+    AGENTS_MERGE_KEPT=""
+    AGENTS_MERGE_REPLACED=""
+    local merge_json parsed
+    # The helper exits 3 on invalid markers but still prints its JSON on
+    # stdout — judge by the output, not the exit code. The bare `|| true`
+    # only exempts the ERR trap; the assignment already kept the captured
+    # value, so it must NOT be re-assigned in the fallback branch.
+    merge_json="$(node "$MERGE_AGENTS_MD_SCRIPT" --shipped "$1" --installed "$2" 2>/dev/null)" || true
+    [ -n "$merge_json" ] || return 1
+    parsed="$(printf '%s' "$merge_json" | node -e '
+const o = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const out = ["state=" + o.state];
+(o.kept || []).forEach((h) => out.push("kept=" + h));
+(o.replaced || []).forEach((h) => out.push("replaced=" + h));
+process.stdout.write(out.join("\n") + "\n");
+')" || return 1
+    parse_agents_merge_json <<<"$parsed"
+    if [ -n "$AGENTS_MERGE_STATE" ]; then
+        return 0
+    fi
+    return 1
+}
+
+# Deploy the shipped AGENTS.md through the marker merge helper (#794). The
+# installed file may carry a user-owned local section outside the
+# <!-- civiltekk:begin/end --> markers; only the shipped region is rewritten,
+# and everything outside the markers survives byte-identical.
+deploy_user_agents_md() {
+    local src="${SCRIPT_DIR}/.AGENTS.md"
+    local dst="${CONFIG_DIR}/AGENTS.md"
+
+    if [ ! -f "$src" ]; then
+        log_warn ".AGENTS.md not found in ${SCRIPT_DIR}"
+        return 0
+    fi
+
+    if ! command_exists node; then
+        # Helper unavailable — plain copy only on a fresh install; never a
+        # whole-file overwrite that would eat a local section.
+        if [ ! -f "$dst" ]; then
+            run_cmd cp "$src" "$dst"
+            log_success "AGENTS.md copied successfully (renamed from .AGENTS.md)"
+        else
+            log_warn "node is not available — AGENTS.md left untouched (install Node.js to merge shipped updates)."
+        fi
+        return 0
+    fi
+
+    if ! agents_merge_state "$src" "$dst"; then
+        log_warn "AGENTS.md merge check failed — ${dst} left untouched."
+        return 0
+    fi
+
+    case "$AGENTS_MERGE_STATE" in
+        missing)
+            run_cmd node "$MERGE_AGENTS_MD_SCRIPT" --shipped "$src" --installed "$dst" --write
+            log_success "AGENTS.md copied successfully (renamed from .AGENTS.md)"
+            ;;
+        current)
+            log_info "AGENTS.md already up to date at ${dst}"
+            ;;
+        stale)
+            log_warn "Shipped AGENTS.md section at ${dst} is STALE — it differs from the source ${src}"
+            log_warn "Stale shipped instructions can cause incorrect agent behavior. Recommend updating."
+            if prompt_yes_no "Update the shipped section (only the section between the civiltekk markers changes)?" "y"; then
+                create_backup "$dst"
+                run_cmd node "$MERGE_AGENTS_MD_SCRIPT" --shipped "$src" --installed "$dst" --write
+                log_success "AGENTS.md shipped section updated successfully (local text outside the markers kept)"
+            else
+                log_warn "Kept stale shipped section — shipped agent instructions may be out of date."
+            fi
+            ;;
+        unmarked)
+            log_warn "AGENTS.md at ${dst} has no civiltekk markers — migrating it so your own text is never overwritten again."
+            if [ -n "$AGENTS_MERGE_REPLACED" ]; then
+                log_info "Replaces previously shipped sections: ${AGENTS_MERGE_REPLACED}"
+            fi
+            if [ -n "$AGENTS_MERGE_KEPT" ]; then
+                log_info "Keeps your sections: ${AGENTS_MERGE_KEPT}"
+            fi
+            if prompt_yes_no "Wrap the shipped rules in markers and keep everything else?" "y"; then
+                create_backup "$dst"
+                run_cmd node "$MERGE_AGENTS_MD_SCRIPT" --shipped "$src" --installed "$dst" --write
+                log_success "AGENTS.md migrated successfully (shipped rules wrapped in markers, your text kept)"
+            else
+                log_warn "AGENTS.md left untouched — it stays as you wrote it."
+            fi
+            ;;
+        invalid)
+            log_warn "AGENTS.md at ${dst} has broken civiltekk markers (lone, duplicated or reversed) — left untouched. Fix or remove the markers, then re-run setup."
+            ;;
+    esac
+    return 0
+}
+
 setup_config() {
     echo ""
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -2889,28 +3010,7 @@ setup_config() {
     log_info "Created ${CONFIG_DIR} directory"
 
     # Copy AGENTS.md from project to global config
-    if [ -f "${SCRIPT_DIR}/.AGENTS.md" ]; then
-        if [ -f "${CONFIG_DIR}/AGENTS.md" ]; then
-            if diff -q "${SCRIPT_DIR}/.AGENTS.md" "${CONFIG_DIR}/AGENTS.md" >/dev/null 2>&1; then
-                log_info "AGENTS.md already up to date at ${CONFIG_DIR}/AGENTS.md"
-            else
-                log_warn "AGENTS.md at ${CONFIG_DIR}/AGENTS.md is STALE — it differs from the source ${SCRIPT_DIR}/.AGENTS.md"
-                log_warn "Stale shipped instructions can cause incorrect agent behavior. Recommend overwriting."
-                if prompt_yes_no "Overwrite with the current source version?" "y"; then
-                    create_backup "${CONFIG_DIR}/AGENTS.md"
-                    run_cmd cp "${SCRIPT_DIR}/.AGENTS.md" "${CONFIG_DIR}/AGENTS.md"
-                    log_success "AGENTS.md updated successfully (renamed from .AGENTS.md)"
-                else
-                    log_warn "Kept stale AGENTS.md — shipped agent instructions may be out of date."
-                fi
-            fi
-        else
-            run_cmd cp "${SCRIPT_DIR}/.AGENTS.md" "${CONFIG_DIR}/AGENTS.md"
-            log_success "AGENTS.md copied successfully (renamed from .AGENTS.md)"
-        fi
-    else
-        log_warn ".AGENTS.md not found in ${SCRIPT_DIR}"
-    fi
+    deploy_user_agents_md
 
     # Migrate legacy deploy: setup.sh used to deploy the config as config.json,
     # which OpenCode v2 never reads (it only discovers opencode.json(c)). Adopt

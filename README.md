@@ -493,6 +493,8 @@ Two setup scripts: `setup.sh` (macOS/Linux/WSL/Git Bash — full feature set) an
 Subcommands (aliases over the flags): `install \| update \| rollback \| peonping \| plan \| check-catalog`
 
 **What setup does:** copies `deploy/.AGENTS.md` → `~/.config/opencode/AGENTS.md`; copies `skills/` and agents; copies `deploy/opencode.json` → `~/.config/opencode/opencode.json` (single source of truth — v2 reads only `opencode.json`/`opencode.jsonc`; a coexisting `opencode.jsonc` is parked as `.legacy-ignored`, never deleted); backs up before overwriting. Installed `civiltekk-setup` (+`opencode-setup` compat) symlinks back to the clone it deployed from — edit files there, re-run here.
+
+**Your own `AGENTS.md` rules survive deploys (#794).** The installed file wraps the shipped rules in `<!-- civiltekk:begin -->` / `<!-- civiltekk:end -->` markers; setup updates only the section between the markers and never touches text outside them — add your own instructions above or below and they stay byte-identical across deploys. On an older, unmarked file setup offers a one-time migration (prompt, default yes, backup first): previously shipped sections are replaced, your text is kept after the end marker.
 </details>
 
 ## License
