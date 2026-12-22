@@ -28,6 +28,4 @@ responsive-audit-subagent   ← mechanical responsive fixes (Playwright)
 accessibility-a11y-skill    ← deep WCAG audit
 ```
 
-Typical sequences: quick build (this → self-review → ship) · production (all stages) · refresh (uiux-review first → apply fixes → re-review). React/Next.js builds additionally load `civiltekk-react-quality-skill` — routes `hooks-antipatterns` / `render-antipatterns` as runtime guardrails, route `perf` for performance patterns (waterfalls, bundle size, re-renders).
-
-> **Removal note (2026-09-19, #409):** capability list, Design Thinking prose, verbose step restatements, Best Practices, and Related Skills table were dropped. **#546:** expanded per the provenance comment above; kept frontmatter, pin-protected Iteration Protocol, and pipeline intact.
+Typical sequences: quick build (this → self-review → ship) · production (all stages) · refresh (uiux-review first → apply fixes → re-review). React/Next.js builds additionally load `civiltekk-react-quality-skill` — routes `hooks-antipatterns` / `render-antipatterns` as runtime guardrails, route `perf` for performance patterns (waterfalls, bundle size, re-renders). (Provenance: see the router's removal note, 2026-09-19 #409/#546 — kept in one home.)
