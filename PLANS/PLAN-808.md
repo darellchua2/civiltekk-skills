@@ -35,14 +35,16 @@
 ## Implementation Phases
 
 ### Phase 1: Repo hygiene (pre-router housekeeping)
-- [ ] **1.1** Add `.agents/`, `.opencode/opencode.json`, `.opencode/models.json`, `.opencode/.opencode-init.manifest.json` to `.gitignore`
+- [x] **1.1** Add `.agents/`, `.opencode/opencode.json`, `.opencode/models.json`, `.opencode/.opencode-init.manifest.json` to `.gitignore`
     — **Why:** project-scope installs (12 skill copies) are deploy artifacts inside the skill-source repo; untracked noise breaks every `git status` read and risks accidental commit.
     — **Done when:** `grep -q '^\.agents/' .gitignore` (fails on the unmodified tree, where no entry exists).
     — **Consumers affected:** none (ignored paths only).
-- [ ] **1.2** Append the "Skill & Agent Installation" routing block to `AGENTS.md`
+    — **Done:** all four entries appended under a project-scope-install comment; `grep -q '^\.agents/' .gitignore` passes (read 1 on a tree that had no entry); files: `.gitignore`; fixes: none
+- [x] **1.2** Append the "Skill & Agent Installation" routing block to `AGENTS.md`
     — **Why:** routes future catalog installs through `civiltekk-skills-assistant` (user-consented wire-up, installer route step 6).
     — **Done when:** `grep -c "Skill & Agent Installation" AGENTS.md` reads 1 (fails on the unmodified tree).
     — **Consumers affected:** agents reading repo conventions (append-only; no existing lines modified).
+    — **Done:** block appended byte-identical to the main checkout's pre-run edit (that local edit is discarded at merge cleanup per Technical Notes); `grep -c "Skill & Agent Installation" AGENTS.md` reads 1 (0 pre-edit); files: `AGENTS.md`; fixes: none
 
 ### Phase 2: Side files (content move — spokes before hub)
 - [ ] **2.1** Add `references/phases/1-parse-args.md` from the seed authored in the main checkout, applying the F1 shrink: the `## 'blocked-by:' hold, not skip` section becomes a parse-time pointer (evaluation point = the Step 3 body fetch; the hold/auto-resume mechanics single-home in the router execution model per 3.1); keep the `../rebase-conflict-rule.md` pointer in the resume text
@@ -128,3 +130,11 @@
 - Router over budget after resident set → compress Guarantees to one-liners and preflight prose; `wc -c` gate at 3.1 catches it before commit.
 - Extended portability guard reds other skills' reference files → decision rule in 3.4 falls back to keeping the binding block resident.
 - Merge conflict on main's uncommitted `AGENTS.md` at pull time → merge-notification cleanup discards the byte-identical local edit before pull.
+
+## Trace
+
+Append-only run-level audit trail (grilling-skill §PLAN emission). GATE memos
+name the SHA whose tree passed the gate; a memo appends with the next commit
+(a commit cannot contain its own SHA) — the ticket exit gate memo is issued at
+run end for the final pushed SHA and lands via the pipeline's follow-on docs
+commit (plan-execution-skill gate.md §Commit + push).

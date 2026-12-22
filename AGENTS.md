@@ -136,3 +136,12 @@ Capture mechanics live in `civiltekk-memory-skill` (single source): a lesson goe
 | 4 | pdf route — router route `pdf` | Structured PDF data: forms, fillable fields, OCR-as-purpose | load route |
 
 markitdown and docling are both opt-in (disabled by default). When markitdown is disabled, tell the user to `--enable-pack markitdown`. When its output is insufficient, escalate to docling — if absent, ask consent via `question` (never auto-install 3-4 GB). Headless/CI: soft-fail to markitdown best-effort.
+
+## Skill & Agent Installation
+
+Route skill/subagent lookup, install, update, and removal through the
+`civiltekk-skills-assistant` skill (`.agents/skills/civiltekk-skills-assistant/`)
+— dry-run first, never hand-copy from a skill repo. Before authoring a new
+skill or agent, search the installed catalog first; a match may already
+exist. Never hand-edit installed copies — fix at source and run the
+installer's `update`.
