@@ -207,6 +207,19 @@ _Every step MUST be atomic and carry rationale. Reject any step missing a "Why".
    pin's survival — plus an absence guard that fails on the pre-edit tree;
    a dropped test can never fail (third occurrence of the pattern: #656's
    -v2 keys, #774's command template).
+8. **Conditional decision rules are executed, not asserted**: every "if X
+   keeps Y green" branch a PLAN cites is decided by running the one sweep
+   that decides it, at authoring time — before any budget depending on the
+   branch is finalized (the #774 citations-read-not-recalled duty applied
+   to decision rules; PLAN-808's portability branch reds on an xvfb match
+   and forces the fallback — discovered at review, decidable at authoring).
+9. **The Consumer Map sweeps for the skill name, not just pin phrases**:
+   grep `<skill-name>` across `skills/`, `agents/`, `deploy/`,
+   `installer/`, and split the hits into pin-consumers (phrase pins —
+   re-point when content moves) and pointer-consumers (`Step N` / `§X.Y`
+   anchors — no re-point; step numbers and sub-headings are a frozen
+   cross-skill interface, so the map records the pointer class explicitly).
+   Phrase greps alone miss ~15 pointer-only sites (PLAN-808 review, #808).
 
 ## 6e. Commit and push the PLAN
 
