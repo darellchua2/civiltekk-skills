@@ -80,7 +80,6 @@ INIT_MJS="installer/init.mjs"
     'DisableAutoUpdate:--disable-auto-update'
     'ScheduleUpdate:--schedule-update'
     'Select:--select'
-    'CheckCatalog:--check-catalog'
     'Peonping:--peonping'
     'KeepBackups:--keep-backups'
     'NoZipBackup:--no-zip-backup'

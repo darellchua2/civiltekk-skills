@@ -3,7 +3,7 @@
 # ONE interactive implementation lives in deploy/setup.sh (bash). This file is
 # a thin Windows bootstrap: it translates PowerShell parameters and forwards
 # EVERYTHING to setup.sh via Git-Bash or WSL — named flags through params,
-# subcommands (install|update|rollback|uninstall|peonping|plan|check-catalog) and
+# subcommands (install|update|rollback|uninstall|peonping|plan) and
 # other positionals verbatim via $args. It performs no deployment selection
 # logic of its own — the #470 plan model, the #471 credential capture, the
 # #473 picker, and the #470 D2 decline contract are inherited by delegation
@@ -49,7 +49,6 @@ param(
     [switch]$Migrate,
     [switch]$Mix,
     [switch]$Select,
-    [switch]$CheckCatalog,
     [switch]$ListItems,
     [string]$SavePreset,
     [string]$Preset,
@@ -134,7 +133,6 @@ if ($ModelsOnly)       { $forward += "--models-only" }
 if ($Migrate)          { $forward += "--migrate" }
 if ($Mix)              { $forward += "--mix" }
 if ($Select)           { $forward += "--select" }
-if ($CheckCatalog)     { $forward += "--check-catalog" }
 if ($ListItems)        { $forward += "--list-items" }
 if ($SavePreset)       { $forward += @("--save-preset", $SavePreset) }
 if ($Preset)           { $forward += @("--preset", $Preset) }
@@ -165,8 +163,8 @@ if ($Uninstall -or $UninstallItems) {
     else { $forward += "--uninstall" }
 }
 
-# Positional subcommands (install|update|rollback|peonping|plan|
-# check-catalog) and their trailing args forward verbatim — setup.sh parses
+# Positional subcommands (install|update|rollback|peonping|plan) and their
+# trailing args forward verbatim — setup.sh parses
 # its own subcommand tokens, so no translation table is needed. Without this
 # they were silently dropped and `.\setup.ps1 rollback latest` fell through
 # to the interactive-menu default instead of rolling back (#571).

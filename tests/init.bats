@@ -104,15 +104,18 @@ teardown() { rm -rf "$TMP_PROJ"; }
   [ "$count" = "10" ]
 }
 
-@test "--describe code-review-subagent returns skills+delegates+modelAvailable" {
+@test "--describe code-review-subagent returns skills+delegates+model" {
   out=$($INIT --describe code-review-subagent 2>/dev/null)
   skills=$(echo "$out" | jq_get "len(d['requiresSkills'])")
   delegates=$(echo "$out" | jq_get "len(d['delegatesTo'])")
-  avail=$(echo "$out" | jq_get "d['modelAvailable']")
-  echo "skills=$skills delegates=$delegates avail=$avail" >&3
+  model=$(echo "$out" | jq_get "d['resolvedModel']")
+  echo "skills=$skills delegates=$delegates model=$model" >&3
   [ "$skills" = "11" ]
   [ "$delegates" -ge 4 ]
-  [ "$avail" = "True" ]
+  # #823 removed the availability field (it came from the deleted repo model
+  # list); the resolved model itself stays.
+  [ -n "$model" ]
+  ! echo "$out" | grep -q "Availab"
 }
 
 @test "--expand review resolves transitive closure (4 agents incl. image-analyzer)" {

@@ -9,7 +9,7 @@ SETUP_PS1="deploy/setup.ps1"
 
 @test "subcommand_aliases_map_to_mode_flags" {
   local d; d="$(mktemp -d)"
-  for pair in "update:UPDATE_ONLY" "peonping:PEONPING_ONLY" "plan:SELECT_ITEMS" "check-catalog:CHECK_CATALOG_ONLY"; do
+  for pair in "update:UPDATE_ONLY" "peonping:PEONPING_ONLY" "plan:SELECT_ITEMS"; do
     local sub flag
     sub="${pair%%:*}"; flag="${pair##*:}"
     run bash -c "export HOME='$d'; source '$SETUP_SH' >/dev/null 2>&1; parse_arguments $sub; [ \"\$$flag\" = true ]"
@@ -78,8 +78,9 @@ SETUP_PS1="deploy/setup.ps1"
 @test "help_documents_subcommands_and_new_flags" {
   run bash "$SETUP_SH" --help
   [ "$status" -eq 0 ]
-  # #816 adds the uninstall subcommand to the alias line
-  [[ "$output" == *"install | update | rollback | uninstall | peonping | plan | check-catalog"* ]]
+  # #823 removes the catalog-check subcommand (it only checked the deleted
+  # repo model list); the remaining aliases stay.
+  [[ "$output" == *"install | update | rollback | uninstall | peonping | plan"* ]]
   [[ "$output" == *"--uninstall [NAMES]"* ]]
   [[ "$output" == *"--list-items"* ]]
   [[ "$output" == *"--save-preset"* ]]

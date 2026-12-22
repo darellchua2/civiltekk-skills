@@ -195,6 +195,8 @@ Override precedence (highest first):
 | `~/.config/opencode/models.json` | tier map, global (written by `--provider`) |
 | `installer/models.default.json` | Z.AI defaults |
 
+**Any model works — yours are kept (#823).** Setup validates no models and keeps no list: OpenCode and the provider decide what is valid, and a mistyped or retired model fails when the agent is first used instead of during setup. Each config slot (top-level `model`, `agents.explore.model`, `agents.general.model`) resolves as: an explicit choice for that slot (project map, `--provider`/`--mix` preset, your `models.json`) > the value already in your `opencode.json` > the repo default. A re-run without model options changes no model; a fresh install gets the defaults and no top-level `model`. Models may be a string or an object (`{providerID, model, variant}`) — either passes through untouched.
+
 > **Vision tier (Z.AI):** `image-analyzer-subagent` + `error-resolver-subagent` + `uiux-reviewer-subagent` + `zai-media-subagent` run on `zai-coding-plan/glm-5.3-flash` (native multimodal — image/video/pdf input, 1M ctx). When native perception is unavailable, they fall back to the inline recipe embedded in `image-analyzer-subagent`, calling the same model via direct API. Requires `opencode auth login` (Z.AI) or `ZAI_API_KEY`.
 
 | Tier | Use for |
@@ -464,7 +466,6 @@ Two setup scripts: `setup.sh` (macOS/Linux/WSL/Git Bash — full feature set) an
 | `--skills-only` | `-SkillsOnly` | Config-only deploy (requires @opencode/cli installed); formerly "skills-only" — skills now install on request |
 | `--all` | `-All` | Install the full skill and subagent catalog (config-deploy modes; default installs none — re-runs refresh installed items, never restore deleted ones) |
 | `--update` | `-Update` | Update OpenCode CLI to latest |
-| `--check-catalog` | `-CheckCatalog` | Warn if `installer/provider-models.json` drifted from models.dev; regenerate: `node deploy/regen-provider-models.mjs` |
 | `--dry-run` | `-DryRun` | Preview all actions without changes |
 | `--yes` | `-Yes` | Auto-accept all prompts |
 | `-v, --verbose` | `-Verbose` | Enable detailed debug logging |
@@ -494,7 +495,7 @@ Two setup scripts: `setup.sh` (macOS/Linux/WSL/Git Bash — full feature set) an
 | `--skill-profile <p>` | `-SkillProfile <p>` | lean (default) \| full |
 | `--help` | `-Help` | Detailed help + examples |
 
-Subcommands (aliases over the flags): `install \| update \| rollback \| uninstall \| peonping \| plan \| check-catalog`
+Subcommands (aliases over the flags): `install \| update \| rollback \| uninstall \| peonping \| plan`
 
 **What setup does:** copies `deploy/.AGENTS.md` → `~/.config/opencode/AGENTS.md`; with `--all` copies the full `skills/` + `agents/` catalog (default: none — `--select` for picks, `npx … add <name>` for one); copies `deploy/opencode.json` → `~/.config/opencode/opencode.json` (single source of truth — v2 reads only `opencode.json`/`opencode.jsonc`; a coexisting `opencode.jsonc` is parked as `.legacy-ignored`, never deleted); backs up before overwriting. Installed `civiltekk-setup` (+`opencode-setup` compat) symlinks back to the clone it deployed from — edit files there, re-run here.
 

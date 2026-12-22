@@ -360,7 +360,6 @@ PROVISIONED_AGY=false     # agy provision step ran this run (#784 — gates next
 ENABLE_AUTO_UPDATE=false
 UPDATE_SCHEDULE="manual"
 CHECK_UPDATE_ONLY=false
-CHECK_CATALOG_ONLY=false    # --check-catalog (models.dev drift check)
 SELECT_ITEMS=false          # --select (per-item deploy picker)
 INSTALL_ALL=false           # --all (install the full skill+subagent catalog; default installs none, #815)
 LIST_ITEMS=false            # --list-items (registry catalog dump)
@@ -662,7 +661,7 @@ USAGE:
                           Windows .exe; no AppImage)
 
   SUBCOMMANDS (aliases over the flags):
-    install | update | rollback | uninstall | peonping | plan | check-catalog
+    install | update | rollback | uninstall | peonping | plan
 
   --select                Pick skills/agents/packs/plugins per item   Custom
                           (interactive picker; emits a deploy plan)  deploys
@@ -675,9 +674,6 @@ USAGE:
                           needs a selected one. Combine with --dry-run
                           to preview, --yes to skip the prompt
                           (names required).
-
-  --check-catalog         Compare provider-models.json with the live  Model-pin
-                          models.dev catalog (warnings only)     maintenance
 
   --rollback [TARGET]     Restore from a previous backup         Undo a bad deploy
                           TARGET:
@@ -711,7 +707,6 @@ USAGE:
     --save-preset <name>  Save models.json + deploy-plan.json as a preset
     --preset <name>       Restore a saved preset (models.json; deploy-plan.json
                           is only consumed together with --select)
-    --check-catalog       Warn if provider model pins drifted from models.dev
     --rollback [TARGET]   Restore from previous backup (see SETUP MODES above)
     --uninstall [NAMES]   Uninstall installer-added items (see SETUP MODES above)
 
@@ -999,10 +994,6 @@ parse_arguments() {
                 CHECK_UPDATE_ONLY=true
                 shift
                 ;;
-            --check-catalog)
-                CHECK_CATALOG_ONLY=true
-                shift
-                ;;
             --select)
                 SELECT_ITEMS=true
                 shift
@@ -1163,10 +1154,6 @@ parse_arguments() {
                 ;;
             plan)
                 SELECT_ITEMS=true
-                shift
-                ;;
-            check-catalog)
-                CHECK_CATALOG_ONLY=true
                 shift
                 ;;
             *)
@@ -1366,7 +1353,6 @@ validate_mode_conflicts() {
     [ "$ROLLBACK_MODE" = true ] && modes+=("--rollback")
     [ "$UNINSTALL_MODE" = true ] && modes+=("--uninstall")
     [ "$CHECK_UPDATE_ONLY" = true ] && modes+=("--check-update")
-    [ "$CHECK_CATALOG_ONLY" = true ] && modes+=("--check-catalog")
     [ "$PEONPING_ONLY" = true ] && modes+=("--peonping")
     [ "$INSTALL_DESKTOP" = true ] && modes+=("--install-desktop")
     [ "$DOCTOR_ONLY" = true ] && modes+=("--doctor")
@@ -1409,7 +1395,6 @@ validate_mode_conflicts() {
         [ "$ROLLBACK_MODE" = true ] && packless+=("--rollback")
         [ "$UNINSTALL_MODE" = true ] && packless+=("--uninstall")
         [ "$CHECK_UPDATE_ONLY" = true ] && packless+=("--check-update")
-        [ "$CHECK_CATALOG_ONLY" = true ] && packless+=("--check-catalog")
         [ "$PEONPING_ONLY" = true ] && packless+=("--peonping")
         [ "$INSTALL_DESKTOP" = true ] && packless+=("--install-desktop")
         [ "$DOCTOR_ONLY" = true ] && packless+=("--doctor")
@@ -1432,7 +1417,6 @@ validate_mode_conflicts() {
         [ "$ROLLBACK_MODE" = true ] && contentless+=("--rollback")
         [ "$UNINSTALL_MODE" = true ] && contentless+=("--uninstall")
         [ "$CHECK_UPDATE_ONLY" = true ] && contentless+=("--check-update")
-        [ "$CHECK_CATALOG_ONLY" = true ] && contentless+=("--check-catalog")
         [ "$PEONPING_ONLY" = true ] && contentless+=("--peonping")
         [ "$INSTALL_DESKTOP" = true ] && contentless+=("--install-desktop")
         [ "$DOCTOR_ONLY" = true ] && contentless+=("--doctor")
@@ -4070,12 +4054,6 @@ run_resolver() {
     if [ -n "${KEEP_MODELS_FROM:-}" ] && [ -f "$KEEP_MODELS_FROM" ]; then
         extra_args="$extra_args --keep-models-from ${KEEP_MODELS_FROM}"
     fi
-    # Deploy-time exposed-model guard (#281): fail-fast if a tier/source pin
-    # references a model its provider doesn't serve. Guarded by file presence so
-    # older deploys without provider-models.json are unaffected.
-    if [ -f "${INSTALLER_DIR}/provider-models.json" ]; then
-        extra_args="$extra_args --provider-models ${INSTALLER_DIR}/provider-models.json"
-    fi
 
     local project_map_arg=""
     [ -f "$PROJECT_MODELS_MAP" ] && project_map_arg="--project-map ${PROJECT_MODELS_MAP}"
@@ -4090,8 +4068,8 @@ run_resolver() {
 
     # D2 (#470): declining the config overwrite means the existing
     # opencode.json wins — omit --config-src so the resolver bases its
-    # in-place model patch on the existing file (resolve-models.mjs :283-284
-    # fallback). No existing file ⇒ the resolver writes no config at all.
+    # in-place model patch on the existing file (config-dest fallback).
+    # No existing file ⇒ the resolver writes no config at all.
     # #491: models-only/migrate have no decline prompt — presence decides.
     # An existing config wins (dest-fallback); a fresh machine keeps the
     # stock base so bootstrap still writes. jsonc siblings are unaffected:
@@ -5020,9 +4998,6 @@ build_plan() {
         PLAN_MODE="check-update"
         PLAN_STEPS+=("true|deps|Dependency check|check_dependencies_strict")
         PLAN_STEPS+=("true|check-update|Check for updates|check_for_updates_only")
-    elif [ "$CHECK_CATALOG_ONLY" = true ]; then
-        PLAN_MODE="check-catalog"
-        PLAN_STEPS+=("true|catalog-check|Check provider-models against models.dev|check_provider_catalog")
     elif [ "$LIST_ITEMS" = true ]; then
         PLAN_MODE="list-items"
         PLAN_STEPS+=("true|dump-catalog|Dump the deploy item catalog|dump_catalog")
@@ -5687,10 +5662,6 @@ setup_provider_credentials() {
         fi
     fi
     return 0
-}
-
-check_provider_catalog() {
-    node "${DEPLOY_DIR}/regen-provider-models.mjs" --check
 }
 
 # ── Per-item picker steps (#473) ──
@@ -6665,7 +6636,6 @@ main() {
             models-only)  echo ""; echo "Model resolution complete!";;
             migrate-only) echo ""; echo "Migration + model resolution complete!";;
             update)       echo ""; echo "Update complete!";;
-            check-catalog) echo ""; echo "Catalog check complete!";;
             list-items) echo ""; echo "Catalog dump complete!";;
             save-preset) echo ""; echo "Preset saved!";;
             peonping)     echo ""; echo "PeonPing setup complete!";;

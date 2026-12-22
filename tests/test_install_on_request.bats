@@ -234,7 +234,6 @@ assert_conflict() {
     assert_conflict 'ROLLBACK_MODE=true'
     assert_conflict 'UNINSTALL_MODE=true'
     assert_conflict 'CHECK_UPDATE_ONLY=true'
-    assert_conflict 'CHECK_CATALOG_ONLY=true'
     assert_conflict 'PEONPING_ONLY=true'
     assert_conflict 'INSTALL_DESKTOP=true'
     assert_conflict 'DOCTOR_ONLY=true'

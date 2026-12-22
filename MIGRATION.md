@@ -74,10 +74,19 @@ migration, and how to revert.
 > `error-resolver-subagent`, `uiux-reviewer-subagent`, `zai-media-subagent` see images directly;
 > no vision skill or MCP; #349, #372). The former `zai-vision-analysis-skill` and its free
 > direct-API model were removed (GIT-364); text-only sessions use the inline direct-API fallback
-> recipe embedded in `image-analyzer-subagent` (the same `glm-5.3-flash` model). The resolver
-> also runs an **exposed-model guard** at
-> deploy (`--provider-models installer/provider-models.json`, aligned to models.dev) that fails
-> fast if a tier/source-config pin references a model its provider doesn't serve.
+> recipe embedded in `image-analyzer-subagent` (the same `glm-5.3-flash` model).
+>
+> **Migration note (#823):** the repo model list (`installer/provider-models.json`),
+> the deploy-time exposed-model guard (`--provider-models`), the
+> `modelAvailable` field in `--describe`, and the `--check-catalog` subcommand
+> (`-CheckCatalog` on Windows) are removed. Setup no longer validates or limits
+> models — OpenCode and the provider decide what is valid — and it no longer
+> overwrites the models you set: each slot (top-level `model`,
+> `agents.explore.model`, `agents.general.model`) resolves as explicit choice
+> (`--provider`/`--mix`, `models.json`, project maps) > the value already in
+> your config > the repo default. A mistyped or retired model now fails when
+> the agent is first used, not during setup; deploys written by versions that
+> still ran the guard need no action.
 
 ---
 

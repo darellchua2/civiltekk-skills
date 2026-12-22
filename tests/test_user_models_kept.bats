@@ -353,3 +353,70 @@ JSON
     [ "$(json_get "$cfg" 'c.agents.general.model')" = "$(json_get "$DEFAULT_MAP" 'c.tiers.reasoning')" ]
     [ "$(json_get "$cfg" 'c.model')" = "<absent>" ]
 }
+
+# ── phase 2 (#823): the repo model list is gone — no model is rejected ──────
+
+@test "setup_kept_config_with_an_unknown_zai_model_completes_unchanged" {
+    # The literal ticket repro: `zai-coding-plan/glm-5.4` (a model this repo's
+    # list never knew) in a kept config used to end the run with
+    # '"glm-5.4" NOT exposed by provider "zai-coding-plan"' and
+    # "Critical step failed: Deploy agents". OpenCode and the provider decide
+    # what is valid now; the run completes and all three slots survive.
+    # The seed mirrors a real user config — a shipped copy with only the
+    # models changed — so the lean skill-profile typo guard (which needs the
+    # shipped skill allows) does not fire for reasons unrelated to #823.
+    node -e '
+      const fs = require("fs");
+      const strip = (t) => t.replace(/^[ \t]*"\$comment"[ \t]*:.*$(\r?\n)?/gm, "");
+      const cfg = JSON.parse(strip(fs.readFileSync(process.argv[1], "utf8")));
+      cfg.model = "zai-coding-plan/glm-5.4";
+      cfg.agents.explore.model = "zai-coding-plan/glm-5.4";
+      cfg.agents.general.model = "zai-coding-plan/glm-5.4";
+      fs.mkdirSync(process.argv[2], { recursive: true });
+      fs.writeFileSync(process.argv[2] + "/opencode.json", JSON.stringify(cfg, null, 2) + "\n");
+    ' "$REPO/deploy/opencode.json" "$TEST_HOME/${OC_REL}"
+    run run_setup "$TEST_HOME" --skills-only --yes --dry-run
+    [ "$status" -eq 0 ]
+    ! echo "$output" | grep -q "NOT exposed by provider"
+    ! echo "$output" | grep -q "Critical step failed"
+    run run_setup "$TEST_HOME" --skills-only --yes
+    [ "$status" -eq 0 ]
+    local cfg="$TEST_HOME/${OC_REL}/opencode.json"
+    [ "$(json_get "$cfg" 'c.model')" = "zai-coding-plan/glm-5.4" ]
+    [ "$(json_get "$cfg" 'c.agents.explore.model')" = "zai-coding-plan/glm-5.4" ]
+    [ "$(json_get "$cfg" 'c.agents.general.model')" = "zai-coding-plan/glm-5.4" ]
+}
+
+@test "setup_provider_and_models_json_accept_models_the_repo_never_knew" {
+    # Explicit choices must apply regardless of the model, including ones this
+    # repo has never heard of.
+    mkdir -p "$TEST_HOME/${OC_REL}"
+    cat > "$TEST_HOME/${OC_REL}/models.json" <<'JSON'
+{ "primary": "future-provider/future-model", "tiers": { "fast": "future-provider/future-fast" } }
+JSON
+    run run_setup "$TEST_HOME" --skills-only --yes
+    [ "$status" -eq 0 ]
+    local cfg="$TEST_HOME/${OC_REL}/opencode.json"
+    [ "$(json_get "$cfg" 'c.model')" = "future-provider/future-model" ]
+    [ "$(json_get "$cfg" 'c.agents.explore.model')" = "future-provider/future-fast" ]
+}
+
+@test "removed_provider_models_option_fails_as_unknown" {
+    # The strings are split so this file itself stays free of the removed
+    # option names (the removal gate greps the tree for them verbatim).
+    local removed_flag="--provider-""models"
+    run bash -c "export HOME='$TEST_HOME'; source '$SETUP_SH' >/dev/null 2>&1; parse_arguments ${removed_flag} x" </dev/null
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"Unknown option"* ]]
+}
+
+@test "removed_check_catalog_option_fails_as_unknown" {
+    local removed_flag="--check-""catalog"
+    local removed_sub="check-""catalog"
+    run bash -c "export HOME='$TEST_HOME'; source '$SETUP_SH' >/dev/null 2>&1; parse_arguments ${removed_flag}" </dev/null
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"Unknown option"* ]]
+    run bash -c "export HOME='$TEST_HOME'; source '$SETUP_SH' >/dev/null 2>&1; parse_arguments ${removed_sub}" </dev/null
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"Unknown option"* ]]
+}

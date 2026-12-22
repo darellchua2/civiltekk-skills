@@ -5,8 +5,10 @@
 // lives in installer/agent-tiers.json. This resolver reads the tier registry, the
 // default tier->model map, optional user/project tier maps and per-agent
 // overrides, then injects a concrete `model:` into each deployed agent .md
-// frontmatter and patches the deployed opencode.json (explore/general always;
-// local deploys ship no baked-in primary so the end user picks at runtime).
+// frontmatter and patches the deployed opencode.json. Config model slots follow
+// per-slot precedence (#823): explicit choice > the user's pre-run value >
+// repo default — the user's choices are never overwritten, and no model is
+// validated against a repo-side list (OpenCode and the provider decide).
 //
 // Zero external dependencies - Node built-ins only (fs, path, process).
 //
@@ -29,7 +31,7 @@
 //     [--keep-models-from <captured models of a config setup replaced>] \
 //     [--state <.resolved-models.json sidecar>] \
 //     [--provider <name> --presets <provider-presets.json>] \
-//     [--force] [--dry-run] [--preview-dir <path>] [--provider-models <file>] [--verbose] [--json]
+//     [--force] [--dry-run] [--preview-dir <path>] [--verbose] [--json]
 
 import { readFile, writeFile, readdir, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -47,7 +49,7 @@ function parseArgsCamel(argv) {
     overrides: null, projectOverrides: null,
     configSrc: null, configDest: null,
     keepModelsFrom: null,
-    state: null, provider: null, presets: null, providerModels: null,
+    state: null, provider: null, presets: null,
     force: false, dryRun: false, verbose: false, json: false,
   };
   const boolKeys = new Set(["force", "dryRun", "verbose", "json", "liftOnly"]);
@@ -137,7 +139,6 @@ async function main() {
   const overrides = (await readJsonMaybe(O.overrides)) || {};
   const projectOverrides = (await readJsonMaybe(O.projectOverrides)) || {};
   const state = (await readJsonMaybe(O.state)) || {};
-  const providerModelsMap = await readJsonMaybe(O.providerModels);
   // #823: model slots captured from a config setup.sh is replacing (setup
   // verifies the file parses and warns otherwise — never a guess).
   let keepModels = null;
@@ -327,7 +328,6 @@ async function main() {
   let configPatched = false;
   let configObj = null;
   let configSlots = null;
-  let sourceConfigPins = null;
   if (O.configDest) {
     if (O.configSrc && existsSync(O.configSrc)) {
       configObj = await readJsonMaybe(O.configSrc);
@@ -335,12 +335,6 @@ async function main() {
       configObj = await readJsonMaybe(O.configDest);
     }
     if (configObj) {
-      // Snapshot raw source-config pins BEFORE patching, for the exposed-model guard.
-      sourceConfigPins = {
-        "source opencode.json model": configObj.model,
-        "source opencode.json agents.explore": configObj.agents && configObj.agents.explore && configObj.agents.explore.model,
-        "source opencode.json agents.general": configObj.agents && configObj.agents.general && configObj.agents.general.model,
-      };
       const usedSrc = !!(O.configSrc && existsSync(O.configSrc));
       // An empty capture object is a real "nothing was set" result for a
       // replaced config — not a reason to re-read the stock base.
@@ -406,55 +400,6 @@ async function main() {
     if (visionStems.length && O.verbose) {
       console.error(`Note: vision-tier agents [${visionStems.join(", ")}] require a multimodal model.`);
     }
-  }
-
-  // ── exposed-model guard (deploy-time fail-fast) ──
-  // Validates every resolved model (per-agent + primary/explore/general + raw
-  // source-config pins) against provider-models.json, so a tier pinned to a model
-  // its provider doesn't serve is caught at deploy — not at first subagent spawn.
-  // Skipped when --provider-models is absent (back-compat) or --force is set.
-  let guardOffenders = [];
-  const guardWarns = [];
-  if (providerModelsMap && !O.force) {
-    const checkModel = (label, modelStr) => {
-      if (!modelStr || modelStr === "(preserved)") return;
-      const s = String(modelStr);
-      const slash = s.indexOf("/");
-      if (slash === -1) {
-        guardWarns.push(`guard: ${label} model "${s}" has no provider/ prefix — skipped`);
-        return;
-      }
-      const prov = s.slice(0, slash);
-      const mdl = s.slice(slash + 1);
-      const list = providerModelsMap[prov];
-      if (!list) {
-        guardWarns.push(`guard: ${label} provider "${prov}" not in provider-models map — skipped (cannot validate)`);
-        return;
-      }
-      const exposed = new Set(list.map((m) => (typeof m === "string" && m.includes("/") ? m.slice(m.indexOf("/") + 1) : m)));
-      if (!exposed.has(mdl)) {
-        guardOffenders.push(`${label} pins "${s}" — "${mdl}" NOT exposed by provider "${prov}"`);
-      }
-    };
-    for (const stem of Object.keys(newState)) {
-      checkModel(`agent ${stem} (${tierOf[stem] || "?"})`, newState[stem] && newState[stem].model);
-    }
-    if (primary) checkModel("primary", primary);
-    if (exploreResolved) checkModel("explore (fast tier)", exploreResolved);
-    if (generalResolved) checkModel("general (reasoning tier)", generalResolved);
-    if (sourceConfigPins) {
-      for (const [label, val] of Object.entries(sourceConfigPins)) checkModel(label, val);
-    }
-  }
-  if (providerModelsMap && guardWarns.length && !O.json) {
-    for (const w of guardWarns) console.error(w);
-  }
-  if (guardOffenders.length) {
-    console.error(`\nerror: ${guardOffenders.length} resolved model(s) pinned to a model its provider does not expose:`);
-    for (const o of guardOffenders) console.error(`  - ${o}`);
-    console.error("Fix the tier map (installer/models.default.json / installer/provider-presets.json) or the source opencode.json pin,");
-    console.error("or update installer/provider-models.json. Bypass with --force (not recommended).");
-    process.exit(1);
   }
 
   // Determine where resolved files go and whether to write at all.
