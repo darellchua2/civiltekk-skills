@@ -29,6 +29,7 @@
 | `tests/test_load_rules.bats` (new) | 2.x side files + 3.1 router rows | CI | low |
 | `.gitignore` | — | git, all skills | low |
 | `AGENTS.md` | — | repo conventions; OpenCode project rules | low |
+| Pointer-only consumers (NO re-point — step numbers are a frozen cross-skill interface) | — | `agents/pr-workflow-subagent.md:156` (Step 10 skip contract); `skills/plan-execution-skill/SKILL.md:76` + `references/modes/inline.md:105,130` + `gate.md:72` (§6d anchor) + `update.md:36`; `skills/ticketing-skill/SKILL.md:31,136,168,216,226` + `references/phases/create.md:55` (Step 4 caller); `skills/civiltekk-git-commits-skill/references/commit-message-gate.md:3` (6e anchor); `skills/grilling-skill/SKILL.md:148`, `skills/wayfinder-skill/SKILL.md:36`, `skills/civiltekk-pr-workflow-skill/SKILL.md:45` (name-level) — all survive via frozen step numbers + preserved §6a–6f headings | frozen |
 | `installer/registry.json` | frontmatter unchanged | installer | low |
 
 ## Implementation Phases
@@ -44,10 +45,10 @@
     — **Consumers affected:** agents reading repo conventions (append-only; no existing lines modified).
 
 ### Phase 2: Side files (content move — spokes before hub)
-- [ ] **2.1** Add `references/phases/1-parse-args.md` (content authored in the main checkout pre-run) with the blocked-by hold section shrunk to a parse-time pointer — the full hold rule single-homes in the router execution model (review F1)
-    — **Why:** the phase file's own skip-when ("skip when past parsing") would hide hold semantics exactly when auto-resume fires; one rule, one home.
-    — **Done when:** the file contains no `Auto-resume` mechanics, only the pointer; router-owned resume text lands in 3.1.
-    — **Consumers affected:** router Step-1 row.
+- [ ] **2.1** Add `references/phases/1-parse-args.md` from the seed authored in the main checkout, applying the F1 shrink: the `## 'blocked-by:' hold, not skip` section becomes a parse-time pointer (evaluation point = the Step 3 body fetch; the hold/auto-resume mechanics single-home in the router execution model per 3.1); keep the `../rebase-conflict-rule.md` pointer in the resume text
+    — **Why:** the phase file's skip-when ("skip when past parsing") would hide hold semantics exactly when auto-resume fires; one rule, one home. The seed as authored still carries the full hold mechanics — 2.1 is real editing work, not a verbatim copy.
+    — **Done when:** the file carries a `Load when:` header plus a WHAT clause (Gap-1 answer shape) and `grep -c "Auto-resume"` reads 0 (fails against the seed as authored, which carries the mechanics).
+    — **Consumers affected:** router Step-1 row; the 3.5 guard's header shape.
 - [ ] **2.2** Add `references/phases/2-5-ticket-setup.md` carrying Steps 2–5 mechanics and the `Duplicate-target search` / `target-state re-check` phrase pins
     — **Why:** per-step detail (merged-check, duplicate search, worktree, CodeGraph, probes) is dead weight at every other step.
     — **Done when:** the four pins from `test_v2_pipeline_contract.bats` #765 blocks (`Duplicate-target search`, `open AND closed`, `target-state re-check`, cat-file probe, `removal target`, `addition target`, `requested end state`) appear verbatim; WHEN+WHAT header present.
@@ -70,10 +71,10 @@
     — **Consumers affected:** phases 2/6/10 resume text.
 
 ### Phase 3: Router rewrite + pin re-points + new guard (ONE atomic commit)
-- [ ] **3.1** Rewrite `skills/worktree-pipeline-skill/SKILL.md` as the router: identity, invocation, arm selection + dependency preflight, execution model (with the full blocked-by hold rule as its single home), per-step sequence/load table (step → one-line action → file → skip-when; Step-8 row carries `plan-execution-skill --inline` verbatim), Worker brief verbatim, commit-gate summary one-liners, rebase-rule pointer, Failure Policy, Guarantees, Return Contract; body ≤ 8192 chars
+- [ ] **3.1** Rewrite `skills/worktree-pipeline-skill/SKILL.md` as the router: identity, invocation, arm selection + dependency preflight, execution model (with the full blocked-by hold rule as its single home), per-step sequence/load table (step → one-line action → file → skip-when; Step-8 row carries `plan-execution-skill --inline` verbatim), Worker brief verbatim, commit-gate summary one-liners, rebase-rule pointer, 10b harness-binding block resident (three rows: OpenCode background shell / Claude Code background Bash / Other-foreground fallback), Failure Policy, Guarantees, Return Contract; body ≤ 8192 chars
     — **Why:** this is the ticket's core deliverable; every-run contract stays resident, per-step mechanics load on demand (generalize.md disposition (e)).
-    — **Done when:** `wc -c` ≤ 8192 (fails on the unmodified tree at 51710); all router-owned pins present (`zero subagents`, `explicitly requested`, `resolved per arm`, `plan-execution-skill --inline`, `requirements-inline-skill`, `code-review-inline-skill`, `civiltekk-pr-workflow-skill`, `create route`, `reviewer-baseline-skill`, worker-brief set, commit-summary set incl. `canonical contract lives in`); the two #791 forbidden sentences absent.
-    — **Consumers affected:** every consumer in the map's first row.
+    — **Done when:** `wc -c` ≤ 8192 (fails on the unmodified tree at 51710); all router-owned pins present (`zero subagents`, `explicitly requested`, `resolved per arm`, `plan-execution-skill --inline`, `requirements-inline-skill`, `code-review-inline-skill`, `civiltekk-pr-workflow-skill`, `create route`, `reviewer-baseline-skill`, worker-brief set, commit-summary set incl. `canonical contract lives in`); the three harness-binding rows present; the two #791 forbidden sentences absent.
+    — **Consumers affected:** every consumer in the map's first row; pointer-only consumers via frozen step numbers.
 - [ ] **3.2** Re-point `test_v2_pipeline_contract.bats` pins per the per-phrase inventory: #758 pair + `Acceptance greps are referenced, not quoted` + 6e snippet phrases (`commitlint_gate=0`, `set -e -o pipefail`, awk order) → `phases/6`; #765 duplicate/target-state set → `phases/2-5`; staged-tree + #782 probe set → `phases/7-9` (incl. the `:483-488` `$wp` control greps); zero-checks + rollup (jq extraction `:559`) + run-based set → `phases/10`; router-owned pins unchanged
     — **Why:** pins must target the file that owns each phrase after the move (F2 traps: test-block names mislead — classified per-phrase, not per-block; inventory printed in the commit body).
     — **Done when:** every grep in the file resolves against its new target; suite green in 4.2 (the un-re-pointed suite fails on the post-rewrite tree — the failing-check property).
@@ -82,23 +83,23 @@
     — **Why:** those pins read Step 8/9/10 phrases that move with the split.
     — **Done when:** the 4 tests pass against the new files (fail on the post-rewrite tree without re-pointing).
     — **Consumers affected:** CI.
-- [ ] **3.4** Apply the portability-guard decision rule: if extending `test_portability.bats` include to `references/**/*.md` keeps every other skill's reference files green, extend it; otherwise keep the 10b harness-binding block resident in the router
-    — **Why:** the binding block exiled to `phases/10` escapes the `--include='SKILL.md'` scan and the fallback-row rule goes unguarded (review F4).
-    — **Done when:** the binding block (OpenCode background shell / Claude Code background Bash / Other-foreground fallback rows) is either scanned in `phases/10` by the extended guard or present in the router; `bash test_portability` (or the bats file) green.
-    — **Consumers affected:** non-OpenCode harness portability.
-- [ ] **3.5** Add `tests/test_load_rules.bats`: every `references/phases/*.md` + `rebase-conflict-rule.md` is named by a router load-table row, carries a WHEN+WHAT header, and no file instructs preloading side files; ships a committed negative fixture (a temp skill dir with an orphan side file the guard reports)
-    — **Why:** mechanically enforces generalize.md's two anti-patterns the architecture review caught in the wild (orphan side file, preload instruction) before three sweep routerizations copy the pilot's shape.
-    — **Done when:** guard green on the pilot tree; its negative fixture fails on a tree lacking a router row (the fixture demonstrates the failure — fails on the unmodified pre-2.x tree where no side files exist).
+- [ ] **3.4** Keep the 10b harness-binding block router-resident; leave `test_portability.bats` untouched
+    — **Why:** the branch condition was executed at authoring time (§6d derived-claims duty): extending the guard include to `references/**/*.md` reds on `skills/cad-redraw-skill/references/linux-toolchain.md:21` (xvfb-run match, no `os:` frontmatter) — the fallback branch is forced (review finding 3).
+    — **Done when:** the router carries the binding rows (verified in 3.1's Done-when); `tests/test_portability.bats` shows no diff in the commit.
+    — **Consumers affected:** non-OpenCode harness portability; 3.1's 8192-char budget absorbs ~250 chars for the resident block.
+- [ ] **3.5** Add `tests/test_load_rules.bats` with three checks: (a) every file under this skill's `references/` (when the dir exists) is named by a router load-table row whose row text carries a when-clause and a what-clause; (b) a skill carrying `references/phases/` must have a load table in its router; (c) a committed orphan-file negative fixture (temp skill dir with an unrowed side file → the guard reports it)
+    — **Why:** mechanically enforces generalize.md's orphan-module and preload anti-patterns (both caught in the wild by the architecture review) before #809's sweep routerizations copy the pilot's shape; check (b) gives the tree-state check a real pre-edit failure.
+    — **Done when:** guard green on the pilot tree post-3.1; check (b) fails on the pre-3.1 tree (Phase-2 side files exist, monolith has no load table); the fixture fails identically pre- and post-edit as the can-fail proof; side-file `Load when:` + WHAT headers grep green.
     — **Consumers affected:** sweep routerizations (#809) that reuse the guard.
 - [ ] **3.6** Commit 3.1–3.5 as ONE atomic commit with the per-phrase pin inventory in the body, footer `Refs: #808`, no closing keyword
     — **Why:** content move and pin re-points are inseparable — either alone leaves the suite red (review F3); separate commits cannot be green.
-    — **Done when:** single commit touching SKILL.md + 3 test files + no other consumers; message passes the footer rule (no commitlint in this repo — gate not armed).
+    — **Done when:** single commit touching SKILL.md + the 3 re-pointed suites + the new load-rule guard and nothing else; message passes the footer rule (no commitlint in this repo — gate not armed).
     — **Consumers affected:** all map consumers simultaneously.
 
 ### Phase 4: Verification
 - [ ] **4.1** Run `node installer/build-registry.mjs`; assert `installer/registry.json` is byte-identical to the pre-run committed version
     — **Why:** frontmatter is untouched by design; a diff would mean an accidental metadata edit.
-    — **Done when:** `git diff --quiet installer/registry.json` (fails if frontmatter drifted).
+    — **Done when:** `git diff --quiet installer/registry.json` AND `git diff` shows no hunk above the SKILL.md's second `---` (frontmatter untouched — covers keys the registry does not extract); fails on any drift.
     — **Consumers affected:** installer users.
 - [ ] **4.2** Run the full bats suite; every guard green
     — **Why:** the ticket's green-exit-gate evidence; covers re-pointed pins, the new guard, isolation + requires-skills guards.
@@ -106,7 +107,7 @@
     — **Consumers affected:** CI, all downstream skills relying on the guards.
 - [ ] **4.3** Derive and record the weight line (before: 888 lines / 51710 chars / ~12.9k tokens; after: router `wc -c` + per-file sizes) for the PR body
     — **Why:** AC1's evidence; generalize.md output contract requires it.
-    — **Done when:** the weight line appears in the PR body (10a) and router ≤ 8192.
+    — **Done when:** the weight line (chars + ~tokens + description word count before → after, derived at execution time) appears in the PR body (10a) and router ≤ 8192.
     — **Consumers affected:** PR reviewers; #809 sweep (copies the format).
 
 ## Technical Notes
@@ -115,6 +116,8 @@
 - The #782 architecture-review-skill §6 pointer text (`worktree-pipeline-skill` Step 8) stays as-is — the router keeps a Step 8 row so the pointer resolves through one hop.
 - Main-checkout pending state: the pre-run `AGENTS.md` edit and untracked `references/phases/1-parse-args.md` in the main checkout are duplicated by Phases 1–2 here; at merge cleanup main discards its local AGENTS.md edit (byte-identical) before pulling.
 - #788 (open bug: architecture-review-subagent reaching Step 8 probe rules) is unaffected by the move — the phrases move to `phases/7-9`; the agent's access path is a session-level concern, not a path-level one.
+- Plan-review adoption (2026-12-22, architecture-review-subagent): both Requirements Gaps closed with the reviewer's recommended answers — WHEN+WHAT lives in BOTH places (router rows carry when/what clauses; side files carry `Load when:` + WHAT headers); 3.5's pre-edit counterexamples are check (b) (no load table pre-3.1) and the committed fixture. Findings 1–5 applied to steps 2.1/3.1/3.4/3.5/3.6/4.1/4.3. Relay skipped: the reviewer supplied decisive recommended answers, no residual ambiguity (relay rounds used: 0/2).
+- Capture candidates (2 gate-promotions: pointer-only consumer class / §6d duty extends to decision rules) — queued for Step 9 post-loop triage through `civiltekk-memory-skill`.
 
 ## Dependencies
 - #809 (sweep) is blocked-by this ticket via the tracker's `blocked-by:` line — released on this ticket's PR merge.
