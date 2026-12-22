@@ -379,6 +379,7 @@ UNINSTALL_ITEMS=""         # optional comma/space-separated item names
 UNINSTALL_COMPLETED=false  # set by uninstall_items only when items were removed
 UNINSTALL_BACKUP_DIR=""    # set by create_uninstall_backup (never captured via $( ))
 PRE_ROLLBACK_BACKUP_DIR="" # set by create_pre_rollback_backup (never captured via $( ))
+KEEP_MODELS_FROM=""        # #823: temp capture of a replaced config's models (consumed by run_resolver)
 # Zip backup toggle (default on; --no-zip-backup disables)
 ZIP_BACKUP=true
 # v2.0 model-resolution flags
@@ -3636,6 +3637,46 @@ deploy_user_agents_md() {
     return 0
 }
 
+# #823: extract the model slots of a config about to be replaced into a temp
+# capture, so run_resolver can hand them to the resolver (--keep-models-from)
+# and the user's choices survive the stock copy. The source must parse (same
+# $comment tolerance as the resolver); anything else is a warning and an empty
+# capture — the models are never guessed at. Values keep their raw form
+# (string or {providerID, model, variant} object).
+capture_old_models() {
+    KEEP_MODELS_FROM=""
+    local src="$1"
+    [ -f "$src" ] || return 0
+    local cap
+    cap=$(mktemp "${TMPDIR:-/tmp}/keep-models.XXXXXX") || return 0
+    if node -e '
+const fs = require("fs");
+let cfg = null;
+try {
+  const txt = fs.readFileSync(process.argv[1], "utf8");
+  cfg = JSON.parse(txt.replace(/^[ \t]*"\$comment"[ \t]*:.*$(\r?\n)?/gm, ""));
+} catch (e) { process.exit(1); }
+const out = {};
+if (cfg && typeof cfg === "object" && !Array.isArray(cfg)) {
+  if (cfg.model !== undefined && cfg.model !== null && cfg.model !== "") out.model = cfg.model;
+  const agents = (cfg.agents && typeof cfg.agents === "object") ? cfg.agents : {};
+  for (const slot of ["explore", "general"]) {
+    const a = agents[slot];
+    if (a && typeof a === "object" && !Array.isArray(a) && a.model !== undefined && a.model !== null && a.model !== "")
+      out[slot] = a.model;
+  }
+}
+fs.writeFileSync(process.argv[2], JSON.stringify(out, null, 2) + "\n");
+' "$src" "$cap" >/dev/null 2>&1; then
+        KEEP_MODELS_FROM="$cap"
+        log_info "Captured the models of the config being replaced (kept unless --provider/--mix/models.json/project maps choose new ones)"
+    else
+        rm -f "$cap"
+        log_warn "Could not parse ${src} — the models it set cannot be carried over (defaults apply). Nothing was guessed; restore the file from your backup and re-run to keep them."
+    fi
+    return 0
+}
+
 setup_config() {
     echo ""
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -3678,6 +3719,10 @@ setup_config() {
 
         # Create backup
         create_backup "$CONFIG_FILE"
+
+        # #823: the stock copy below replaces this file — capture its models
+        # first so the resolver can keep them (verified parse, warn on junk).
+        capture_old_models "$CONFIG_FILE"
     else
         # Config doesn't exist, prompt to copy
         if ! prompt_yes_no "Copy opencode.json to ${CONFIG_DIR}/?" "y"; then
@@ -3685,6 +3730,9 @@ setup_config() {
             SKIP_CONFIG_COPY=true
             return 0
         fi
+        # #823: a jsonc-only machine would lose the sibling's models to the
+        # copy + park below — capture them while the sibling is still live.
+        capture_old_models "${CONFIG_DIR}/opencode.jsonc"
     fi
 
     # Copy the config from the single source of truth (deploy/opencode.json).
@@ -4016,6 +4064,12 @@ run_resolver() {
     if [ -n "$PROVIDER" ]; then
         extra_args="$extra_args --provider ${PROVIDER} --presets ${PROVIDER_PRESETS}"
     fi
+    # #823: models captured from a config setup_config replaced — the resolver
+    # keeps them unless an explicit choice overrides. Empty when no config was
+    # replaced (the resolver then reads the live config itself).
+    if [ -n "${KEEP_MODELS_FROM:-}" ] && [ -f "$KEEP_MODELS_FROM" ]; then
+        extra_args="$extra_args --keep-models-from ${KEEP_MODELS_FROM}"
+    fi
     # Deploy-time exposed-model guard (#281): fail-fast if a tier/source pin
     # references a model its provider doesn't serve. Guarded by file presence so
     # older deploys without provider-models.json are unaffected.
@@ -4066,6 +4120,12 @@ run_resolver() {
         $dry_arg \
         $extra_args
     local resolver_rc=$?
+    # The capture is consumed by exactly this call — drop it either way (a
+    # temp file, not a deploy write, so this is dry-run safe).
+    if [ -n "${KEEP_MODELS_FROM:-}" ]; then
+        rm -f "$KEEP_MODELS_FROM"
+        KEEP_MODELS_FROM=""
+    fi
     # Declined-copy migration (#625): when the user keeps their existing
     # config, its skill-allow rules are frozen at the last accepted write —
     # renames/consolidations on main then dead-end apply-skill-profile's

@@ -159,12 +159,14 @@ JSON
     rm -rf "$d"
 }
 
-@test "d2_decline_stale_model_key_deletion_is_expected" {
-    # Arch review requirement: with no --provider, the resolver DELETES a stale
-    # explicit "model" key (resolve-models.mjs:293-295) — that is documented
-    # resolver behavior on the declined file, NOT a decline-contract bug. Pin
-    # it so a future change is a conscious decision (LEARNINGS
-    # decisions/resolver-omit-config-src-preserve-contract.md).
+@test "d2_decline_keeps_the_user_model_key" {
+    # Arch review requirement, updated by #823: with no --provider, the resolver
+    # used to DELETE a stale explicit "model" key (resolve-models.mjs:293-295,
+    # documented in LEARNINGS decisions/resolver-omit-config-src-preserve-
+    # contract.md). #823 inverts that: a model already in the user's config
+    # stays unless an explicit choice (--provider/--mix/models.json/project
+    # map) replaces it — a re-run without model options changes no model. Pin
+    # the new rule so a future change is a conscious decision.
     local d; d="$(mktemp -d)"
     mkdir -p "$d/.config/opencode"
     cat > "$d/.config/opencode/opencode.json" <<'JSON'
@@ -173,8 +175,8 @@ JSON
     bash -c "export HOME='$d'; source '$SETUP_SH' >/dev/null 2>&1
         DRY_RUN=false; SKIP_CONFIG_COPY=true; RESOLVER_CONFIG_ONLY=true
         run_resolver" >/dev/null 2>&1
-    # Top-level model key deleted (agents.*.model keys legitimately remain).
-    node -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); if (c.model !== undefined) { console.error("stale top-level model survived:", c.model); process.exit(1); } if (c.custom_user_key !== "keep-me") { console.error("custom key lost"); process.exit(1); }' "$d/.config/opencode/opencode.json"
+    # Top-level model key kept (#823); agents.*.model keys legitimately remain.
+    node -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); if (c.model !== "stale/old") { console.error("user top-level model lost:", c.model); process.exit(1); } if (c.custom_user_key !== "keep-me") { console.error("custom key lost"); process.exit(1); }' "$d/.config/opencode/opencode.json"
     rm -rf "$d"
 }
 

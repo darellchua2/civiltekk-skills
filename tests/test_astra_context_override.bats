@@ -108,8 +108,9 @@ survives() {
 }
 
 @test "resolver_never_adds_the_override_to_a_kept_config" {
-    # Decline contract (#470): a config the user chose to keep only gets its
-    # model pins patched. One that predates the override stays free of it.
+    # Decline contract (#470) + model keep rule (#823): a config the user chose
+    # to keep keeps its model slots; only a slot with no pre-run value gets the
+    # repo default. One that predates the override stays free of it.
     # Drop a pin as well, so the pin coming back proves the resolver did
     # process this file.
     node -e '
