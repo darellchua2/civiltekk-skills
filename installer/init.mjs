@@ -1830,20 +1830,23 @@ async function cmdRemove(args, opts, reg, depMap) {
     : unknown.length ? `'${names[0]}' not found in user-scope manifest — nothing to remove.`
     : null;
 
+  // dest dirs for every non-opencode target appearing in the backup map —
+  // setup.sh writes them into the backup as restore markers (both shapes)
+  const targetDirs = {};
+  for (const it of items) {
+    for (const rel of Object.values(it.backupOf || {})) {
+      const m = rel.match(/^other-targets\/([^/]+)\//);
+      if (!m || targetDirs[m[1]]) continue;
+      const cfg = TARGETS[m[1]];
+      if (cfg) targetDirs[m[1]] = { agentsDir: cfg.agentsDir || "", skillsDir: cfg.skillsDir || "" };
+    }
+  }
+
   if (dry) {
     if (MULTI_NAME(names)) {
       // plugin artifacts this remove deletes (names, not paths)
       const touched = new Set();
       for (const it of items) if (it.kind === "plugin") { touched.add(it.name); for (const c of it.companionsRemoved || []) touched.add(c); }
-      const targetDirs = {};
-      for (const it of items) {
-        for (const rel of Object.values(it.backupOf || {})) {
-          const m = rel.match(/^other-targets\/([^/]+)\//);
-          if (!m || targetDirs[m[1]]) continue;
-          const cfg = TARGETS[m[1]];
-          if (cfg) targetDirs[m[1]] = { agentsDir: cfg.agentsDir || "", skillsDir: cfg.skillsDir || "" };
-        }
-      }
       process.stdout.write(JSON.stringify({
         dryRun: true,
         scope: "user",
@@ -1866,6 +1869,11 @@ async function cmdRemove(args, opts, reg, depMap) {
       paths: it ? it.paths : [],
       ...(it && it.leftInPlace.length ? { leftInPlace: it.leftInPlace } : {}),
       manifest: prev && { path: USER_MANIFEST, agents: wasAgent, skills: wasSkill, entry: prev.entries?.[name] ?? null },
+      // backupOf/targetDirs: setup.sh's uninstall backup consumes these for
+      // BOTH shapes — a single name recorded at another target must be backed
+      // up there too, never deleted un-backed (#816)
+      ...(it && Object.keys(it.backupOf).length ? { backupOf: it.backupOf } : {}),
+      ...(Object.keys(targetDirs).length ? { targetDirs } : {}),
       ...(it && it.pluginsRemain?.length ? { pluginsRemain: it.pluginsRemain } : {}),
       ...(name === MISSING_NAME && staleRecords.length ? { note: `${staleRecords.length} record(s) have no files left at any recorded target` } : {}),
       ...(note ? { note } : {}),

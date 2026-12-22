@@ -105,6 +105,10 @@ INIT_MJS="installer/init.mjs"
   # Rollback arm is multi-line: pin its value pair and bare form directly.
   grep -qF '@("--rollback", $RollbackTarget)' "$SETUP_PS1"
   grep -qF '$forward += "--rollback"' "$SETUP_PS1"
+  # Uninstall arm mirrors it (#816): -UninstallItems a,b alone still means
+  # uninstall-with-names; the bare flag opens the picker in setup.sh.
+  grep -qF '@("--uninstall", $UninstallItems)' "$SETUP_PS1"
+  grep -qF '$forward += "--uninstall"' "$SETUP_PS1"
   # -Help rides the fast-path (bare --help literal), not the $forward table.
   grep -qF '$setupSh --help' "$SETUP_PS1"
 }

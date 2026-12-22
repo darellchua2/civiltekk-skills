@@ -5,12 +5,12 @@
 **Base**: dev
 
 ## Acceptance Criteria
-- [ ] Lists only installer-added items, with none pre-ticked
-- [ ] Warns when a remaining item needs a selected one
-- [ ] Backs up, then confirms with default no
-- [ ] `--dry-run` changes nothing; no names without a terminal exits non-zero
-- [ ] Clears records whose files are already gone
-- [ ] `setup.ps1` forwards the option
+- [x] Lists only installer-added items, with none pre-ticked
+- [x] Warns when a remaining item needs a selected one
+- [x] Backs up, then confirms with default no
+- [x] `--dry-run` changes nothing; no names without a terminal exits non-zero
+- [x] Clears records whose files are already gone
+- [x] `setup.ps1` forwards the option
 
 ## Dependency & Consumer Map
 
@@ -72,18 +72,21 @@
     — **Done:** flowSelectUninstall reads the manifest/plugins dir under the throwaway-or-real HOME, inventory + neededByMap via the shared module and init.mjs's exported TARGETS (no forked table); rows via buildUninstallRows (checked:false everywhere); --out JSON array; non-TTY exit 2 before any prompt, cancel/empty exit 1 writing nothing; files: deploy/tui.mjs, installer/init.mjs; fixes: test pointed at tui-primitives for selectWindow (its real home)
 
 ### Phase 3: Setup mode
-- [ ] **3.1** Tests: `--uninstall a,b --yes` removes them and leaves a full backup; `--dry-run` leaves the throwaway home byte-identical; no names and no TTY exits non-zero and removes nothing; `--yes` with no names removes nothing; default answer at the prompt removes nothing; a failed backup removes nothing; rollback from that backup restores the removed item, keeps the others, and restores the manifest; the mode conflicts with `--quick`, `--select` and `--enable-pack`
+- [x] **3.1** Tests: `--uninstall a,b --yes` removes them and leaves a full backup; `--dry-run` leaves the throwaway home byte-identical; no names and no TTY exits non-zero and removes nothing; `--yes` with no names removes nothing; default answer at the prompt removes nothing; a failed backup removes nothing; rollback from that backup restores the removed item, keeps the others, and restores the manifest; the mode conflicts with `--quick`, `--select` and `--enable-pack`
     — **Why:** the ticket's safety criteria live here
     — **Done when:** they fail on the unmodified `setup.sh`
     — **Consumers affected:** CI only
-- [ ] **3.2** Implement the flag, subcommand, menu option 7, plan branch, `validate_mode_conflicts` entries, `uninstall_items`, and the `restore_from_dir` additions. Do not run the install epilogue for this mode
+    — **Done:** 12 tests in tests/test_uninstall_setup.bats (11 red pre-implementation; the no-TTY case rode the pre-change unknown-flag exit — the parse test is its red proof), incl. the beyond-plan round trip: three installs + one hand-made dir → uninstall one → rollback latest → whole-tree checksum identical; files: tests/test_uninstall_setup.bats; fixes: failed-backup injection moved to the inner SKILL.md (a chmod-000 skills dir empties the plan instead of failing the backup), round-trip caught the nested-duplicate backup bug
+- [x] **3.2** Implement the flag, subcommand, menu option 7, plan branch, `validate_mode_conflicts` entries, `uninstall_items`, and the `restore_from_dir` additions. Do not run the install epilogue for this mode
     — **Why:** the deliverable
     — **Done when:** 3.1 passes with `tests/test_menu_multipick.bats`, `tests/test_plan_executor.bats` and `tests/test_backup_rollback.bats`
     — **Consumers affected:** all setup entry points
-- [ ] **3.3** `setup.ps1` parameter forwarding with and without names (follow the `-Rollback` / `-RollbackTarget` pattern) and its pin in `tests/test_help_parity.bats`; `setup.sh --help`; README flag table and a short uninstall passage; `skills/civiltekk-skills-assistant/references/routes/catalog/maintain.md` remove section
+    — **Done:** --uninstall [NAMES] + `uninstall` subcommand + menu 7 (standalone, addons rejected at parse) + PLAN_MODE=uninstall (no install epilogue) + packless/add-on validator entries; uninstall_items: names → plan+warnings → dry-stop → default-no confirm → VERIFIED full backup (skills/, agents/, opencode.json, AGENTS.md, plugins/, .skill-manifest.json, other-targets/<t> with .dest markers) → remove → rollback hint on partial failure; restore_from_dir merges plugins/, restores the manifest and other-targets; files: deploy/setup.sh, installer/init.mjs; fixes: single-name dry JSON gained additive backupOf/targetDirs so one-name uninstalls get other-target backups too
+- [x] **3.3** `setup.ps1` parameter forwarding with and without names (follow the `-Rollback` / `-RollbackTarget` pattern) and its pin in `tests/test_help_parity.bats`; `setup.sh --help`; README flag table and a short uninstall passage; `skills/civiltekk-skills-assistant/references/routes/catalog/maintain.md` remove section
     — **Why:** the Windows launcher silently drops unknown flags otherwise
     — **Done when:** the parity test covers the new arm and fails before it
     — **Consumers affected:** Windows users
+    — **Done:** -Uninstall/-UninstallItems with the -or value-pattern + parity pin (red proof: parity test failed with setup.ps1 stashed); --help modes/options/subcommands text; README flag row + uninstalling passage; maintain.md remove section rewritten; files: deploy/setup.ps1, tests/test_help_parity.bats, deploy/setup.sh, README.md, skills/civiltekk-skills-assistant/references/routes/catalog/maintain.md; fixes: none
 
 ## Technical Notes
 - bash 3.2: no associative arrays, guard empty arrays under nounset.
@@ -102,3 +105,5 @@ blocked-by: #813 (recorded-target removal).
 
 GATE eaab9cde tier=light lint=t typecheck=n.a build=- unit=t e2e=n.a (tests/test_uninstall.bats 14/14, tests/init.bats 56/56, test_help_parity+test_count_drift+test_select_items+test_setup_ps1_vars 40/40; node --check init.mjs uninstall-items.mjs; red proof: all 14 failed pre-implementation) +staged
 GATE 4b2bad64 tier=light lint=t typecheck=n.a build=- unit=t e2e=n.a (tests/test_uninstall_picker.bats 7/7 — selectWindow+flow pins red pre-change; test_install_wizard+test_select_items+test_uninstall+init.bats 96/96; node --check tui-primitives/tui/init) +staged
+LOG 3.1: full-suite run 1 of the exit gate was 974/975 — the one red was tests/test_subcommands.bats "help_documents_subcommands_and_new_flags", which pinned the exact subcommands alias line this ticket deliberately extends; updated the pin to the new line (uninstall added) and re-ran the gate below
+GATE e14edeab tier=full lint=t typecheck=n.a build=- unit=t e2e=n.a (bash -n setup.sh; node --check init.mjs uninstall-items.mjs tui-primitives.mjs tui.mjs; build-registry --check agents=34 skills=79; git diff --check clean; shard suite 975/975 planned=975 ok=975 not_ok=0) +staged

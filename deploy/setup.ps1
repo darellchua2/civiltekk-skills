@@ -3,7 +3,7 @@
 # ONE interactive implementation lives in deploy/setup.sh (bash). This file is
 # a thin Windows bootstrap: it translates PowerShell parameters and forwards
 # EVERYTHING to setup.sh via Git-Bash or WSL — named flags through params,
-# subcommands (install|update|rollback|peonping|plan|check-catalog) and
+# subcommands (install|update|rollback|uninstall|peonping|plan|check-catalog) and
 # other positionals verbatim via $args. It performs no deployment selection
 # logic of its own — the #470 plan model, the #471 credential capture, the
 # #473 picker, and the #470 D2 decline contract are inherited by delegation
@@ -42,6 +42,8 @@ param(
     [switch]$CheckUpdate,
     [switch]$Rollback,
     [string]$RollbackTarget,
+    [switch]$Uninstall,
+    [string]$UninstallItems,
     [switch]$ModelsOnly,
     [switch]$Migrate,
     [switch]$Mix,
@@ -152,6 +154,13 @@ if ($Rollback -or $RollbackTarget) {
     # silent-drop class this ticket closes.
     if ($RollbackTarget) { $forward += @("--rollback", $RollbackTarget) }
     else { $forward += "--rollback" }
+}
+if ($Uninstall -or $UninstallItems) {
+    # Same pattern as -Rollback/-RollbackTarget (#816): -UninstallItems a,b
+    # alone still means uninstall-with-names; without names the flag is bare
+    # and setup.sh opens the picker (or errors under -Yes).
+    if ($UninstallItems) { $forward += @("--uninstall", $UninstallItems) }
+    else { $forward += "--uninstall" }
 }
 
 # Positional subcommands (install|update|rollback|peonping|plan|
