@@ -26,8 +26,11 @@
 #
 # SETUP MODES:
 #   ./setup.sh                    Interactive menu (recommended for first-time setup)
-#   ./setup.sh --quick            Quick setup (config + skills only, no dependencies)
-#   ./setup.sh --skills-only      Skills deployment only (requires @opencode/cli installed)
+#   ./setup.sh --quick            Quick setup (config only by default, no dependencies;
+#                                 add --all for the full skill+subagent catalog)
+#   ./setup.sh --skills-only      Config deployment only (requires @opencode/cli installed)
+#   ./setup.sh --all              Modifier on the config-deploy modes: install the full
+#                                 skill+subagent catalog (default installs none, #815)
 #   ./setup.sh --update           Update OpenCode CLI to latest version
 #   ./setup.sh --rollback [TARGET]  Restore ~/.config/opencode/ from a previous backup
 #                                   TARGET: TIMESTAMP | VERSION | latest | list
@@ -37,8 +40,11 @@
 #
 # OPTIONS:
 #   -h, --help          Show detailed help with all options and examples
-#   -q, --quick         Quick setup: copy opencode.json + AGENTS.md + skills/ folder
-#   -s, --skills-only   Skills-only: deploy skills/ folder (validates @opencode/cli installed)
+#   -q, --quick         Quick setup: copy opencode.json + AGENTS.md (config only,
+#                       no catalog — add --all to install every skill+subagent)
+#   -s, --skills-only   Config-only deploy (validates @opencode/cli installed)
+#   --all               Install the full skill+subagent catalog (config-deploy
+#                       modes; default installs none — re-runs only refresh)
 #   -d, --dry-run       Preview all actions without making changes
 #   -y, --yes           Auto-accept all prompts (non-interactive mode)
 #   -v, --verbose       Enable detailed debug output
@@ -356,6 +362,7 @@ UPDATE_SCHEDULE="manual"
 CHECK_UPDATE_ONLY=false
 CHECK_CATALOG_ONLY=false    # --check-catalog (models.dev drift check)
 SELECT_ITEMS=false          # --select (per-item deploy picker)
+INSTALL_ALL=false           # --all (install the full skill+subagent catalog; default installs none, #815)
 LIST_ITEMS=false            # --list-items (registry catalog dump)
 SAVE_PRESET_NAME=""         # --save-preset <name>
 LOAD_PRESET_NAME=""         # --preset <name>
@@ -620,18 +627,28 @@ USAGE:
                           3. Node.js check (non-nvm hints)
                           4. OpenCode install (standalone-first)
                           5. opencode.json deployment
-                          6. skills/ deployment
+                          6. skills/ deployment (on request)
                           7. Environment variable persistence
 
   --quick                 Copy config files only                Already have
-                          1. opencode.json → ~/.config/opencode/  dependencies installed
+                          (config only by default; add          dependencies installed
+                          --all to install the catalog)
+                          1. opencode.json → ~/.config/opencode/
                           2. AGENTS.md → ~/.config/opencode/
-                          3. skills/* → ~/.config/opencode/skills/
+                          3. skills/* → ~/.config/opencode/skills/   (--all only)
                           (Skips all dependency checks)
 
-  --skills-only           Deploy skills only                    @opencode/cli already
+  --all                   Install the full skill and subagent   Scripts that need
+                          catalog (modifier on the config-      the whole catalog
+                          deploy modes: default, --quick,
+                          --skills-only). Re-runs refresh what
+                          is installed and never restore
+                          deleted items.
+
+  --skills-only           Config-only deployment                @opencode/cli already
                           1. Validates @opencode/cli installed  installed, just need
-                          2. Copies skills/* to config dir      updated skills
+                          2. Copies config + AGENTS.md          the config refreshed
+                          (add --all to install the catalog)
 
   --update                Update @opencode/cli only             Keep CLI current
                           (No config changes)
@@ -676,8 +693,14 @@ USAGE:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
   SETUP OPTIONS:
-    -q, --quick           Quick setup mode (config + skills only, no dependencies)
-    -s, --skills-only     Skills-only deployment mode
+    -q, --quick           Quick setup mode (config only, no dependencies; add
+                          --all for the skill+subagent catalog)
+    -s, --skills-only     Config-only deployment mode (formerly "skills-only":
+                          skills now install on request, the config still deploys)
+    --all                 Install the full skill and subagent catalog. Default
+                          runs install none; re-runs refresh installed items
+                          without restoring deleted ones. Combines with the
+                          config-deploy modes only
     -u, --update          Update OpenCode CLI to latest version
     -P, --peonping        Install PeonPing sound notifications only
     --install-desktop     Install OpenCode Desktop (OS-gated)
@@ -754,9 +777,11 @@ USAGE:
     ./setup.sh -y                   # Full setup, auto-accept all prompts
 
   Quick deployment:
-    ./setup.sh --quick              # Copy config and skills (no deps)
-    ./setup.sh --skills-only        # Deploy skills only
+    ./setup.sh --quick              # Copy config only (no deps; --all adds the catalog)
+    ./setup.sh --skills-only        # Config-only deploy
     ./setup.sh -y -q                # Quick setup, non-interactive
+    ./setup.sh --quick --all        # Config + the full skill/subagent catalog
+    ./setup.sh --skills-only --all  # Config deploy + full catalog
 
   Provider packs (deploy-time MCP toggle):
     ./setup.sh --enable-pack markitdown           # Enable the markitdown MCP server
@@ -771,7 +796,8 @@ USAGE:
 
   Common combinations (headless / CI):
     ./setup.sh -y -q --provider zai                  # Quick deploy, Z.AI, no prompts
-    ./setup.sh -y --enable-pack markitdown,nextjs    # Defaults + packs, non-interactive
+    ./setup.sh -y -q --all --provider zai            # ... + full catalog
+    ./setup.sh -y --all --enable-pack markitdown,nextjs    # Full catalog + packs, non-interactive
     ./setup.sh -y --provider openai --enable-pack markitdown --skill-profile lean
     ./setup.sh --dry-run -y --enable-pack docling   # Preview a combo before running
 
@@ -814,7 +840,7 @@ USAGE:
     credentials skip the restart entirely. (setup.ps1 inherits this via
     delegation to setup.sh.)
 
-   AGENTS ($(count_agents "${REPO_DIR}/agents")):
+   AGENTS ($(count_agents "${REPO_DIR}/agents")) (catalog — installed on request: --all or --select):
     build (default)      Full-featured coding agent with all tools
     plan                 Planning agent (read-only, edits need approval)
     explore              Fast codebase exploration and analysis
@@ -856,7 +882,7 @@ $(mcp_state_lines | sed 's/^/    /')
     Enable a group: ./setup.sh --enable-pack <$(mcp_pack_names)>
     (listing derived from the deployed opencode.json + deploy/packs — never hand-maintained)
 
-    SKILLS ($(count_skills "${REPO_DIR}/skills")):
+    SKILLS ($(count_skills "${REPO_DIR}/skills")) (catalog — installed on request: --all or --select):
 
 $(print_skill_categories "${REPO_DIR}/skills")
 
@@ -978,6 +1004,10 @@ parse_arguments() {
                 ;;
             --select)
                 SELECT_ITEMS=true
+                shift
+                ;;
+            --all)
+                INSTALL_ALL=true
                 shift
                 ;;
             -P|--peonping)
@@ -1148,17 +1178,19 @@ parse_arguments() {
 }
 
 # Menu multi-pick (#673): the interactive menu accepts ONE base mode
-# (1 quick | 2 skills-only | 3 full | 4 update-cli-standalone) plus any
-# add-ons (5 peonping, 6 select-items) in a single comma/space-separated
-# pick — "2,6", "3,5,6", bare "4". Sets MENU_BASE + MENU_ADDON_* globals;
-# blank input defaults to base 2 (the historical menu default). Returns 1
-# with a named error on an unknown token, a second base, or anything
-# combined with 4 — the caller re-prompts.
+# (1 quick | 2 config-only | 3 full | 4 update-cli-standalone) plus any
+# add-ons (5 peonping, 6 select-items, 8 full-catalog #815) in a single
+# comma/space-separated pick — "2,6", "3,5,6", "2,8", bare "4". Sets MENU_BASE
+# + MENU_ADDON_* globals; blank input defaults to base 2 (the historical menu
+# default). Returns 1 with a named error on an unknown token, a second base,
+# 6+8 together (pick items vs take everything), or anything combined with
+# 4/7 — the caller re-prompts.
 parse_menu_selection() {
     local pick="${1:-}"
     MENU_BASE=""
     MENU_ADDON_PEONPING=false
     MENU_ADDON_SELECT=false
+    MENU_ADDON_ALL=false
     local token
     # Unquoted expansion is intentional: commas normalize to spaces, so
     # "2,6", "2 6", and "2, 6" all word-split into menu digits.
@@ -1166,27 +1198,27 @@ parse_menu_selection() {
         case "$token" in
             0)
                 if [ -n "$MENU_BASE" ]; then
-                    log_error "Menu pick '$pick': more than one base (${MENU_BASE}, ${token}). Pick one base (0-4) plus add-ons (5, 6)."
+                    log_error "Menu pick '$pick': more than one base (${MENU_BASE}, ${token}). Pick one base (0-4) plus add-ons (5, 6, 8)."
                     return 1
                 fi
                 MENU_BASE="0"
                 ;;
             1|2|3)
                 if [ -n "$MENU_BASE" ]; then
-                    log_error "Menu pick '$pick': more than one base (${MENU_BASE}, ${token}). Pick one base (1-3) plus add-ons (5, 6)."
+                    log_error "Menu pick '$pick': more than one base (${MENU_BASE}, ${token}). Pick one base (1-3) plus add-ons (5, 6, 8)."
                     return 1
                 fi
                 MENU_BASE="$token"
                 ;;
             4)
-                if [ -n "$MENU_BASE" ] || [ "$MENU_ADDON_PEONPING" = true ] || [ "$MENU_ADDON_SELECT" = true ]; then
+                if [ -n "$MENU_BASE" ] || [ "$MENU_ADDON_PEONPING" = true ] || [ "$MENU_ADDON_SELECT" = true ] || [ "$MENU_ADDON_ALL" = true ]; then
                     log_error "Menu pick '$pick': option 4 (update CLI) runs alone - combine nothing with it."
                     return 1
                 fi
                 MENU_BASE="4"
                 ;;
             7)
-                if [ -n "$MENU_BASE" ] || [ "$MENU_ADDON_PEONPING" = true ] || [ "$MENU_ADDON_SELECT" = true ]; then
+                if [ -n "$MENU_BASE" ] || [ "$MENU_ADDON_PEONPING" = true ] || [ "$MENU_ADDON_SELECT" = true ] || [ "$MENU_ADDON_ALL" = true ]; then
                     log_error "Menu pick '$pick': option 7 (uninstall items) runs alone - combine nothing with it."
                     return 1
                 fi
@@ -1204,10 +1236,25 @@ parse_menu_selection() {
                     log_error "Menu pick '$pick': option ${MENU_BASE} runs alone - combine nothing with it."
                     return 1
                 fi
+                if [ "$MENU_ADDON_ALL" = true ]; then
+                    log_error "Menu pick '$pick': options 6 (select items) and 8 (full catalog) contradict - pick one."
+                    return 1
+                fi
                 MENU_ADDON_SELECT=true
                 ;;
+            8)
+                if [ "$MENU_BASE" = "4" ] || [ "$MENU_BASE" = "7" ]; then
+                    log_error "Menu pick '$pick': option ${MENU_BASE} runs alone - combine nothing with it."
+                    return 1
+                fi
+                if [ "$MENU_ADDON_SELECT" = true ]; then
+                    log_error "Menu pick '$pick': options 6 (select items) and 8 (full catalog) contradict - pick one."
+                    return 1
+                fi
+                MENU_ADDON_ALL=true
+                ;;
             *)
-                log_error "Menu pick '$pick': unknown option '${token}'. Bases: 0 guided (TUI), 1 quick, 2 skills-only, 3 full, 4 update, 7 uninstall. Add-ons: 5 peonping, 6 select-items."
+                log_error "Menu pick '$pick': unknown option '${token}'. Bases: 0 guided (TUI), 1 quick, 2 config-only, 3 full, 4 update, 7 uninstall. Add-ons: 5 peonping, 6 select-items, 8 full-catalog."
                 return 1
                 ;;
         esac
@@ -1249,19 +1296,22 @@ apply_install_plan() {
         if (!modes.includes(p.mode)) { console.error("bad mode: " + p.mode); process.exit(1); }
         if (p.skillProfile && !["lean", "full"].includes(p.skillProfile)) { console.error("bad skillProfile: " + p.skillProfile); process.exit(1); }
         if (p.packs !== undefined && !Array.isArray(p.packs)) { console.error("bad packs: not an array"); process.exit(1); }
+        if (p.content !== undefined && !["none", "select", "all"].includes(p.content)) { console.error("bad content: " + p.content); process.exit(1); }
         console.log("MODE=" + p.mode);
         console.log("PROVIDER=" + (p.provider || ""));
         console.log("PACKS=" + (p.packs || []).join(","));
         console.log("PROFILE=" + (p.skillProfile || "lean"));
+        console.log("CONTENT=" + (p.content || "none"));
     ' "$plan_file")" || { log_error "--from-plan: unreadable or invalid plan: ${plan_file}"; exit 1; }
 
-    local line plan_mode="" plan_packs="" plan_profile="" plan_provider=""
+    local line plan_mode="" plan_packs="" plan_profile="" plan_provider="" plan_content=""
     while IFS= read -r line; do
         case "$line" in
             MODE=*)     plan_mode="${line#MODE=}" ;;
             PROVIDER=*) plan_provider="${line#PROVIDER=}" ;;
             PACKS=*)    plan_packs="${line#PACKS=}" ;;
             PROFILE=*)  plan_profile="${line#PROFILE=}" ;;
+            CONTENT=*)  plan_content="${line#CONTENT=}" ;;
         esac
     done <<< "$out"
 
@@ -1274,7 +1324,13 @@ apply_install_plan() {
     [ -n "$plan_provider" ] && PROVIDER="$plan_provider"
     [ -n "$plan_packs" ] && ENABLE_PACK="$plan_packs"
     [ -n "$plan_profile" ] && SKILL_PROFILE="$plan_profile"
-    log_info "Install plan applied from ${plan_file} (mode: ${plan_mode}, provider: ${plan_provider:-default}, packs: ${plan_packs:-none}, profile: ${plan_profile})"
+    # #815: the wizard's content decision maps onto the same flags as its CLI
+    # counterparts — a missing field means none, so only these two set flags.
+    case "$plan_content" in
+        all)    INSTALL_ALL=true ;;
+        select) SELECT_ITEMS=true ;;
+    esac
+    log_info "Install plan applied from ${plan_file} (mode: ${plan_mode}, provider: ${plan_provider:-default}, packs: ${plan_packs:-none}, profile: ${plan_profile}, content: ${plan_content})"
 }
 
 # Mode exclusivity (#466): the early-exit modes are mutually exclusive, and
@@ -1358,6 +1414,31 @@ validate_mode_conflicts() {
         [ "$DOCTOR_ONLY" = true ] && packless+=("--doctor")
         if [ "${#packless[@]}" -gt 0 ]; then
             log_error "--enable-pack has no effect with ${packless[*]} (packs merge into the deployed config, which these modes never write). Drop --enable-pack or use a config-deploy mode."
+            exit 1
+        fi
+    fi
+    # --all (#815) rides the same config-deploy bases as --enable-pack, and
+    # contradicts --select (pick items vs take everything) — same error style.
+    if [ "$INSTALL_ALL" = true ]; then
+        if [ "$SELECT_ITEMS" = true ]; then
+            log_error "--all installs the whole catalog; --select picks individual items. Pass one, not both."
+            exit 1
+        fi
+        local contentless=()
+        [ "$UPDATE_ONLY" = true ] && contentless+=("--update")
+        [ "$MODELS_ONLY" = true ] && contentless+=("--models-only")
+        [ "$MIGRATE_ONLY" = true ] && contentless+=("--migrate")
+        [ "$ROLLBACK_MODE" = true ] && contentless+=("--rollback")
+        [ "$UNINSTALL_MODE" = true ] && contentless+=("--uninstall")
+        [ "$CHECK_UPDATE_ONLY" = true ] && contentless+=("--check-update")
+        [ "$CHECK_CATALOG_ONLY" = true ] && contentless+=("--check-catalog")
+        [ "$PEONPING_ONLY" = true ] && contentless+=("--peonping")
+        [ "$INSTALL_DESKTOP" = true ] && contentless+=("--install-desktop")
+        [ "$DOCTOR_ONLY" = true ] && contentless+=("--doctor")
+        [ "$LIST_ITEMS" = true ] && contentless+=("--list-items")
+        [ -n "$SAVE_PRESET_NAME" ] && contentless+=("--save-preset")
+        if [ "${#contentless[@]}" -gt 0 ]; then
+            log_error "--all has no effect with ${contentless[*]} (these modes deploy no config content). Drop --all or use a config-deploy mode."
             exit 1
         fi
     fi
@@ -3440,7 +3521,21 @@ process.stdout.write(out.join("\n") + "\n");
 # warn (and continue the deploy), never log success. Guarded so the ERR trap
 # does not kill the run on a helper failure.
 agents_merge_write() {
-    run_cmd node "$MERGE_AGENTS_MD_SCRIPT" --shipped "$1" --installed "$2" --write
+    # The merge helper prints its JSON report on stdout in --write mode too
+    # (same code path as the read-only check) — sink it: raw machine output
+    # never belongs in the run log; the human-readable result logs below.
+    # DRY_RUN gates explicitly: run_cmd's dry-run notice must stay visible.
+    if [ "$DRY_RUN" = true ]; then
+        log_info "[DRY-RUN] Would merge the shipped AGENTS.md section into ${2}"
+        return 0
+    fi
+    local merge_out
+    merge_out=$(node "$MERGE_AGENTS_MD_SCRIPT" --shipped "$1" --installed "$2" --write 2>&1) || {
+        log_warn "AGENTS.md merge helper failed: ${merge_out}"
+        return 1
+    }
+    log_debug "agents-md merge helper: ${merge_out}"
+    return 0
 }
 
 # Verify the backup actually landed before overwriting (outside dry run the
@@ -3630,14 +3725,8 @@ setup_config() {
             fi
 
             echo ""
-        echo "✓ Configured $(count_agents "${REPO_DIR}/agents") agents:"
-        echo "    - build (default) - Full-featured coding agent"
-        echo "    - plan - Planning agent (read-only)"
-        echo "    - explore - Codebase exploration and analysis"
-        echo "    - image-analyzer-subagent - Image/screenshot analysis"
-        echo "    - zai-media-subagent - Media production: image/video gen, ASR, OCR (delegated)"
-        echo "    - discovery-specialist-subagent - Customer-facing discovery: Vision docs + wireframes"
-        echo "    - ... and $(($(count_agents "${REPO_DIR}/agents") - 6)) more agents"
+        echo "✓ Config deployed ($(count_agents "${REPO_DIR}/agents") agents / $(count_skills "${REPO_DIR}/skills") skills available in the catalog)"
+        echo "    Skills and subagents install on request: ./setup.sh --select or --all"
             echo ""
              echo "✓ Configured MCP servers:"
             mcp_state_lines | sed 's/^/    /'
@@ -4653,6 +4742,13 @@ run_skill_profile() {
 # CLI so every deploy is manifest-tracked (update/remove work after this).
 # Snapshots existing content first — the old prompt-default-no overwrite gate
 # is replaced by an explicit backup-then-force-copy contract.
+# #815: nothing installs by default. `--all` keeps today's full-catalog path
+# (`add --all`, then the `update --prune` convergence pass); every other
+# config-deploy mode only REFRESHES what a previous run installed — `update
+# --prune` never restores a file deleted outside the installer (it reports it
+# as `missing`), so a re-run updates without resurrecting uninstalled items.
+# A machine with no manifest never adopted silently: the run says so and how
+# to add items instead.
 deploy_content() {
     echo ""
     log_info "Deploying content via installer CLI (manifest-tracked)..."
@@ -4682,31 +4778,59 @@ deploy_content() {
     local dry_arg=""
     [ "$DRY_RUN" = true ] && dry_arg="--dry-run"
 
-    node "${INSTALLER_DIR}/init.mjs" add --all --yes $provider_arg $dry_arg
-    local rc=$?
-    if [ "$rc" -ne 0 ]; then
-        log_error "installer CLI failed (exit ${rc})"
-        return "$rc"
+    if [ "$INSTALL_ALL" = true ]; then
+        node "${INSTALLER_DIR}/init.mjs" add --all --yes $provider_arg $dry_arg
+        local rc=$?
+        if [ "$rc" -ne 0 ]; then
+            log_error "installer CLI failed (exit ${rc})"
+            return "$rc"
+        fi
+
+        # Convergence pass (#608): `add` is additive-only by design (init.mjs
+        # refuses --prune on add), so manifest-tracked entries whose names left
+        # installer/registry.json linger forever without this pass. `update
+        # --prune` removes exactly those (files + manifest rows) across recorded
+        # targets. Non-fatal on purpose, mirroring update_manifest's rc-capture
+        # idiom: exit 2 = pre-#379 manifest-less install (adoption hint); any
+        # other failure warns with its exit code and the deploy continues —
+        # reachability note: a successful `add` above writes the manifest, so
+        # exit 2 in a real run effectively means the dry-run arm or an add that
+        # half-failed; both deserve a warn, neither deserves a deploy abort.
+        node "${INSTALLER_DIR}/init.mjs" update --prune $provider_arg $dry_arg
+        local prune_rc=$?
+        if [ "$prune_rc" -eq 2 ]; then
+            log_warn "prune pass skipped - pre-#379 installs: one full re-run adopts the manifest"
+        elif [ "$prune_rc" -ne 0 ]; then
+            log_warn "prune pass failed (exit ${prune_rc}) - registry-removed entries may linger until the next successful pass"
+        fi
+        log_success "Content deployed: $(count_agents "$AGENTS_DEST_DIR") agents / $(count_skills "$SKILLS_DIR") skills on disk (manifest-tracked)"
+        return 0
     fi
 
-    # Convergence pass (#608): `add` is additive-only by design (init.mjs
-    # refuses --prune on add), so manifest-tracked entries whose names left
-    # installer/registry.json linger forever without this pass. `update
-    # --prune` removes exactly those (files + manifest rows) across recorded
-    # targets. Non-fatal on purpose, mirroring update_manifest's rc-capture
-    # idiom: exit 2 = pre-#379 manifest-less install (adoption hint); any
-    # other failure warns with its exit code and the deploy continues —
-    # reachability note: a successful `add` above writes the manifest, so
-    # exit 2 in a real run effectively means the dry-run arm or an add that
-    # half-failed; both deserve a warn, neither deserves a deploy abort.
-    node "${INSTALLER_DIR}/init.mjs" update --prune $provider_arg $dry_arg
-    local prune_rc=$?
-    if [ "$prune_rc" -eq 2 ]; then
-        log_warn "prune pass skipped - pre-#379 installs: one full re-run adopts the manifest"
-    elif [ "$prune_rc" -ne 0 ]; then
-        log_warn "prune pass failed (exit ${prune_rc}) - registry-removed entries may linger until the next successful pass"
+    local user_manifest="${CONFIG_DIR}/.skill-manifest.json"
+    if [ ! -f "$user_manifest" ]; then
+        # #815: no manifest = the installer never installed anything here.
+        # Default deploys install none — say what happened and how to add
+        # items, and succeed (there is nothing to refresh).
+        log_info "No skills or subagents installed (default deploys install none). Add items: ./setup.sh --select | ./setup.sh --all | npx github:darellchua2/civiltekk-opencode-claude-skills add <name>"
+        return 0
     fi
-    log_success "Content deployed ($(count_agents "${REPO_DIR}/agents") agents / $(count_skills "${REPO_DIR}/skills") skills, manifest-tracked)"
+
+    # Manifest present: refresh in place. The manifest FILE is the no-manifest
+    # signal — `update` exits 2 without one and that exit code is never
+    # swallowed here, so a real update failure fails the step.
+    local upd_out
+    upd_out=$(node "${INSTALLER_DIR}/init.mjs" update --prune $provider_arg $dry_arg)
+    local rc=$?
+    printf '%s\n' "$upd_out"
+    if [ "$rc" -ne 0 ]; then
+        log_error "installer update failed (exit ${rc})"
+        return "$rc"
+    fi
+    if printf '%s\n' "$upd_out" | grep -q '^  missing: '; then
+        log_warn "Installed items are missing their files (deleted outside the installer). Restore: --select / --all, or clear the stale records: ./setup.sh --uninstall missing"
+    fi
+    log_success "Content refreshed: $(count_agents "$AGENTS_DEST_DIR") agents / $(count_skills "$SKILLS_DIR") skills on disk (manifest-tracked)"
     return 0
 }
 
@@ -6073,15 +6197,22 @@ print_summary() {
         echo "✗ opencode.json: Not copied"
     fi
 
-    # Agents configured
+    # Agents installed — counted from DISK (#815): a default deploy installs
+    # none, so the catalog number must never masquerade as installed here.
+    local installed_agents
+    installed_agents=$(count_agents "$AGENTS_DEST_DIR")
     if [ -f "$CONFIG_FILE" ]; then
-        echo "✓ Configured $(count_agents "${REPO_DIR}/agents") agents:"
-        echo "    - build (default) - Full-featured coding agent"
-        echo "    - plan - Planning agent (read-only)"
-        echo "    - explore - Codebase exploration and analysis"
-        echo "    - image-analyzer-subagent - Image/screenshot analysis"
-        echo "    - zai-media-subagent - Media production: image/video gen, ASR, OCR (delegated)"
-        echo "    - ... and $(($(count_agents "${REPO_DIR}/agents") - 5)) more agents"
+        if [ "$installed_agents" -gt 0 ]; then
+            echo "✓ Agents installed: ${installed_agents} in ${AGENTS_DEST_DIR}/"
+            local agent_name
+            for agent_name in $(ls "$AGENTS_DEST_DIR" 2>/dev/null | sed 's/\.md$//' | head -5); do
+                echo "    - ${agent_name}"
+            done
+            [ "$installed_agents" -gt 5 ] && echo "    - ... and $((installed_agents - 5)) more"
+        else
+            echo "○ Agents: none installed (default deploys install none)"
+            echo "    Add: ./setup.sh --select | ./setup.sh --all | npx github:darellchua2/civiltekk-opencode-claude-skills add <name>"
+        fi
     fi
 
     # MCP servers configured — listing derived (#677), never hand-maintained
@@ -6095,7 +6226,8 @@ print_summary() {
     fi
     fi
 
-    # skills directory status
+    # skills directory status — counted from DISK (#815): "none installed" is
+    # the expected fresh default, not a failure
     if [ -d "$SKILLS_DIR" ] && [ "$(ls -A "${SKILLS_DIR}" 2>/dev/null)" ]; then
         local skill_count=$(count_skills "${SKILLS_DIR}")
         echo "✓ skills: ${skill_count} skills deployed to ${SKILLS_DIR}/"
@@ -6103,7 +6235,7 @@ print_summary() {
         print_skill_categories "${SKILLS_DIR}"
 
     else
-        echo "✗ skills: Not deployed"
+        echo "○ skills: none installed (default deploys install none — add with --select / --all / npx github:darellchua2/civiltekk-opencode-claude-skills add <name>)"
     fi
 
     # ZAI_API_KEY status
@@ -6153,17 +6285,22 @@ print_next_steps() {
     echo "                        🚀 Quick Start"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     echo ""
-    echo "🤖 Agents ($(count_agents "${REPO_DIR}/agents")):"
-    echo "  - build (default) - Full-featured coding agent"
-    echo "  - plan - Planning agent (read-only)"
-    echo "  - explore - Fast codebase exploration and analysis"
-    echo "  - image-analyzer-subagent - Images/screenshots to code, OCR, error diagnosis"
-    echo "  - zai-media-subagent - Media production: image/video gen, ASR, OCR (delegated)"
-    echo "  - discovery-specialist-subagent - Customer-facing discovery: Vision docs + wireframes"
-    echo "  - ... and $(($(count_agents "${REPO_DIR}/agents") - 6)) more agents"
-    echo ""
-    echo "  Usage: opencode --agent <name> \"prompt\""
-    echo "         opencode \"prompt\" (uses build)"
+    # Agents — installed counts from DISK (#815); the catalog listing below is
+    # labelled as what is AVAILABLE, never as what this run installed.
+    local installed_next_agents
+    installed_next_agents=$(count_agents "$AGENTS_DEST_DIR")
+    if [ "$installed_next_agents" -gt 0 ]; then
+        echo "🤖 Agents (${installed_next_agents} installed):"
+        local next_agent_name
+        for next_agent_name in $(ls "$AGENTS_DEST_DIR" 2>/dev/null | sed 's/\.md$//' | head -6); do
+            echo "  - ${next_agent_name}"
+        done
+        echo ""
+        echo "  Usage: opencode --agent <name> \"prompt\""
+        echo "         opencode \"prompt\" (uses build)"
+    else
+        echo "🤖 Agents: none installed — add with: ./setup.sh --select | ./setup.sh --all | npx github:darellchua2/civiltekk-opencode-claude-skills add <name>"
+    fi
      echo ""
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
       echo "                     📦 $(count_skills "${REPO_DIR}/skills") Skills Available"
@@ -6352,18 +6489,19 @@ main() {
             if [ "$NO_TUI" != true ]; then
                 echo "  0) Guided setup (TUI wizard — recommended first time)"
             fi
-            echo "  1) Quick setup (config + skills only)"
-            echo "  2) Skills-only setup"
+            echo "  1) Quick setup (config only — add 8 for the catalog)"
+            echo "  2) Config-only setup (--skills-only)"
             echo "  3) Full setup (API keys, Node.js, OpenCode)"
             echo "  4) Update OpenCode CLI only"
             echo "  5) Install PeonPing (sound notifications)            [add-on]"
             echo "  6) Select items to deploy (skills/agents/packs/plugins) [add-on]"
             echo "  7) Uninstall items (skills/agents/plugins)          [standalone]"
+            echo "  8) Install the full skill and subagent catalog      [add-on]"
             echo ""
             if [ "$NO_TUI" = true ]; then
-                echo "  Pick ONE base (1-3, or 4 or 7 on their own) plus any add-ons, e.g. 2,6 or 3,5,6"
+                echo "  Pick ONE base (1-3, or 4 or 7 on their own) plus any add-ons, e.g. 2,6 or 3,5,6 or 2,8"
             else
-                echo "  Pick ONE base (0-3, or 4 or 7 on their own) plus any add-ons, e.g. 2,6 or 3,5,6"
+                echo "  Pick ONE base (0-3, or 4 or 7 on their own) plus any add-ons, e.g. 2,6 or 3,5,6 or 2,8"
             fi
             echo ""
 
@@ -6393,12 +6531,12 @@ main() {
             case "$MENU_BASE" in
                 1)
                     echo ""
-                    log_info "Quick Setup: Copy opencode.json and skills only"
+                    log_info "Quick Setup: config deploy only (add-on 8 installs the catalog)"
                     QUICK_SETUP=true
                     ;;
                 2)
                     echo ""
-                    log_info "Skills-Only Setup: Copy skills folder only"
+                    log_info "Config-only deploy (--skills-only): config + AGENTS.md, no skills or subagents (add-on 8 installs the catalog)"
                     SKILLS_ONLY=true
                     ;;
                 3)
@@ -6424,6 +6562,11 @@ main() {
                 echo ""
                 log_info "Add-on: Select items to deploy (skills / agents / packs / plugins)"
                 SELECT_ITEMS=true
+            fi
+            if [ "$MENU_ADDON_ALL" = true ]; then
+                echo ""
+                log_info "Add-on: Install the full skill and subagent catalog"
+                INSTALL_ALL=true
             fi
             echo ""
         fi

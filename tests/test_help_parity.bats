@@ -70,6 +70,7 @@ INIT_MJS="installer/init.mjs"
   local pairs=(
     'Quick:--quick'
     'SkillsOnly:--skills-only'
+    'All:--all'
     'DryRun:--dry-run'
     'Yes:--yes'
     'Verbose:--verbose'

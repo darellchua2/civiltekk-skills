@@ -22,7 +22,7 @@ Open a new session and ask: **“Which CivilTekk skills fit this project?”** T
 
 ## Daily-driver commands
 
-These two commands carry most of my day-to-day flow. **Slash commands ship with a full deploy** — a single-skill `npx add` install gives you the skills (invoked by natural language), not the command bindings.
+These two commands carry most of my day-to-day flow. **Slash commands ship with every config deploy, but each needs its skill or subagent installed** (`--all`, `--select` or `npx … add <name>`). A single-skill `npx add` without a deploy gives you the skill, invoked by natural language, not the command.
 
 | Command | What it does |
 |---------|--------------|
@@ -40,8 +40,8 @@ Advanced options: install an exact catalog entry, select a project preset, or de
 | You want… | Route |
 |-----------|-------|
 | One skill/agent, no clone | `npx github:… add <name>` — the shadcn model (§1) |
-| The whole stack, guided | `civiltekk-setup` — the TUI wizard: mode → provider → MCP packs → skill profile → review → install (§2) |
-| The whole stack, scripted/CI | `civiltekk-setup --quick --yes` (§2) |
+| The whole stack, guided | `civiltekk-setup` — the TUI wizard: mode → provider → MCP packs → skills-and-subagents → skill profile → review → install (§2) |
+| The whole stack, scripted/CI | `civiltekk-setup --quick --yes --all` (§2) |
 | A curated set per project | `civiltekk-init --project . --preset <p>` (§3) |
 
 ### 1. Take one skill (or agent) — the shadcn model
@@ -84,20 +84,20 @@ For the default target, `--project` uses `./.opencode/` for OpenCode configurati
 
 The catalog is also consumable via the ecosystem CLI: `npx skills add darellchua2/civiltekk-opencode-claude-skills` (skills only — project default, `-g` for global; no dependency resolution or agent installs). This installer mirrors its ergonomics: `-g`, `-y`, `-p`, `rm`, `list`, and `--target auto` all work; two divergences are deliberate — user scope is the default (not project), and installs are per-target copies (not symlinks) because targets apply model/permission translations.
 
-### 2. Full deploy — the whole stack
+### 2. Full deploy — config by default, the stack with `--all`
 
-Copies config + agents + skills to `~/.config/opencode/` and installs four PATH commands (`civiltekk-setup` to re-run the deploy from anywhere, `civiltekk-init` for project-scoped installs; `opencode-setup`/`opencode-init` remain as compat symlinks for existing scripts).
+A deploy copies the config (`opencode.json` + `AGENTS.md`) and plugins to `~/.config/opencode/` and installs four PATH commands (`civiltekk-setup` to re-run the deploy from anywhere, `civiltekk-init` for project-scoped installs; `opencode-setup`/`opencode-init` remain as compat symlinks for existing scripts). **Skills and subagents install on request (#815):** a default, `--quick` or `--skills-only` run installs none — add `--all` for the full catalog, `--select` to pick items, or `npx … add <name>` for one. A re-run refreshes what is installed and never restores items deleted outside the installer; plugins and config still deploy by default, which keeps secret masking on.
 
 ```bash
-civiltekk-setup                    # interactive — menu: 0 guided TUI wizard, or multi-pick: one base (1-3) + add-ons (5, 6), e.g. 2,6 or 3,5,6
-civiltekk-setup --quick --yes      # non-interactive: config + skills, skip dependency checks
+civiltekk-setup                    # interactive — menu: 0 guided TUI wizard, or multi-pick: one base (1-3) + add-ons (5, 6, 8), e.g. 2,6 or 2,8 or 3,5,6
+civiltekk-setup --quick --yes --all   # non-interactive: config + the full skill/subagent catalog, skip dependency checks
 civiltekk-setup --from-plan plan.json   # execute a wizard-emitted install plan headlessly
-# Windows: powershell -ExecutionPolicy Bypass -File .\deploy\setup.ps1 -Quick -Yes
-# Windows cmd: deploy\setup.cmd -Quick -Yes   (forwards to setup.ps1)
-# No clone? npx -p github:darellchua2/civiltekk-opencode-claude-skills civiltekk-setup --quick --yes
+# Windows: powershell -ExecutionPolicy Bypass -File .\deploy\setup.ps1 -Quick -Yes -All
+# Windows cmd: deploy\setup.cmd -Quick -Yes -All   (forwards to setup.ps1)
+# No clone? npx -p github:darellchua2/civiltekk-opencode-claude-skills civiltekk-setup --quick --yes --all
 ```
 
-The **guided TUI wizard** (menu option 0, or `deploy/tui.mjs install-wizard`) walks mode → provider → MCP packs → skill profile with an OpenCode-style review screen showing the exact actions before anything runs (including each pack's runtime install command); it emits an `install-plan.json` that `--from-plan` executes — the wizard only collects decisions, setup.sh's plan executor is the single execution owner. The classic multi-pick menu stays as the `--no-tui` fallback (#673): one base mode (1 quick / 2 skills-only / 3 full) plus any add-ons (5 PeonPing, 6 per-item picker) — `2,6` or `3,5,6`; `4` (CLI update) runs standalone. The same combos are first-class flags: `--skills-only --select`, `--quick --peonping`. Pack installs need a working Python (`python3`/`python`/`py` — the Windows Store `python3` alias stub is detected and skipped over); setup prints a runtime-context banner (OS, invocation route, node/python versions) before it acts.
+The **guided TUI wizard** (menu option 0, or `deploy/tui.mjs install-wizard`) walks mode → provider → MCP packs → skills-and-subagents (none · choose items · full catalog — none is the default) → skill profile with an OpenCode-style review screen showing the exact actions before anything runs (including each pack's runtime install command); it emits an `install-plan.json` that `--from-plan` executes — the wizard only collects decisions, setup.sh's plan executor is the single execution owner. The classic multi-pick menu stays as the `--no-tui` fallback (#673): one base mode (1 quick / 2 config only / 3 full) plus any add-ons (5 PeonPing, 6 per-item picker, 8 full catalog) — `2,6` or `2,8` or `3,5,6`; `4` (CLI update) runs standalone; 6 and 8 together are rejected. The same combos are first-class flags: `--skills-only --select`, `--quick --all`, `--quick --peonping`. Pack installs need a working Python (`python3`/`python`/`py` — the Windows Store `python3` alias stub is detected and skipped over); setup prints a runtime-context banner (OS, invocation route, node/python versions) before it acts.
 
 **Install policy (#729):** setup never fights an existing opencode — it classifies the binary (`standalone | npm | brew | other`) and reports the owning update path. Fresh machines get the official installer (`curl -fsSL https://opencode.ai/v2/install | bash`), which is node-version-independent and immune to nvm churn; npm stays as a fallback. `--install-desktop` adds OpenCode Desktop with an OS-gated command (Linux `.deb`/`.rpm` — no AppImage; macOS `.dmg`; Windows `.exe` download + instruction; WSL prints the Windows URL), and `--doctor` prints a print-only inventory of every opencode on the machine (nvm trees included) with exact cleanup commands.
 
@@ -250,7 +250,7 @@ Globally: set `"disabled": false` in `~/.config/opencode/opencode.json`, or use 
 
 Default state of every pack is **OFF**. Design history: [issue #268](https://github.com/darellchua2/civiltekk-opencode-claude-skills/issues/268).
 
-**Skill profiles** — deploy-time primary visibility (#333). Every allowed skill's `description` loads into the primary session at startup (~90 tokens each). Default deploy is **lean** (53 primary-visible skills + deny-all); subagents are profile-immune and all 79 skills stay on disk:
+**Skill profiles** — deploy-time primary visibility (#333). Every allowed skill's `description` loads into the primary session at startup (~90 tokens each). Default deploy is **lean** (53 primary-visible skills + deny-all); subagents are profile-immune and all 79 catalog skills install on request — the ones on disk are the ones you installed (`--all`, `--select`, or `npx add`; a default deploy installs none, #815):
 
 ```bash
 ./deploy/setup.sh                     # default: lean
@@ -444,7 +444,7 @@ npx github:darellchua2/civiltekk-opencode-claude-skills update          # re-cop
 npx github:darellchua2/civiltekk-opencode-claude-skills update --prune  # also remove registry-removed entries
 ```
 
-**Redeploy contract:** `setup.sh --yes` force-copies content; full and `--skills-only` redeploys also prune manifest-tracked entries removed from this repo (the `update --prune` arm); existing skills/agents snapshot to the backup dir's `content-backup/` first — restore via the rollback flow. `--select` deploys also converge: a `prune-registry-removed` step runs `init.mjs prune` after the selected groups land, removing entries whose names left this repo and reporting them in the deploy output (#610). Manual convergence for any scope remains `update --prune` (or `init.mjs prune` for the registry-removed-only predicate).
+**Redeploy contract:** `setup.sh --yes` refreshes what is installed — `--all` re-copies the whole catalog from source; a default re-run (no `--all`, no `--select`) runs the installer's `update --prune` arm: installed entries whose source changed are refreshed in place, entries removed from this repo's registry are pruned, and items deleted outside the installer are reported as `missing` (never restored — clear the stale records with `setup.sh --uninstall missing`, or bring the files back with `--all`/`--select`). Existing skills/agents snapshot to the backup dir's `content-backup/` first — restore via the rollback flow. `--select` deploys also converge: a `prune-registry-removed` step runs `init.mjs prune` after the selected groups land, removing entries whose names left this repo and reporting them in the deploy output (#610). Manual convergence for any scope remains `update --prune` (or `init.mjs prune` for the registry-removed-only predicate).
 
 **Uninstalling (#816):** `setup.sh --uninstall a,b --yes` (or the interactive picker via bare `--uninstall` on a TTY, or menu option 7) removes installer-added skills, agents and plugins. It lists only items the installer recorded (a hand-made skill dir is never offered), warns when a remaining item needs a selected one (`--list removable` on `civiltekk-init` shows the same inventory as JSON), takes a full backup of `~/.config/opencode` plus the manifest before deleting anything, and confirms with default **no**. Nothing is removed unless the verified backup succeeded; roll back with `--rollback latest`. Plugin companions are removed with their plugin only when nothing remaining needs them; user-editable config (`vibeguard.config.json`) is left in place, and since plugins install by default, a normal setup run puts plugins back. CLI equivalent: `civiltekk-init remove <name...>` (several names, space or comma separated; `remove missing` clears records whose files are already gone).
 
@@ -460,8 +460,9 @@ Two setup scripts: `setup.sh` (macOS/Linux/WSL/Git Bash — full feature set) an
 
 | Option (bash) | Option (PowerShell) | Description |
 |----------------|----------------------|-------------|
-| `--quick` | `-Quick` | Copy config + skills only (skip dependency checks) |
-| `--skills-only` | `-SkillsOnly` | Deploy skills only (requires @opencode/cli installed) |
+| `--quick` | `-Quick` | Copy config only (skip dependency checks); add `--all` for the catalog |
+| `--skills-only` | `-SkillsOnly` | Config-only deploy (requires @opencode/cli installed); formerly "skills-only" — skills now install on request |
+| `--all` | `-All` | Install the full skill and subagent catalog (config-deploy modes; default installs none — re-runs refresh installed items, never restore deleted ones) |
 | `--update` | `-Update` | Update OpenCode CLI to latest |
 | `--check-catalog` | `-CheckCatalog` | Warn if `installer/provider-models.json` drifted from models.dev; regenerate: `node deploy/regen-provider-models.mjs` |
 | `--dry-run` | `-DryRun` | Preview all actions without changes |
@@ -495,7 +496,7 @@ Two setup scripts: `setup.sh` (macOS/Linux/WSL/Git Bash — full feature set) an
 
 Subcommands (aliases over the flags): `install \| update \| rollback \| uninstall \| peonping \| plan \| check-catalog`
 
-**What setup does:** copies `deploy/.AGENTS.md` → `~/.config/opencode/AGENTS.md`; copies `skills/` and agents; copies `deploy/opencode.json` → `~/.config/opencode/opencode.json` (single source of truth — v2 reads only `opencode.json`/`opencode.jsonc`; a coexisting `opencode.jsonc` is parked as `.legacy-ignored`, never deleted); backs up before overwriting. Installed `civiltekk-setup` (+`opencode-setup` compat) symlinks back to the clone it deployed from — edit files there, re-run here.
+**What setup does:** copies `deploy/.AGENTS.md` → `~/.config/opencode/AGENTS.md`; with `--all` copies the full `skills/` + `agents/` catalog (default: none — `--select` for picks, `npx … add <name>` for one); copies `deploy/opencode.json` → `~/.config/opencode/opencode.json` (single source of truth — v2 reads only `opencode.json`/`opencode.jsonc`; a coexisting `opencode.jsonc` is parked as `.legacy-ignored`, never deleted); backs up before overwriting. Installed `civiltekk-setup` (+`opencode-setup` compat) symlinks back to the clone it deployed from — edit files there, re-run here.
 
 **Your own `AGENTS.md` rules survive deploys (#794).** The installed file wraps the shipped rules in `<!-- civiltekk:begin -->` / `<!-- civiltekk:end -->` markers; setup updates only the section between the markers and never touches text outside them — add your own instructions above or below and they stay byte-identical across deploys. On an older, unmarked file setup offers a one-time migration (prompt, default yes, backup first): previously shipped sections are replaced, your text is kept after the end marker.
 </details>

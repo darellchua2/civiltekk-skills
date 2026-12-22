@@ -15,6 +15,12 @@ migration, and how to revert.
 - To switch provider: `./deploy/setup.sh --provider anthropic` (interactive:
   `./deploy/setup.sh` and answer the provider prompt).
 - To re-resolve models only: `./deploy/setup.sh --models-only`.
+- **Behavior change (#815): deploys install skills and subagents only on request** —
+  a default, `--quick` or `--skills-only` run deploys the config and plugins
+  only; add `--all` to keep installing the full catalog. Existing installs
+  keep updating on re-runs (never restoring deleted items). Details and the
+  shipped commands that need an entry installed first:
+  [Deploys install skills and subagents only on request](#deploys-install-skills-and-subagents-only-on-request-815--breaking).
 - **Behavior change (#333): deploys now default to the `lean` skill profile** —
   at v2.0.0 the primary session saw 45 primary-visible skills instead of 105
   (~5.4k tokens less startup context at ~90 tokens/description; the current
@@ -518,3 +524,39 @@ trailing newline — is kept verbatim after the end marker. Files with lone,
 duplicated or reversed markers are left untouched with a warning and the
 deploy continues. Without node on the machine, setup falls back to a plain
 copy on a fresh install and never overwrites an existing file.
+
+## Deploys install skills and subagents only on request (#815) — BREAKING
+
+**What changed.** `deploy/setup.sh` runs no longer install the skill and
+subagent catalog. A default, `--quick` or `--skills-only` deploy writes the
+config (`opencode.json`, `AGENTS.md`) and plugins — plugins still install by
+default, so secret masking stays on — and nothing else. `--all` keeps the old
+behavior (full catalog); `--select` picks items; `npx … add <name>` installs
+one. The menu gained add-on 8 and the wizard a "Skills and subagents" step
+(none · choose items · full catalog); `setup.ps1` forwards `-All`.
+
+**To keep the old behavior, add `--all`:**
+
+```bash
+./deploy/setup.sh --quick --yes --all     # or --skills-only --all, or bare --all --yes
+```
+
+**Existing installs keep updating.** A re-run without `--all` refreshes what
+you already have: the installer's `update --prune` pass re-copies entries
+whose source changed and prunes entries removed from this repo's registry. It
+never restores items deleted outside the installer — those are reported as
+`missing`; clear the stale records with `./deploy/setup.sh --uninstall
+missing`, or reinstall with `--all` / `--select`. Uninstalled items (#816)
+stay uninstalled across re-runs.
+
+**Commands configured but not usable on a bare install.** The deployed
+config ships these commands; each needs its catalog entry installed first
+(`--all` covers all of them, or `npx github:darellchua2/civiltekk-opencode-claude-skills add <entry>`):
+
+| Command | Needs installed |
+|---|---|
+| `/run-plan` | `plan-execution-skill` (+ `verification-loop-skill`; the inline worker family is pulled in via `requiresSkills`) |
+| `/create-ticket` | `ticketing-skill` |
+| `/review-arch` | `architecture-review-subagent` (its `reviewer-baseline-skill` requirement is pulled in automatically) |
+| `/review-inline` | `architecture-review-skill` (+ `reviewer-baseline-skill`) |
+| `/worktree-pipeline-preview` | `worktree-pipeline-skill` |
