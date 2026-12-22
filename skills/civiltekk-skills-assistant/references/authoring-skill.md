@@ -78,7 +78,8 @@ ALWAYS `read` before `write`/`edit` on existing files — `write` overwrites sil
 ## Verification
 
 ```bash
-python3 -c "import yaml; yaml.safe_load(open('skills/<name>/SKILL.md'))"  # YAML valid
+# Requires bash (git-bash/WSL on Windows)
+awk 'NR==1 && /^---$/{next} /^---$/{exit} {print}' skills/<name>/SKILL.md | python3 -c "import yaml,sys; yaml.safe_load(sys.stdin)"  # frontmatter YAML valid (whole-file load fails once the body carries --- rules: multi-document stream)
 grep '^name:\|^description:' skills/<name>/SKILL.md                        # required fields
 node installer/build-registry.mjs --check                                   # registry in sync
 ```
