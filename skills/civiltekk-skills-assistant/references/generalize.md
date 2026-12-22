@@ -128,7 +128,17 @@ flowchart TD
    when the current step names that file — never preloaded; topic detail and gotchas
    move to `references/<topic>.md` as lookup-on-miss files; domain-locked values follow
    pass 3; verbatim artifacts move to `templates/`; human usage and extension docs move
-   to `README.md`, which is never read at load. A skill whose whole method fits one
+   to `README.md`, which is never read at load. Two sweep-proven duties gate the
+   rewrite (second proof: the #809 fleet sweep, Step-9-verified; first: #808's
+   Guarantees loss): **section-inventory diff** — diff the old body's `^##`
+   headings against their new homes and pin every surviving resident section
+   with at least one grep, because phrase pins protect pinned content only and
+   unpinned sections vanish while the suite stays green; **consumer sweep** —
+   grep the skill name across `skills/`, `agents/`, `deploy/`, `installer/`
+   AND `grep -rn "SKILL.md" tests/` for the target, classifying pin-consumers
+   (phrase pins — re-point when content moves) from pointer-consumers (frozen
+   step numbers and `§` sub-headings — no re-point, recorded explicitly).
+   A skill whose whole method fits one
    screen needs no split — force-splitting a small skill manufactures indirection. The
    ceiling forces the question; it is never the reason to split. (This document
    itself sits over the ceiling — justified: every section is a detector rule, a gate,
@@ -146,7 +156,8 @@ flowchart TD
    strings — every remaining hit is justified in one sentence or fixed. Check the load
    weight: the main document sits under the ceiling (~10KB / ~2.5k tokens) or its size
    is justified in one sentence; every side file named in the load table exists and
-   carries WHEN + WHAT; no load rule instructs preloading every side file; the
+   carries WHEN + WHAT; every surviving resident section carries ≥1 pin (pass 6's
+   section-inventory diff); no load rule instructs preloading every side file; the
    description is ≤50 words (hard cap 1,024 chars) with trigger phrases preserved; a
    README, if present, duplicates no router rule — it links. Then re-read the
    decision tree end to end as a stranger: executable without the origin, without the
