@@ -26,14 +26,16 @@ Pointer-only consumer class (NO re-point; § headings and step numbers frozen �
 ## Implementation Phases
 
 ### Phase 1: uiux-review-skill (21140 → ≤8192 router + phase files)
-- [ ] **1.1** Split the `## §N.` sections into `references/phases/` files preserving each `## §N.` heading text verbatim (§1 Evidence-First incl. Gate Rule + QA Gate detail, §2 Playwright Capture incl. 5 steps, §3 13-Axis Rubric incl. axis subsections, §4+ finding schema / remaining sections per the file's own numbering); router keeps identity, the Gate Rule as a resident one-liner (hard constraint — evidence-first: no finding without evidence), and a §-keyed load table (review mode → file)
+- [x] **1.1** Split the `## §N.` sections into `references/phases/` files preserving each `## §N.` heading text verbatim (§1 Evidence-First incl. Gate Rule + QA Gate detail, §2 Playwright Capture incl. 5 steps, §3 13-Axis Rubric incl. axis subsections, §4+ finding schema / remaining sections per the file's own numbering); router keeps identity, the Gate Rule as a resident one-liner (hard constraint — evidence-first: no finding without evidence), and a §-keyed load table (review mode → file)
     — **Why:** §2/§4 are pointer-consumed by the deployed subagent (`agents/uiux-reviewer-subagent.md:95,116`) — heading text is the anchor; the Gate Rule gates every review and stays resident; rubric/capture/schema load per review phase.
     — **Done when:** every `^## §` heading from the pre-edit file appears verbatim in exactly one phase file (`git show HEAD:skills/uiux-review-skill/SKILL.md | grep '^## §'` vs the new tree); no preload instruction; `wc -c` router ≤ 8192 (fails on the unmodified tree at 21140).
     — **Consumers affected:** uiux-reviewer-subagent anchors; deploy name-level (untouched).
-- [ ] **1.2** Commit the uiux routerize as its own commit (footer `Refs: #809`, no closing keyword)
+    — **Done:** all 6 `## §N.` headings verbatim, each in exactly one phase file, 0 left in the router (heading-set diff empty vs pre-edit); router 21140 → 3745 chars with Gate Rule one-liner + §-keyed WHAT/WHEN load table + identity; `pre-?load` grep 0; subagent §2/§4 anchors resolve via the table (name+§-number pointers, no re-point needed); files: `skills/uiux-review-skill/SKILL.md` + `references/phases/{1-evidence-first,2-playwright-capture,3-rubric-13-axis,4-finding-schema,5-severity-rubric,6-references}.md`; fixes: none
+- [x] **1.2** Commit the uiux routerize as its own commit (footer `Refs: #809`, no closing keyword)
     — **Why:** per-skill separation — three routerizations in one PR stay reviewable and revertable independently.
     — **Done when:** `git show --stat HEAD` touches only `skills/uiux-review-skill/**`; full-suite spot: the suites that read uiux (isolation, profiles) stay green.
     — **Consumers affected:** CI.
+    — **Done:** commit touches only `skills/uiux-review-skill/**`; scoped suites green (isolation, profiles, load-rules pilot, count-drift, portability, default-behavior, autoresearch-protocol — 0 not-ok); files: `PLANS/PLAN-809.md` rides; fixes: none
 
 ### Phase 2: frontend-design-skill (12746 → ≤8192 router + topic files)
 - [ ] **2.1** Split the 12 non-Iteration-Protocol `##` sections (13 total incl. IP) into `references/topics/*.md` clusters (grounding, anti-patterns, direction+aesthetics, steps+copy, self-review+verification, workflow context), each with a `Load when:` + WHAT header; router keeps identity, the **Iteration Protocol section whole and singular** (heading `## Iteration Protocol (opt-in)`, the exactly-once `DO NOT execute any of the following unless` preamble, the section-only evaluator token, the `autoresearch-skill/references/iteration-safety.md` citation), untouched frontmatter (`protocol: autoresearch-opt-in`), and a lookup-on-miss topic table
@@ -82,3 +84,11 @@ Pointer-only consumer class (NO re-point; § headings and step numbers frozen �
 - frontend pins straddle a moved section → classification executed at authoring time (all 6 router-resident); the exactly-once preamble is itself a no-duplication guard.
 - ticketing trim clips an anchored section → heading-set empty-diff Done-when makes any heading change fail the step.
 - Router budgets (8192 × 2) → per-step `wc -c` Done-whens catch overruns before commit; Iteration Protocol and Gate Rule are the pre-budgeted resident blocks.
+
+## Trace
+
+Append-only run-level audit trail (grilling-skill §PLAN emission). GATE memos
+per phase; the concrete exit-gate SHA is relayed to the pipeline in the Step-8
+return (a commit cannot name itself; Step 9's commit finalizes the line).
+
+GATE (phase-1 tree) tier=light lint=n.a typecheck=n.a build=n.a unit=t e2e=n.a — uiux routerize: heading-set diff empty + exactly-once + `pre-?load` grep 0 + `wc -c` 3745 ≤ 8192 + scoped suites 0 not-ok (isolation, profiles, load-rules pilot, count-drift, portability, default-behavior, autoresearch-protocol)
