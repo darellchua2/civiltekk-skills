@@ -136,7 +136,10 @@ PE="$SKILLS_DIR/plan-execution-skill/SKILL.md"
   grep -qF 'Never push red code' "$PE"
 }
 
-WP="$SKILLS_DIR/worktree-pipeline-skill/SKILL.md"
+# #808: the pipeline routerized — the Step 7/8/9 phrases live in the
+# review/execute side file, the Step 10 phrases in the PR-merge side file.
+WP="$SKILLS_DIR/worktree-pipeline-skill/references/phases/7-9-review-execute.md"
+WP10="$SKILLS_DIR/worktree-pipeline-skill/references/phases/10-pr-merge.md"
 
 # =============================================================================
 # Phase 3 — orchestrator integration (worktree-pipeline-skill)
@@ -155,8 +158,8 @@ WP="$SKILLS_DIR/worktree-pipeline-skill/SKILL.md"
 }
 
 @test "tier3_gating_worktree-pipeline_step10_tier_full_citation" {
-  grep -qF 'GATE <short-sha> tier=full' "$WP"
-  grep -qiF 'never satisfies this citation' "$WP"
+  grep -qF 'GATE <short-sha> tier=full' "$WP10"
+  grep -qiF 'never satisfies this citation' "$WP10"
 }
 
 @test "tier3_gating_worktree-pipeline_step9_unconditional_review_unchanged" {

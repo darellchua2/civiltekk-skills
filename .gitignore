@@ -45,3 +45,10 @@ docs/OpenCode-Agent-Tooling-Research-2026-09-24.interactive.html
 # goal-plugin runtime state (regenerated at boot — never commit)
 .opencode/goals/
 
+
+# project-scope install artifacts (npx add --project / init writes these
+# inside the skill-source repo; deploy artifacts, never commit)
+.agents/
+.opencode/opencode.json
+.opencode/models.json
+.opencode/.opencode-init.manifest.json
