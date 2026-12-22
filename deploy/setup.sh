@@ -26,8 +26,11 @@
 #
 # SETUP MODES:
 #   ./setup.sh                    Interactive menu (recommended for first-time setup)
-#   ./setup.sh --quick            Quick setup (config + skills only, no dependencies)
-#   ./setup.sh --skills-only      Skills deployment only (requires @opencode/cli installed)
+#   ./setup.sh --quick            Quick setup (config only by default, no dependencies;
+#                                 add --all for the full skill+subagent catalog)
+#   ./setup.sh --skills-only      Config deployment only (requires @opencode/cli installed)
+#   ./setup.sh --all              Modifier on the config-deploy modes: install the full
+#                                 skill+subagent catalog (default installs none, #815)
 #   ./setup.sh --update           Update OpenCode CLI to latest version
 #   ./setup.sh --rollback [TARGET]  Restore ~/.config/opencode/ from a previous backup
 #                                   TARGET: TIMESTAMP | VERSION | latest | list
@@ -37,8 +40,11 @@
 #
 # OPTIONS:
 #   -h, --help          Show detailed help with all options and examples
-#   -q, --quick         Quick setup: copy opencode.json + AGENTS.md + skills/ folder
-#   -s, --skills-only   Skills-only: deploy skills/ folder (validates @opencode/cli installed)
+#   -q, --quick         Quick setup: copy opencode.json + AGENTS.md (config only,
+#                       no catalog — add --all to install every skill+subagent)
+#   -s, --skills-only   Config-only deploy (validates @opencode/cli installed)
+#   --all               Install the full skill+subagent catalog (config-deploy
+#                       modes; default installs none — re-runs only refresh)
 #   -d, --dry-run       Preview all actions without making changes
 #   -y, --yes           Auto-accept all prompts (non-interactive mode)
 #   -v, --verbose       Enable detailed debug output
@@ -621,18 +627,28 @@ USAGE:
                           3. Node.js check (non-nvm hints)
                           4. OpenCode install (standalone-first)
                           5. opencode.json deployment
-                          6. skills/ deployment
+                          6. skills/ deployment (on request)
                           7. Environment variable persistence
 
   --quick                 Copy config files only                Already have
-                          1. opencode.json → ~/.config/opencode/  dependencies installed
+                          (config only by default; add          dependencies installed
+                          --all to install the catalog)
+                          1. opencode.json → ~/.config/opencode/
                           2. AGENTS.md → ~/.config/opencode/
-                          3. skills/* → ~/.config/opencode/skills/
+                          3. skills/* → ~/.config/opencode/skills/   (--all only)
                           (Skips all dependency checks)
 
-  --skills-only           Deploy skills only                    @opencode/cli already
+  --all                   Install the full skill and subagent   Scripts that need
+                          catalog (modifier on the config-      the whole catalog
+                          deploy modes: default, --quick,
+                          --skills-only). Re-runs refresh what
+                          is installed and never restore
+                          deleted items.
+
+  --skills-only           Config-only deployment                @opencode/cli already
                           1. Validates @opencode/cli installed  installed, just need
-                          2. Copies skills/* to config dir      updated skills
+                          2. Copies config + AGENTS.md          the config refreshed
+                          (add --all to install the catalog)
 
   --update                Update @opencode/cli only             Keep CLI current
                           (No config changes)
@@ -677,8 +693,14 @@ USAGE:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
   SETUP OPTIONS:
-    -q, --quick           Quick setup mode (config + skills only, no dependencies)
-    -s, --skills-only     Skills-only deployment mode
+    -q, --quick           Quick setup mode (config only, no dependencies; add
+                          --all for the skill+subagent catalog)
+    -s, --skills-only     Config-only deployment mode (formerly "skills-only":
+                          skills now install on request, the config still deploys)
+    --all                 Install the full skill and subagent catalog. Default
+                          runs install none; re-runs refresh installed items
+                          without restoring deleted ones. Combines with the
+                          config-deploy modes only
     -u, --update          Update OpenCode CLI to latest version
     -P, --peonping        Install PeonPing sound notifications only
     --install-desktop     Install OpenCode Desktop (OS-gated)
@@ -755,9 +777,11 @@ USAGE:
     ./setup.sh -y                   # Full setup, auto-accept all prompts
 
   Quick deployment:
-    ./setup.sh --quick              # Copy config and skills (no deps)
-    ./setup.sh --skills-only        # Deploy skills only
+    ./setup.sh --quick              # Copy config only (no deps; --all adds the catalog)
+    ./setup.sh --skills-only        # Config-only deploy
     ./setup.sh -y -q                # Quick setup, non-interactive
+    ./setup.sh --quick --all        # Config + the full skill/subagent catalog
+    ./setup.sh --skills-only --all  # Config deploy + full catalog
 
   Provider packs (deploy-time MCP toggle):
     ./setup.sh --enable-pack markitdown           # Enable the markitdown MCP server
@@ -772,7 +796,8 @@ USAGE:
 
   Common combinations (headless / CI):
     ./setup.sh -y -q --provider zai                  # Quick deploy, Z.AI, no prompts
-    ./setup.sh -y --enable-pack markitdown,nextjs    # Defaults + packs, non-interactive
+    ./setup.sh -y -q --all --provider zai            # ... + full catalog
+    ./setup.sh -y --all --enable-pack markitdown,nextjs    # Full catalog + packs, non-interactive
     ./setup.sh -y --provider openai --enable-pack markitdown --skill-profile lean
     ./setup.sh --dry-run -y --enable-pack docling   # Preview a combo before running
 
@@ -815,7 +840,7 @@ USAGE:
     credentials skip the restart entirely. (setup.ps1 inherits this via
     delegation to setup.sh.)
 
-   AGENTS ($(count_agents "${REPO_DIR}/agents")):
+   AGENTS ($(count_agents "${REPO_DIR}/agents")) (catalog — installed on request: --all or --select):
     build (default)      Full-featured coding agent with all tools
     plan                 Planning agent (read-only, edits need approval)
     explore              Fast codebase exploration and analysis
@@ -857,7 +882,7 @@ $(mcp_state_lines | sed 's/^/    /')
     Enable a group: ./setup.sh --enable-pack <$(mcp_pack_names)>
     (listing derived from the deployed opencode.json + deploy/packs — never hand-maintained)
 
-    SKILLS ($(count_skills "${REPO_DIR}/skills")):
+    SKILLS ($(count_skills "${REPO_DIR}/skills")) (catalog — installed on request: --all or --select):
 
 $(print_skill_categories "${REPO_DIR}/skills")
 
@@ -1153,7 +1178,7 @@ parse_arguments() {
 }
 
 # Menu multi-pick (#673): the interactive menu accepts ONE base mode
-# (1 quick | 2 skills-only | 3 full | 4 update-cli-standalone) plus any
+# (1 quick | 2 config-only | 3 full | 4 update-cli-standalone) plus any
 # add-ons (5 peonping, 6 select-items, 8 full-catalog #815) in a single
 # comma/space-separated pick — "2,6", "3,5,6", "2,8", bare "4". Sets MENU_BASE
 # + MENU_ADDON_* globals; blank input defaults to base 2 (the historical menu
@@ -1229,7 +1254,7 @@ parse_menu_selection() {
                 MENU_ADDON_ALL=true
                 ;;
             *)
-                log_error "Menu pick '$pick': unknown option '${token}'. Bases: 0 guided (TUI), 1 quick, 2 skills-only, 3 full, 4 update, 7 uninstall. Add-ons: 5 peonping, 6 select-items, 8 full-catalog."
+                log_error "Menu pick '$pick': unknown option '${token}'. Bases: 0 guided (TUI), 1 quick, 2 config-only, 3 full, 4 update, 7 uninstall. Add-ons: 5 peonping, 6 select-items, 8 full-catalog."
                 return 1
                 ;;
         esac
@@ -6464,8 +6489,8 @@ main() {
             if [ "$NO_TUI" != true ]; then
                 echo "  0) Guided setup (TUI wizard — recommended first time)"
             fi
-            echo "  1) Quick setup (config + skills only)"
-            echo "  2) Skills-only setup"
+            echo "  1) Quick setup (config only — add 8 for the catalog)"
+            echo "  2) Config-only setup (--skills-only)"
             echo "  3) Full setup (API keys, Node.js, OpenCode)"
             echo "  4) Update OpenCode CLI only"
             echo "  5) Install PeonPing (sound notifications)            [add-on]"
@@ -6506,12 +6531,12 @@ main() {
             case "$MENU_BASE" in
                 1)
                     echo ""
-                    log_info "Quick Setup: Copy opencode.json and skills only"
+                    log_info "Quick Setup: config deploy only (add-on 8 installs the catalog)"
                     QUICK_SETUP=true
                     ;;
                 2)
                     echo ""
-                    log_info "Skills-Only Setup: Copy skills folder only"
+                    log_info "Config-only deploy (--skills-only): config + AGENTS.md, no skills or subagents (add-on 8 installs the catalog)"
                     SKILLS_ONLY=true
                     ;;
                 3)

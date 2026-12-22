@@ -118,8 +118,8 @@ export async function flowInstallWizard(_parsed) {
 
   // Step: deploy mode
   const mode = await singleSelect("CivilTekk Skills Setup — deploy mode", [
-    { label: "Skills-only (recommended) — skills + agents, no dependency checks", value: "skills-only" },
-    { label: "Quick — config + skills only", value: "quick" },
+    { label: "Config only (recommended) — requires the OpenCode CLI", value: "skills-only" },
+    { label: "Quick — config only, no dependency checks", value: "quick" },
     { label: "Full — API keys, Node.js, OpenCode, the works", value: "full" },
     { label: "Update the OpenCode CLI only", value: "update" },
   ], 0);

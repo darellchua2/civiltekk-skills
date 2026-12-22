@@ -16,7 +16,7 @@ right installer surface and enforce its safety rails. The MCP counterpart is the
 | "is there a skill for X", "find a skill", "what skills exist", "what skills fit this project?" | `find` — load `catalog/find.md` |
 | "install skill X", "add subagent Y to this project", "use the installer" | `install` — load `catalog/install.md` |
 | "what's installed", "update my skills", "remove skill X" | `maintain` — load `catalog/maintain.md` |
-| "set up the whole stack", "full install", "guided setup" | **Full-stack route (#677)** — do NOT install anything: point at the deploy surface — `civiltekk-setup` (interactive TUI wizard via menu option 0, or flags like `--quick --yes --enable-pack <packs>`); only skills/subagents stay this skill's job |
+| "set up the whole stack", "full install", "guided setup" | **Full-stack route (#677)** — do NOT install anything: point at the deploy surface — `civiltekk-setup` (interactive TUI wizard via menu option 0, or flags like `--quick --yes --all --enable-pack <packs>`; `--all` installs the full skill+subagent catalog — the default deploys config only, #815); only skills/subagents stay this skill's job |
 | Invoked by handle (`@civiltekk-skills-assistant` / `/civiltekk-skills-assistant`) or by a former handle | fast path — run the tree immediately; classify by content; bare ask defaults to `find` |
 | Ambiguous ("set me up with X") | ask once, then route — one ask per run |
 

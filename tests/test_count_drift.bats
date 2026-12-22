@@ -75,7 +75,7 @@ readme_count_assert() { # $1 = path to the README under test
     grep -qE "\*\*${disk} ready-to-load skills" "$readme" || return 1
     grep -qE "\+ ${disk} skills\." "$readme" || return 1
     grep -qE "# ${disk} skill directories" "$readme" || return 1
-    grep -qE "${disk} skills stay on disk" "$readme" || return 1
+    grep -qE "${disk} catalog skills install on request" "$readme" || return 1
     grep -qE "Skill catalog — ${disk} skills by category" "$readme" || return 1
     grep -qE "Current count: \*\*${disk}\*\*" "$readme" || return 1
     # primary-visible context (lean array length)

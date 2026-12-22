@@ -8,7 +8,7 @@ The default branch is `dev` (opencode convention). Base branches and worktrees o
 
 ## Repository Purpose
 
-Multi-mode OpenCode configurator: user-space deploy (`./deploy/setup.sh` → `~/.config/opencode/`) and shadcn-style individual installs (`npx github:darellchua2/civiltekk-opencode-claude-skills add <name>`) with per-skill prerequisites (`installer/dependency-map.json` `requiresSkills`; `--no-deps` opts out).
+Multi-mode OpenCode configurator: user-space deploy (`./deploy/setup.sh` → `~/.config/opencode/` — config and plugins only by default; skills and subagents install on request via `--all` / `--select`, #815) and shadcn-style individual installs (`npx github:darellchua2/civiltekk-opencode-claude-skills add <name>`) with per-skill prerequisites (`installer/dependency-map.json` `requiresSkills`; `--no-deps` opts out).
 
 Install targets (`--project`, `--target claude|agents|kimi|kilo|zcode|copilot`), their destination dirs, and translation caveats live in `README.md` — the usage-docs home (target support: [issue #304](https://github.com/darellchua2/civiltekk-opencode-claude-skills/issues/304)).
 
@@ -37,7 +37,7 @@ Vibeguard masks `.env` secrets in provider-bound traffic via regex patterns (`pl
 
 | Location | Scope | Deployed? |
 |----------|-------|-----------|
-| `agents/*.md` | Global (all projects) | Yes — copied by `deploy/setup.sh` |
+| `agents/*.md` | Global (all projects) | Yes — copied by `deploy/setup.sh` with `--all` (default deploys install no agents, #815) |
 | `.opencode/agents/*.md` | Project-only | No — stays in repo |
 
 Project-level agents must NOT be counted in setup scripts or README.

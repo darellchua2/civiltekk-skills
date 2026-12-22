@@ -5,10 +5,10 @@
 **Base**: dev
 
 ## Acceptance Criteria
-- [ ] A fresh default, `--quick` or `--skills-only` run installs no skills or subagents
-- [ ] `--all` installs the full catalog
-- [ ] Re-runs update installed items without restoring deleted ones
-- [ ] `setup.ps1`, menu, wizard, help, README and `MIGRATION.md` match
+- [x] A fresh default, `--quick` or `--skills-only` run installs no skills or subagents
+- [x] `--all` installs the full catalog
+- [x] Re-runs update installed items without restoring deleted ones
+- [x] `setup.ps1`, menu, wizard, help, README and `MIGRATION.md` match
 
 ## Dependency & Consumer Map
 
@@ -62,14 +62,16 @@
     — **Done:** parse_menu_selection gains add-on 8 (6+8 rejected, 4/7 remain standalone, error text names it); menu renders option 8 and main maps `MENU_ADDON_ALL` → `INSTALL_ALL`; wizard gains the "Skills and subagents" step (none default, choose items, full catalog; skipped for update mode; plan field `content` omitted for update plans) and `apply_install_plan` validates/maps `content` (missing/none → nothing, select → `SELECT_ITEMS`, all → `INSTALL_ALL`, bad value → plan rejected); setup.ps1 gains `-All` with the same-line parity pin in test_help_parity. New PTY file `tests/test_install_on_request_pty.bats` drives the real wizard (both content choices) and a real menu run `2,8` that deploys the full catalog end to end. Red-first: the new menu/wizard/parity assertions failed on the Phase 1 tree (no addon 8, no content field, no -All). files: deploy/setup.sh, deploy/tui.mjs, deploy/setup.ps1, tests/test_menu_multipick.bats, tests/test_install_wizard.bats, tests/test_help_parity.bats, tests/test_install_on_request_pty.bats; fixes: PTY driver keys were eaten by python `splitlines()` (real CR bytes as line terminators) — PHASES now carries literal escape text; two more interactive prompts surfaced by the real menu run (v2 migration, laya-guard pre-pull) answered in the driver; `deploy_content`'s counts were computed before the install landed — now counted at log time
 
 ### Phase 3: Documentation
-- [ ] **3.1** Update `setup.sh --help` and header comments, the README install table, section 2, the redeploy contract and the flag table; every documented command meant to install the whole stack gains `--all`. Search the repo for other callers of the old behaviour
+- [x] **3.1** Update `setup.sh --help` and header comments, the README install table, section 2, the redeploy contract and the flag table; every documented command meant to install the whole stack gains `--all`. Search the repo for other callers of the old behaviour
     — **Why:** the README's scripted "whole stack" command stops installing the catalog
     — **Done when:** no document claims a default run installs the catalog
     — **Consumers affected:** scripts and CI
-- [ ] **3.2** `MIGRATION.md` entry headed as a breaking change: what changed, add `--all` to keep the old behaviour, existing installs keep updating, and the shipped commands that need a skill or subagent installed first, read from `deploy/opencode.json`: `/run-plan`, `/create-ticket`, `/review-arch`, `/review-inline`, `/worktree-pipeline-preview`
+    — **Done:** help (header comments, SETUP MODES rows for --quick/--skills-only/--all, OPTIONS, EXAMPLES, catalog sections labelled "installed on request", menu labels 1/2 reworded config-only); README (whole-stack table rows, §2 rewritten around the on-request default, wizard/menu paragraph with add-on 8 + content step, redeploy contract rewritten as refresh-never-restore, flag table --all row + reworded --quick/--skills-only, "What setup does", skill-profile sentence). Sweep results — blanket-catalog paths: deploy_content `add --all` (gated on INSTALL_ALL — changed); deploy_agents callers in the full/skills-only plans (step kept, content behavior changed inside); menu 0-3 and --from-plan (flags/plan mapping — changed); wizard (content step — changed); presets (models.json + deploy-plan.json consumed only with --select — deliberate, no change); --enable-pack (config toggle — deliberate); npx entry point (per-item by design, `add --all` explicit — deliberate); setup.ps1 (-All added); setup.cmd (verbatim %* forward, inherits -All). Doc callers of the old default: skills/civiltekk-skills-assistant/references/routes/catalog.md full-stack route (updated); documentation-sync references pin catalog counts only (still accurate). deploy/.AGENTS.md untouched. The reworded skill-profile sentence's count pin moved with it in tests/test_count_drift.bats (same-PR pin update, per that file's header contract). files: deploy/setup.sh, deploy/tui.mjs, README.md, AGENTS.md, skills/civiltekk-skills-assistant/references/routes/catalog.md, tests/test_count_drift.bats; fixes: none
+- [x] **3.2** `MIGRATION.md` entry headed as a breaking change: what changed, add `--all` to keep the old behaviour, existing installs keep updating, and the shipped commands that need a skill or subagent installed first, read from `deploy/opencode.json`: `/run-plan`, `/create-ticket`, `/review-arch`, `/review-inline`, `/worktree-pipeline-preview`
     — **Why:** those commands are configured but not usable on a bare install
     — **Done when:** the entry lists each command with the entry it needs
     — **Consumers affected:** upgraders
+    — **Done:** TL;DR bullet + section "Deploys install skills and subagents only on request (#815) — BREAKING": what changed, the `--all` command, the refresh-never-restore re-run contract, and the command→entry table read from deploy/opencode.json (`/run-plan` → plan-execution-skill; `/create-ticket` → ticketing-skill; `/review-arch` → architecture-review-subagent; `/review-inline` → architecture-review-skill; `/worktree-pipeline-preview` → worktree-pipeline-skill). files: MIGRATION.md; fixes: none
 
 ## Technical Notes
 - `init.mjs update` reports deleted items as `missing` and does not restore them; rely on that and pin it.
@@ -94,3 +96,5 @@ Follows #816, which edits the same menu and flag code.
 - GATE c4d0d55f+staged tier=light lint=t typecheck=n.a build=- unit=t e2e=n.a
 - 2.1 red-run: new menu/wizard/parity assertions failed on the Phase 1 tree (no addon 8, no content field, no -All, no content step) — recorded as the required red.
 - GATE 9df3ab9a+staged tier=light lint=t typecheck=n.a build=- unit=t e2e=n.a
+- Review (orchestrator): fresh, re-run, deleted-item, uninstalled, --all, stale-manifest and plan-file runs checked by hand in throwaway homes; wording fixes only (README slash-command note, `--all` spelling, "config only" labels).
+- GATE ce596306+staged tier=full lint=t typecheck=n.a build=- unit=t e2e=n.a (shard-suite planned=1039 ok=1039 not_ok=0; bash -n, node --check, build-registry --check, git diff --check ok)
