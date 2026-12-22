@@ -45,10 +45,11 @@ _Every step MUST be atomic and carry rationale. Reject any step missing a "Why".
 
 ### Phase 2: Routing from the existing skill
 
-- [ ] **2.1** Add one row to the SKILL.md `## Load table` (columns `Read | When | Use`) naming `references/deployment-sequencing.md`, with a When clause covering: choosing what reaches which target, per-target approval, maintenance backports, and recovery after a partial deployment — plus one bullet in `## When to use me` for the same scenarios
+- [x] **2.1** Add one row to the SKILL.md `## Load table` (columns `Read | When | Use`) naming `references/deployment-sequencing.md`, with a When clause covering: choosing what reaches which target, per-target approval, maintenance backports, and recovery after a partial deployment — plus one bullet in `## When to use me` for the same scenarios
     — **Why:** the skill routes via its load table (house router contract); without the row the reference is orphaned and undiscoverable — the routing is the ticket's second deliverable.
     — **Done when:** the load table has exactly three file rows and the new row's Read cell equals the 1.1 path; the When-to-use-me list gained exactly one bullet; frontmatter block (lines 1–11) is byte-identical to base (`git diff origin/dev` shows no hunk inside it). Conventions/release-pipeline rows untouched (AC-3's "conventions unchanged").
     — **Consumers affected:** skill loaders listed in the Consumer Map; registry stays in sync automatically because frontmatter is untouched.
+    — **Done:** load table now 3 file rows, new row names the 1.1 path with a four-scenario When clause; When-to-use-me 5→6 bullets (one added); diff shows exactly two hunks (lines 28, 56) — frontmatter byte-identical; affected guards green (portability 5 ok, trigger-collision 2 ok incl. negative fixture, load_rules 3 ok); files: `skills/semantic-release-convention-skill/SKILL.md`; fixes: none
 
 ### Phase 3: Gates and catalog checks
 
@@ -99,4 +100,4 @@ _Every step MUST be atomic and carry rationale. Reject any step missing a "Why".
 
 (appended at execution: gate memos, per phase)
 
-GATE 979e8e89 tier=light lint=n.a typecheck=n.a build=- unit=t e2e=n.a
+GATE e297a078 tier=light lint=n.a typecheck=n.a build=- unit=t e2e=n.a

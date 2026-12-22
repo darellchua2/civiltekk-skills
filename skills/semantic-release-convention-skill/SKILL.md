@@ -28,6 +28,7 @@ This is a **governance skill** - it defines conventions that other skills and ag
 - When creating commit messages, PR titles, or release tags
 - When determining version bump type for a PR
 - When generating release tags for different branches
+- When sequencing deployments across targets — per-target approval, maintenance backports, or recovery after a partial deployment
 - When setting up GitHub Actions for release enforcement
 - When any skill needs to know the correct convention for commits, PRs, or releases
 
@@ -56,6 +57,7 @@ This is a **governance skill** - it defines conventions that other skills and ag
 |------|------|-----|
 | `references/conventions.md` | authoring or reviewing a commit message, PR title, or PR label | the three conventions (semver decision factors) |
 | `references/release-pipeline.md` | setting up or changing the release pipeline, merge strategy, or tagging | merge strategy, tag convention, GitHub Actions requirements |
+| `references/deployment-sequencing.md` | choosing which release candidate reaches which target, approving per target, cutting a maintenance backport, or recovering from a partial deployment | observed vs. selected state, immutable candidate evidence, minimum scope, concurrency, partial recovery |
 
 ## Rules
 
