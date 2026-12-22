@@ -1,6 +1,6 @@
 # Repository-Specific Agent Instructions
 
-Repo conventions only. Usage docs (install, deploy commands, file tree, chaining syntax) live in `README.md` and user-level `deploy/.AGENTS.md` (deploys to `~/.config/opencode/AGENTS.md`). Do not duplicate here.
+Repo conventions only. Usage docs (install, deploy commands, file tree, chaining syntax) live in `README.md`; user-level `deploy/.AGENTS.md` (deploys to `~/.config/opencode/AGENTS.md`) holds the shipped working rules. Do not duplicate here.
 
 ## Branch & Releases
 
@@ -122,7 +122,7 @@ All subagents return (additive signal fields allowed beyond, never replacing):
 
 ## Project Memory
 
-Capture mechanics live in `civiltekk-memory-skill` (single source): a lesson goes to a gate skill, `docs/runbooks.md` or `docs/decisions.md` (dated, newest first), or nowhere. No new `LEARNINGS/` files. This repo's own `LEARNINGS/` entries are legacy — read them if useful, never add to them; retiring the directory is that skill's retire route. The user-level pointer ships in `deploy/.AGENTS.md` §Memory.
+Capture mechanics live in `civiltekk-memory-skill` (single source): a lesson goes to a gate skill, `docs/runbooks.md` or `docs/decisions.md` (dated, newest first), or nowhere. No new `LEARNINGS/` files. This repo's own `LEARNINGS/` entries are legacy — read them if useful, never add to them; retiring the directory is that skill's retire route.
 
 ## Office Document Extraction Routing
 

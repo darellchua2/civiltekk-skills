@@ -479,3 +479,21 @@ To keep auto-inject for such a repo, enable it explicitly:
 A user-level `~/.config/opencode/learnings/` directory created by an earlier
 deploy is left in place; `setup.sh` no longer creates or manages it. Retire it
 with the retire route of `civiltekk-memory-skill`, or delete it by hand.
+
+---
+
+## Shipped user-level `AGENTS.md` slimmed to one-line rules (#814)
+
+**Behavior change.** `deploy/.AGENTS.md` — the file that deploys to
+`~/.config/opencode/AGENTS.md` and loads into every session — is now a single
+heading plus eight one-line working rules. The detail that used to live there
+(reply format, commit granularity, memory capture, skill installation routing,
+subagent question protocol) stays in the skills that own it
+(`civiltekk-git-commits-skill`, `civiltekk-memory-skill`,
+`civiltekk-skills-assistant`, …); repo-specific conventions remain in the
+repo-root `AGENTS.md`.
+
+**Affected:** if you added rules of your own to your installed
+`~/.config/opencode/AGENTS.md`, save them before accepting the overwrite prompt
+on the next `./deploy/setup.sh` run — the shipped copy replaces it with the
+short version, and you will want to re-add yours afterwards.
