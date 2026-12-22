@@ -371,6 +371,7 @@ UNINSTALL_MODE=false
 UNINSTALL_ITEMS=""         # optional comma/space-separated item names
 UNINSTALL_COMPLETED=false  # set by uninstall_items only when items were removed
 UNINSTALL_BACKUP_DIR=""    # set by create_uninstall_backup (never captured via $( ))
+PRE_ROLLBACK_BACKUP_DIR="" # set by create_pre_rollback_backup (never captured via $( ))
 # Zip backup toggle (default on; --no-zip-backup disables)
 ZIP_BACKUP=true
 # v2.0 model-resolution flags
@@ -1934,24 +1935,44 @@ extract_backup_archive() {
 
 # Restore a backed-up tree OVER a live dir. When the live dir is a symlink
 # (dotfiles setups), write through it into its target so the link survives;
-# a plain dir is replaced wholesale as before.
+# a plain dir is replaced wholesale as before. The chain is resolved FULLY
+# (a link can point at another link), stale top-level entries in the real
+# target are cleared, and failures are RETURNED — a half-restored state must
+# make the rollback exit non-zero, never scroll past as success.
 restore_tree_over() {
     local src="$1" dest="$2"
     if [ -L "$dest" ]; then
-        local target
-        target="$(readlink "$dest")"
-        case "$target" in
-            /*) ;;
-            *) target="$(dirname "$dest")/$target" ;;
-        esac
-        dest="$target"
-        # replace the CONTENTS behind the link; the link itself survives
-        find "$dest" -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null || true
+        # resolve the WHOLE chain: cd -P lands on the final directory, and
+        # the textual walk handles a chain whose target is gone (recreated
+        # below, like a single dangling link)
+        local resolved
+        resolved="$(cd "$dest" 2>/dev/null && pwd -P)" || resolved=""
+        if [ -n "$resolved" ] && [ -d "$resolved" ]; then
+            dest="$resolved"
+            find "$dest" -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null \
+                || { log_error "Rollback could not clear ${dest}"; return 1; }
+        else
+            local d="$dest" hop=0 target
+            while [ -L "$d" ] && [ "$hop" -lt 10 ]; do
+                target="$(readlink "$d")"
+                case "$target" in
+                    /*) d="$target" ;;
+                    *) d="$(dirname "$d")/$target" ;;
+                esac
+                hop=$((hop + 1))
+            done
+            dest="$d"
+            if [ -e "$dest" ] && ! rm -rf "$dest"; then
+                log_error "Rollback could not replace ${dest}"
+                return 1
+            fi
+        fi
     else
-        rm -rf "$dest"
+        rm -rf "$dest" || { log_error "Rollback could not replace ${dest}"; return 1; }
     fi
-    mkdir -p "$dest"
-    cp -R "$src/." "$dest/"
+    mkdir -p "$dest" || { log_error "Rollback could not create ${dest}"; return 1; }
+    cp -R "$src/." "$dest/" || { log_error "Rollback could not restore into ${dest}"; return 1; }
+    return 0
 }
 
 # Restore files from a backup directory into $CONFIG_DIR.
@@ -1983,20 +2004,21 @@ restore_from_dir() {
 
     # Restore skills — prefer "skills" over "skills-backup". Through a
     # symlinked skills dir the copy lands in the link's target (#816).
+    # Failures propagate: a half-restored state must fail the rollback.
     if [ -d "${src_dir}/skills" ]; then
-        restore_tree_over "${src_dir}/skills" "$SKILLS_DIR"
+        restore_tree_over "${src_dir}/skills" "$SKILLS_DIR" || return 1
         log_info "Restored: skills/"
     elif [ -d "${src_dir}/skills-backup" ]; then
-        restore_tree_over "${src_dir}/skills-backup" "$SKILLS_DIR"
+        restore_tree_over "${src_dir}/skills-backup" "$SKILLS_DIR" || return 1
         log_info "Restored: skills/ (from skills-backup/)"
     fi
 
     # Restore agents (same symlink-aware path)
     if [ -d "${src_dir}/agents" ]; then
-        restore_tree_over "${src_dir}/agents" "$AGENTS_DEST_DIR"
+        restore_tree_over "${src_dir}/agents" "$AGENTS_DEST_DIR" || return 1
         log_info "Restored: agents/"
     elif [ -d "${src_dir}/agents-backup" ]; then
-        restore_tree_over "${src_dir}/agents-backup" "$AGENTS_DEST_DIR"
+        restore_tree_over "${src_dir}/agents-backup" "$AGENTS_DEST_DIR" || return 1
         log_info "Restored: agents/ (from agents-backup/)"
     fi
 
@@ -2069,7 +2091,11 @@ create_pre_rollback_backup() {
     local ts
     ts=$(date +%Y%m%d_%H%M%S)
     local pre_dir="${HOME}/.opencode-pre-rollback-backup-${ts}"
-    mkdir -p "$pre_dir"
+    # same contract as create_uninstall_backup (#816 review): the path is
+    # returned through PRE_ROLLBACK_BACKUP_DIR — a $( ) capture would swallow
+    # these log lines
+    PRE_ROLLBACK_BACKUP_DIR="$pre_dir"
+    mkdir -p "$pre_dir" || { PRE_ROLLBACK_BACKUP_DIR=""; return 1; }
 
     log_info "Creating pre-rollback safety backup..."
 
@@ -2282,15 +2308,28 @@ uninstall_items() {
         return 1
     elif [ -t 0 ] && [ -t 1 ]; then
         picker_tmp="$(mktemp "${TMPDIR:-/tmp}/opencode-uninstall.XXXXXX")"
-        if ! node "$TUI_SCRIPT" select-uninstall --out "$picker_tmp"; then
+        local picker_rc=0
+        node "$TUI_SCRIPT" select-uninstall --out "$picker_tmp" || picker_rc=$?
+        # the picker's exit codes are a contract: 0 = selection written,
+        # 1/2 = cancelled or no TTY (report a cancel), 3 = load error
+        # (corrupt/unreadable manifest — an ERROR, never a cancel)
+        if [ "$picker_rc" = "3" ]; then
+            rm -f "$picker_tmp"
+            log_error "Uninstall picker could not load the install state - nothing was removed. See the error above."
+            return 1
+        elif [ "$picker_rc" -ne 0 ]; then
             rm -f "$picker_tmp"
             log_info "Uninstall cancelled - nothing removed"
             return 0
         fi
         # picker output: newline-separated read -r — no globbing, no word
-        # splitting
+        # splitting. One clear line on failure, never a node stack trace.
         local pick_list
-        pick_list="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).join("\n"))' "$picker_tmp")"
+        if ! pick_list="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).join("\n"))' "$picker_tmp" 2>/dev/null)"; then
+            rm -f "$picker_tmp"
+            log_error "Uninstall picker output unreadable - nothing was removed."
+            return 1
+        fi
         while IFS= read -r token; do
             [ -n "$token" ] && names_args+=("$token")
         done <<< "$pick_list"
@@ -2338,7 +2377,10 @@ uninstall_items() {
         // single-name dry runs keep their legacy shape (no items key)
         const items = p.items || (p.name ? [{ name: p.name, kind: "item", paths: p.paths || [], leftInPlace: p.leftInPlace || [] }] : []);
         for (const it of items) {
-            console.log("  " + it.name + " (" + it.kind + ")" + ((it.paths || []).length ? "" : " — record only, no files left"));
+            const tag = (p.unknownNames || []).includes(it.name)
+                ? "not installed by this tool"
+                : ((it.paths || []).length ? "" : "record only, no files left");
+            console.log("  " + it.name + " (" + it.kind + ")" + (tag ? " — " + tag : ""));
             for (const lp of it.leftInPlace || []) console.log("    left in place (not installed by this tool): " + lp);
         }
         for (const [name, owners] of Object.entries(p.requiredBy || {}))
@@ -2513,8 +2555,8 @@ rollback() {
     fi
 
     # STEP 1: Safety backup (always — even with --yes)
-    local pre_dir
-    pre_dir=$(create_pre_rollback_backup)
+    create_pre_rollback_backup || { log_error "Pre-rollback backup failed - aborting the rollback"; return 1; }
+    local pre_dir="${PRE_ROLLBACK_BACKUP_DIR}"
 
     # STEP 2: Resolve src_dir (extract zip if needed)
     local src_dir="$backup_path"
@@ -2536,7 +2578,11 @@ rollback() {
     # STEP 3: Restore
     log_info "Restoring files to ${CONFIG_DIR}/..."
     mkdir -p "$CONFIG_DIR"
-    restore_from_dir "$src_dir"
+    if ! restore_from_dir "$src_dir"; then
+        log_error "Restore FAILED - your config may be partially restored."
+        log_error "The backup is kept at: ${backup_path} — re-run: ./setup.sh --rollback ${ROLLBACK_TARGET:-latest}"
+        return 1
+    fi
 
     # Cleanup temp dir
     if [ -n "$extracted_tmp" ]; then

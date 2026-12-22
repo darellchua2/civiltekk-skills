@@ -44,10 +44,12 @@ TUI="deploy/tui.mjs"
 }
 
 @test "multiSelect uses the window and short lists render unchanged" {
-  # the render path must go through selectWindow (no full-list draw), and the
-  # row template line must be untouched
+  # the render path must go through selectWindow (no full-list draw) and
+  # truncate BEFORE colouring (round 2: fitting rows stay byte-identical via
+  # the pure truncateText; only over-wide rows gain the ellipsis)
   grep -q "selectWindow(options.length, idx, rows)" "$REPO/installer/tui-primitives.mjs"
-  grep -q '  ${mark} ${box} ${label}' "$REPO/installer/tui-primitives.mjs"
+  grep -q '  ${mark} ${box} ${sel ? CY(label) : DIM(label)}' "$REPO/installer/tui-primitives.mjs"
+  grep -q 'truncateText(o.label' "$REPO/installer/tui-primitives.mjs"
 }
 
 @test "uninstall rows are grouped by type with needed-by labels and none pre-ticked" {
@@ -112,6 +114,79 @@ TUI="deploy/tui.mjs"
   # scans the repo's own plugins dir through scanPluginNames (#816 review)
   grep -q "catalogPluginNames" "$REPO/$TUI"
   grep -q "scanPluginNames" "$REPO/$TUI"
+}
+
+@test "truncateText keeps fitting rows byte-identical and clips long ones" {
+  node -e '
+    import("'"$PRIMITIVES"'").then((m) => {
+      if (!m.truncateText) throw new Error("truncateText not exported");
+      // rows that fit are returned untouched (byte-identical)
+      if (m.truncateText("abc", 10) !== "abc") throw new Error("fitting row changed");
+      if (m.truncateText("x".repeat(40), 40) !== "x".repeat(40)) throw new Error("exact-width row changed");
+      // too long: ends with the ellipsis, never wider than the terminal
+      const cut = m.truncateText("x".repeat(60), 40);
+      if (cut.length > 40) throw new Error("wider than width: " + cut.length);
+      if (!cut.endsWith("…")) throw new Error("no ellipsis");
+      if (!cut.startsWith("x")) throw new Error("lost content head");
+      // degenerate width: still one visible column
+      if (m.truncateText("abcdef", 1).length !== 1) throw new Error("width 1 not respected");
+    });
+  '
+}
+
+@test "uninstall row labels cap the owner list at two plus N more" {
+  node -e '
+    import("'"$MODULE"'").then((m) => {
+      const inv = {
+        skills: [{ name: "alpha-skill", type: "skill", targets: { opencode: true } }],
+        agents: [],
+        plugins: [],
+        missing: { skills: [], agents: [], plugins: [], count: 0 },
+      };
+      const many = m.buildUninstallRows(inv, { "alpha-skill": ["agent-a", "agent-b", "agent-c", "agent-d"] });
+      if (!many[0].label.includes("(needed by agent-a, agent-b +2 more)")) throw new Error("many: " + many[0].label);
+      if (many[0].label.includes("agent-c,") || many[0].label.includes("agent-c)")) throw new Error("third owner leaked: " + many[0].label);
+      const two = m.buildUninstallRows(inv, { "alpha-skill": ["agent-a", "agent-b"] });
+      if (!two[0].label.includes("(needed by agent-a, agent-b)")) throw new Error("two: " + two[0].label);
+      if (two[0].label.includes("+")) throw new Error("stray +N: " + two[0].label);
+      const one = m.buildUninstallRows(inv, { "alpha-skill": ["agent-a"] });
+      if (!one[0].label.includes("(needed by agent-a)")) throw new Error("one: " + one[0].label);
+    });
+  '
+}
+
+@test "multiSelect truncates over-wide rows before colouring" {
+  grep -q "truncateText" "$REPO/installer/tui-primitives.mjs"
+  grep -q "columns" "$REPO/installer/tui-primitives.mjs"
+}
+
+@test "picker manifest load is strict, not silently-empty" {
+  # readManifestStrict: missing file -> null (nothing installed); corrupt or
+  # unreadable -> throws with a clear message (#816 review round 2)
+  node -e '
+    import("'"$MODULE"'").then(async (m) => {
+      if (!m.readManifestStrict) throw new Error("readManifestStrict not exported");
+      const fs = await import("node:fs");
+      const os = await import("node:os");
+      const d = fs.mkdtempSync(os.tmpdir() + "/pkr-");
+      if (m.readManifestStrict(d + "/absent.json") !== null) throw new Error("absent must read as null");
+      fs.writeFileSync(d + "/bad.json", "not json {{{");
+      let threw = null;
+      try { m.readManifestStrict(d + "/bad.json"); } catch (e) { threw = e; }
+      if (!threw) throw new Error("corrupt manifest must throw");
+      fs.writeFileSync(d + "/ok.json", "{\"tool\":\"opencode-skill\"}");
+      const ok = m.readManifestStrict(d + "/ok.json");
+      if (!ok || ok.tool !== "opencode-skill") throw new Error("valid manifest misread");
+      fs.chmodSync(d + "/ok.json", 0o000);
+      threw = null;
+      try { m.readManifestStrict(d + "/ok.json"); } catch (e) { threw = e; }
+      if (!threw) throw new Error("unreadable manifest must throw");
+      fs.chmodSync(d + "/ok.json", 0o644);
+      fs.rmSync(d, { recursive: true, force: true });
+    });
+  '
+  # and the flow must exit with the ERROR code, not the cancel code
+  grep -q "process.exit(3)" "$REPO/$TUI"
 }
 
 @test "select-uninstall non-TTY exits 2 and writes no file" {

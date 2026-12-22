@@ -472,3 +472,72 @@ EOJ
   [ -f "$b1/skills/keep-skill/SKILL.md" ]
   rm -f "$plan"
 }
+
+@test "rollback resolves symlink chains and fails loudly, never swallowing" {
+  # skills -> mid -> realdir: restore_tree_over must resolve the WHOLE chain,
+  # clear stale top-level entries in the real target, and report (non-zero)
+  # when the clear or copy fails
+  local realdir="$TEST_HOME/dotfiles/opencode-skills"
+  mkdir -p "$realdir" "$OC" "$TEST_HOME/dotfiles"
+  ln -s opencode-skills "$TEST_HOME/dotfiles/mid"
+  ln -s "$TEST_HOME/dotfiles/mid" "$OC/skills"
+  run $INIT add tdd-workflow-skill --yes
+  [ "$status" -eq 0 ]
+  run $INIT add code-principles-skill --yes
+  [ "$status" -eq 0 ]
+  [ -f "$realdir/tdd-workflow-skill/SKILL.md" ]
+  run_setup --uninstall tdd-workflow-skill --yes
+  [ "$status" -eq 0 ]
+  # a stale top-level entry in the real target must not survive a rollback
+  printf 'stale\n' > "$realdir/stale-marker"
+  run_setup --rollback latest --yes
+  [ "$status" -eq 0 ]
+  [ -L "$OC/skills" ]
+  [ -f "$realdir/tdd-workflow-skill/SKILL.md" ]
+  [ -f "$realdir/code-principles-skill/SKILL.md" ]
+  [ ! -e "$realdir/stale-marker" ]
+  # a failing clear/copy must surface: an unreadable target dir stops the
+  # rollback with a non-zero exit, and the report says so
+  run $INIT add tdd-workflow-skill --yes
+  [ "$status" -eq 0 ]
+  run_setup --uninstall tdd-workflow-skill --yes
+  [ "$status" -eq 0 ]
+  chmod 000 "$realdir"
+  run_setup --rollback latest --yes
+  local rc=$status
+  chmod 755 "$realdir"
+  [ "$rc" -ne 0 ]
+  [[ "$output" == *"estore"*"ail"* ]]
+}
+
+@test "the rollback undo hint prints a usable timestamp" {
+  install_two
+  run_setup --uninstall tdd-workflow-skill --yes
+  [ "$status" -eq 0 ]
+  run_setup --rollback latest --yes
+  [ "$status" -eq 0 ]
+  local ts
+  ts=$(echo "$output" | sed -n 's|.*rollback was wrong, run: ./setup.sh --rollback \([0-9]\{8\}_[0-9]\{6\}\).*|\1|p')
+  [ -n "$ts" ]
+}
+
+@test "create_pre_rollback_backup returns the path, not log lines" {
+  # same bug class as round-1 item 9: $( ) capture must get a clean path,
+  # and the path must land in a variable the caller reads (the visible hint
+  # line survived on its own only because basename() kept the last line)
+  source "$SETUP_SH" >/dev/null 2>&1
+  mkdir -p "$OC/skills/keep-skill"
+  printf 'body\n' > "$OC/skills/keep-skill/SKILL.md"
+  create_pre_rollback_backup >/dev/null
+  [ -n "${PRE_ROLLBACK_BACKUP_DIR:-}" ]
+  [ -d "${PRE_ROLLBACK_BACKUP_DIR}" ]
+  [[ "${PRE_ROLLBACK_BACKUP_DIR}" == *".opencode-pre-rollback-backup-"* ]]
+}
+
+@test "an unknown name reads as not-installed in the plan line" {
+  install_two
+  run_setup --uninstall never-installed-thing --yes
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"not installed by this tool"* ]]
+  [[ "$output" != *"record only, no files left"* ]]
+}

@@ -215,7 +215,7 @@ const parsed = parseArgs(process.argv.slice(3));
 // All three emit the SAME selection-plan JSON (equivalence is test-pinned).
 
 import { buildInventory, buildSelectionPlan, scanPackNames, scanPluginNames } from "../installer/deploy-plan-items.mjs";
-import { buildRemovableInventory, buildUninstallRows, neededByMap } from "../installer/uninstall-items.mjs";
+import { buildRemovableInventory, buildUninstallRows, neededByMap, readManifestStrict } from "../installer/uninstall-items.mjs";
 import { TARGETS } from "../installer/init.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -474,14 +474,20 @@ async function linearSelectItems(parsed, registry, depMap, inventory) {
 // inventory (same pure module as init.mjs), rows grouped by type with
 // "(needed by X)" labels, NOTHING pre-ticked, and writes the chosen names as
 // a JSON array to --out. setup.sh owns backup + confirmation; init.mjs's
-// remove deletes. Non-TTY exits 2; an empty selection or cancel writes
-// nothing and exits 1.
+// remove deletes. Exit codes setup.sh can tell apart: 0 wrote a selection,
+// 1 cancelled / nothing selected (setup reports a cancel), 2 non-TTY,
+// 3 load error (corrupt or unreadable manifest — setup reports an ERROR,
+// never a cancel).
 
 function loadUninstallData() {
   const INIT_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "installer");
   const oc = join(os.homedir(), ".config", "opencode");
   return {
-    manifest: readJsonSyncMaybe(join(oc, ".skill-manifest.json")),
+    // strict (#816 review): a corrupt/unreadable manifest must fail loudly —
+    // a tolerant read would look like "nothing installed" and setup.sh
+    // would report the error as a user cancel
+    manifest: readManifestStrict(join(oc, ".skill-manifest.json")),
+    targets: TARGETS,
     pluginsDir: join(oc, "plugins"),
     // the catalog-ownership rule (#816 review): a disk plugin is listed only
     // when the REPO's own plugins dir ships it or the manifest records it —
@@ -493,21 +499,29 @@ function loadUninstallData() {
 }
 
 async function flowSelectUninstall(parsed) {
+  // shared parseArgs yields { opts, rest } — the flags live under opts
+  const out = parsed.opts && parsed.opts.out;
+  let data;
+  try {
+    data = loadUninstallData();
+  } catch (e) {
+    console.error(`error: uninstall picker: ${e.message}`);
+    process.exit(3);
+  }
   if (!(process.stdin.isTTY && process.stdout.isTTY)) {
     console.error("select-uninstall needs a TTY");
     process.exit(2);
   }
-  const { manifest, pluginsDir, catalogPluginNames, registry, depMap } = loadUninstallData();
-  const inv = buildRemovableInventory({ manifest, targets: TARGETS, pluginsDir, catalogPluginNames, depMap });
+  const inv = buildRemovableInventory(data);
   if (!inv.skills.length && !inv.agents.length && !inv.plugins.length && !inv.missing.count) {
     console.error("nothing installed by this tool — nothing to uninstall");
     process.exit(1);
   }
-  const rows = buildUninstallRows(inv, neededByMap(inv, registry, depMap));
+  const rows = buildUninstallRows(inv, neededByMap(inv, data.registry, data.depMap));
   const picked = await multiSelect("Select items to uninstall (↑/↓ · space toggle · enter done)", rows.map((r) => ({ label: r.label, value: r.value, checked: false })));
   if (picked.aborted) { console.error("cancelled"); process.exit(1); }
   if (!picked.selected?.length) { console.error("nothing selected — nothing written"); process.exit(1); }
   const text = JSON.stringify(picked.selected, null, 2) + "\n";
-  if (parsed.out) node_fs.writeFileSync(parsed.out, text);
+  if (out) node_fs.writeFileSync(out, text);
   else process.stdout.write(text);
 }

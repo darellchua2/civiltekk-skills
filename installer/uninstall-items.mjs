@@ -9,7 +9,7 @@
 // No writes, no network — the only I/O is existsSync/readdirSync on
 // caller-passed paths (the same documented exception as deploy-plan-items.mjs).
 
-import { existsSync, lstatSync, readdirSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { resolveSelection } from "./init.mjs";
 
@@ -74,6 +74,29 @@ export function scanUserPluginNames(pluginsDir) {
     throw Object.assign(new Error(`cannot read ${pluginsDir}: ${e.message}`), { code: e && e.code });
   }
   return entries.filter((f) => f.startsWith("opencode-") && f.endsWith(".ts"));
+}
+
+/**
+ * Strict manifest read for the PICKER (#816 review round 2): a missing file
+ * is null (nothing installed — a clean home is fine), but a corrupt or
+ * unreadable manifest must THROW — reading it as "nothing installed" would
+ * let setup.sh report the failure as a user cancellation. Caller-passed
+ * path; the picker's one I/O exception alongside the scans above.
+ */
+export function readManifestStrict(manifestPath) {
+  if (!manifestPath) return null;
+  let txt;
+  try {
+    txt = readFileSync(manifestPath, "utf8");
+  } catch (e) {
+    if (e && (e.code === "ENOENT" || e.code === "ENOTDIR")) return null;
+    throw new Error(`manifest ${manifestPath} cannot be read (${e && e.code}): remove or fix it, then re-run`);
+  }
+  try {
+    return JSON.parse(txt.replace(/^[ \t]*"\$comment"[ \t]*:.*$(\r?\n)?/gm, ""));
+  } catch (e) {
+    throw new Error(`manifest ${manifestPath} is not valid JSON (${e.message}): fix or remove it, then re-run`);
+  }
 }
 
 /** `.config.json` companions are USER-EDITABLE CONFIG (vibeguard.config.json):
@@ -223,12 +246,16 @@ export function neededByMap(inventory, registry, depMap) {
 }
 
 /** Picker rows: grouped skill → agent → plugin, then the reserved missing
- * row when there is anything to clear. Labels carry "(needed by X)";
- * checked:false everywhere — the picker never pre-ticks (#816 AC). */
+ * row when there is anything to clear. Labels carry "(needed by X)" —
+ * capped at two owners plus "+N more" so a full catalog stays inside one
+ * terminal line; checked:false everywhere — the picker never pre-ticks. */
 export function buildUninstallRows(inventory, neededBy = {}) {
   const suffix = (name) => {
-    const owners = neededBy[name];
-    return owners?.length ? ` (needed by ${owners.join(", ")})` : "";
+    const owners = neededBy[name] || [];
+    if (!owners.length) return "";
+    const shown = owners.slice(0, 2).join(", ");
+    const rest = owners.length - shown.split(", ").length;
+    return rest > 0 ? ` (needed by ${shown} +${rest} more)` : ` (needed by ${shown})`;
   };
   const rows = [];
   for (const s of inventory.skills) rows.push({ type: "skill", name: s.name, value: s.name, label: `[skill] ${s.name}${suffix(s.name)}`, checked: false });
