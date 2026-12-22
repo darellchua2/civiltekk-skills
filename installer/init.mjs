@@ -167,7 +167,9 @@ const USER_COPILOT_AGENTS = join(os.homedir(), ".copilot/agents");
 // SINGLE SITE for target dest/transform resolution — write/update/remove paths
 // resolve via TARGETS, never inline constants (PLAN-453 structural gate).
 // Project-scope dest columns deferred to #454 (PLAN-453 Technical Notes).
-const TARGETS = {
+// Exported for deploy/tui.mjs's select-uninstall (#816): the picker must read
+// the SAME table, never a forked copy of the dest dirs.
+export const TARGETS = {
   opencode: { agentsDir: USER_AGENTS, skillsDir: USER_SKILLS, projectAgentsDir: ".opencode/agents", projectSkillsDir: ".agents/skills", legacyProjectSkillsDirs: [".opencode/skills"], agentMode: "model-injected", skillMode: "verbatim" },
   claude: { agentsDir: USER_CLAUDE_AGENTS, skillsDir: USER_CLAUDE_SKILLS, agentMode: "claude-translate", skillMode: "model-strip" }, // #457: agents install translated
   agents: { agentsDir: USER_AGENTS_SHARED, skillsDir: USER_SKILLS_SHARED, agentMode: "verbatim", skillMode: "verbatim" },

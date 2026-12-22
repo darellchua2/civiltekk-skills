@@ -11,6 +11,9 @@
 //   migration-review  Show before/after table (via resolver --json), confirm
 //   override-editor   Pick agents to pin with a custom model
 //   tier-editor       Edit the model of each tier for a chosen provider
+//   select-items      Per-item deploy picker (skills/agents/packs/plugins)
+//   select-uninstall  Uninstall picker (#816): lists installer-added items,
+//                     none pre-ticked, writes chosen names as a JSON array
 //
 // Non-TTY / piped stdin: flows exit non-zero (except migration-review with --yes).
 
@@ -30,6 +33,7 @@ import {
 // Non-TTY without --print-plan: exit 2 (flow convention).
 
 import node_fs from "node:fs";
+import os from "node:os";
 
 const WIZ_DIR = () => dirname(fileURLToPath(import.meta.url));
 const firstSentence = (c) => (c || "").split(/(?<=\.)\s/)[0].replace(/\s+/g, " ").trim();
@@ -183,12 +187,13 @@ const parsed = parseArgs(process.argv.slice(3));
   switch (flow) {
     case "provider-picker": await flowProviderPicker(parsed); break;
     case "select-items": await flowSelectItems(parsed); break;
+    case "select-uninstall": await flowSelectUninstall(parsed); break;
     case "migration-review": await flowMigrationReview(parsed); break;
     case "override-editor": await flowOverrideEditor(parsed); break;
     case "tier-editor": await flowTierEditor(parsed); break;
     case "install-wizard": await flowInstallWizard(parsed); break;
     default:
-      console.error("usage: tui.mjs <provider-picker|migration-review|override-editor|tier-editor|select-items|install-wizard> [opts]");
+      console.error("usage: tui.mjs <provider-picker|migration-review|override-editor|tier-editor|select-items|select-uninstall|install-wizard> [opts]");
       process.exit(2);
   }
   // Explicit exit — singleSelect/multiSelect resume stdin for keypress capture,
@@ -210,6 +215,8 @@ const parsed = parseArgs(process.argv.slice(3));
 // All three emit the SAME selection-plan JSON (equivalence is test-pinned).
 
 import { buildInventory, buildSelectionPlan, scanPackNames, scanPluginNames } from "../installer/deploy-plan-items.mjs";
+import { buildRemovableInventory, buildUninstallRows, neededByMap } from "../installer/uninstall-items.mjs";
+import { TARGETS } from "../installer/init.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -460,4 +467,43 @@ async function linearSelectItems(parsed, registry, depMap, inventory) {
   } finally {
     rl.close();
   }
+}
+
+// ───────────────────────── select-uninstall (#816) ─────────────────────────
+// Uninstall picker. The TUI ONLY COLLECTS NAMES: it lists the removable
+// inventory (same pure module as init.mjs), rows grouped by type with
+// "(needed by X)" labels, NOTHING pre-ticked, and writes the chosen names as
+// a JSON array to --out. setup.sh owns backup + confirmation; init.mjs's
+// remove deletes. Non-TTY exits 2; an empty selection or cancel writes
+// nothing and exits 1.
+
+function loadUninstallData() {
+  const INIT_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "installer");
+  const oc = join(os.homedir(), ".config", "opencode");
+  return {
+    manifest: readJsonSyncMaybe(join(oc, ".skill-manifest.json")),
+    pluginsDir: join(oc, "plugins"),
+    registry: readJsonSyncMaybe(join(INIT_DIR, "registry.json")) || { agents: [], skills: [] },
+    depMap: readJsonSyncMaybe(join(INIT_DIR, "dependency-map.json")) || {},
+  };
+}
+
+async function flowSelectUninstall(parsed) {
+  if (!(process.stdin.isTTY && process.stdout.isTTY)) {
+    console.error("select-uninstall needs a TTY");
+    process.exit(2);
+  }
+  const { manifest, pluginsDir, registry, depMap } = loadUninstallData();
+  const inv = buildRemovableInventory({ manifest, targets: TARGETS, pluginsDir, depMap });
+  if (!inv.skills.length && !inv.agents.length && !inv.plugins.length && !inv.missing.count) {
+    console.error("nothing installed by this tool — nothing to uninstall");
+    process.exit(1);
+  }
+  const rows = buildUninstallRows(inv, neededByMap(inv, registry, depMap));
+  const picked = await multiSelect("Select items to uninstall (↑/↓ · space toggle · enter done)", rows.map((r) => ({ label: r.label, value: r.value, checked: false })));
+  if (picked.aborted) { console.error("cancelled"); process.exit(1); }
+  if (!picked.selected?.length) { console.error("nothing selected — nothing written"); process.exit(1); }
+  const text = JSON.stringify(picked.selected, null, 2) + "\n";
+  if (parsed.out) node_fs.writeFileSync(parsed.out, text);
+  else process.stdout.write(text);
 }

@@ -60,14 +60,16 @@
     — **Done:** pure module (inventory, requiredBy via resolveSelection, companions, validation), cmdRemove takes several space/comma names, `missing` reserved name, user-config companions never deleted, backupOf/targetDirs map for setup.sh; files: installer/uninstall-items.mjs, installer/init.mjs, .github/workflows/release.yml; fixes: selected[kind] plural-key crash caught by 1.1 gate
 
 ### Phase 2: The picker
-- [ ] **2.1** Give `multiSelect` a scrolling window when the list is taller than the terminal; short lists render exactly as before. Put the window arithmetic in a small exported pure function and test that
+- [x] **2.1** Give `multiSelect` a scrolling window when the list is taller than the terminal; short lists render exactly as before. Put the window arithmetic in a small exported pure function and test that
     — **Why:** it draws every row today, so 100+ items corrupt the screen
     — **Done when:** the pure function's tests cover top, middle, bottom, and a terminal shorter than the list; they fail before the change
     — **Consumers affected:** wizard packs step
-- [ ] **2.2** Add flow `select-uninstall` to `deploy/tui.mjs`: rows grouped by type, `(needed by X)` in the label, nothing ticked, writes the chosen names as a JSON array to `--out`; non-TTY exits 2; empty selection writes nothing and exits 1 as cancelled
+    — **Done:** `selectWindow(total, cursor, rows)` exported from installer/tui-primitives.mjs (pure, top/middle/bottom/rows=1/short-list covered), multiSelect renders the window with an `… a-b of n` indicator only when windowed — short lists byte-identical; files: installer/tui-primitives.mjs, tests/test_uninstall_picker.bats; fixes: none
+- [x] **2.2** Add flow `select-uninstall` to `deploy/tui.mjs`: rows grouped by type, `(needed by X)` in the label, nothing ticked, writes the chosen names as a JSON array to `--out`; non-TTY exits 2; empty selection writes nothing and exits 1 as cancelled
     — **Why:** the ticket's checklist
     — **Done when:** tests cover the non-TTY exit and the row list through an exported pure row builder, including that none is pre-ticked
     — **Consumers affected:** `setup.sh`
+    — **Done:** flowSelectUninstall reads the manifest/plugins dir under the throwaway-or-real HOME, inventory + neededByMap via the shared module and init.mjs's exported TARGETS (no forked table); rows via buildUninstallRows (checked:false everywhere); --out JSON array; non-TTY exit 2 before any prompt, cancel/empty exit 1 writing nothing; files: deploy/tui.mjs, installer/init.mjs; fixes: test pointed at tui-primitives for selectWindow (its real home)
 
 ### Phase 3: Setup mode
 - [ ] **3.1** Tests: `--uninstall a,b --yes` removes them and leaves a full backup; `--dry-run` leaves the throwaway home byte-identical; no names and no TTY exits non-zero and removes nothing; `--yes` with no names removes nothing; default answer at the prompt removes nothing; a failed backup removes nothing; rollback from that backup restores the removed item, keeps the others, and restores the manifest; the mode conflicts with `--quick`, `--select` and `--enable-pack`
@@ -99,3 +101,4 @@ blocked-by: #813 (recorded-target removal).
 ## Trace
 
 GATE eaab9cde tier=light lint=t typecheck=n.a build=- unit=t e2e=n.a (tests/test_uninstall.bats 14/14, tests/init.bats 56/56, test_help_parity+test_count_drift+test_select_items+test_setup_ps1_vars 40/40; node --check init.mjs uninstall-items.mjs; red proof: all 14 failed pre-implementation) +staged
+GATE 4b2bad64 tier=light lint=t typecheck=n.a build=- unit=t e2e=n.a (tests/test_uninstall_picker.bats 7/7 — selectWindow+flow pins red pre-change; test_install_wizard+test_select_items+test_uninstall+init.bats 96/96; node --check tui-primitives/tui/init) +staged
