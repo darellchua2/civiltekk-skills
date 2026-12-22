@@ -2,6 +2,13 @@
 
 Decisions with a why, newest first. Capture rule: `civiltekk-memory-skill`.
 
+## Routerization compressions need a section-inventory diff, not just phrase pins
+Created: 2026-12-22
+**Context:** The worktree-pipeline-skill routerize (#808) dropped the monolith's Guarantees section while its commit body, the PLAN's ticked AC and the 22-phrase pin sweep all claimed it router-resident. Phrase pins protect pinned content only, so an unpinned section vanished while the suite stayed green; Step-9 review caught it and the section was restored same-run with one pin per restored bullet.
+**Decision:** Before any routerize/compress pass, diff the old body's `^##` headings against their new homes and pin every surviving resident section with at least one grep. Applied to the #809 sweep's routerizations; promote the rule into `civiltekk-skills-assistant/references/generalize.md` detector 6 once the sweep proves it a second time.
+**Consequences:** Router-resident claims are grep-verifiable, so a compression pass cannot green-wash a dropped section. The review's two sibling lessons were promoted into the owning gate directly (`references/phases/6-plan-authoring.md` §6d items 8-9: decision rules executed at authoring time; pointer-only consumer sweep with frozen step numbers).
+**Supersedes:** none.
+
 ## The pipeline command's agent pin retires with the command; the preview keeps the plan pin
 Created: 2026-12-09
 **Context:** The `/run-worktree-pipeline` command pinned `agent: "build"` because a mutating pipeline invoked from Plan mode blocks at its first mutating step (legacy LEARNINGS entry `commands-pin-agent-per-execution-mode.md`, 2026-09-28). Epic betekk/canvastekk-tracker#4462 unifies invocation on the `worktree-pipeline-skill` trigger and deletes the command (darellchua2/civiltekk-skills#774).
