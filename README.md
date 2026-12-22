@@ -446,6 +446,8 @@ npx github:darellchua2/civiltekk-opencode-claude-skills update --prune  # also r
 
 **Redeploy contract:** `setup.sh --yes` force-copies content; full and `--skills-only` redeploys also prune manifest-tracked entries removed from this repo (the `update --prune` arm); existing skills/agents snapshot to the backup dir's `content-backup/` first — restore via the rollback flow. `--select` deploys also converge: a `prune-registry-removed` step runs `init.mjs prune` after the selected groups land, removing entries whose names left this repo and reporting them in the deploy output (#610). Manual convergence for any scope remains `update --prune` (or `init.mjs prune` for the registry-removed-only predicate).
 
+**Uninstalling (#816):** `setup.sh --uninstall a,b --yes` (or the interactive picker via bare `--uninstall` on a TTY, or menu option 7) removes installer-added skills, agents and plugins. It lists only items the installer recorded (a hand-made skill dir is never offered), warns when a remaining item needs a selected one (`--list removable` on `civiltekk-init` shows the same inventory as JSON), takes a full backup of `~/.config/opencode` plus the manifest before deleting anything, and confirms with default **no**. Nothing is removed unless the verified backup succeeded; roll back with `--rollback latest`. Plugin companions are removed with their plugin only when nothing remaining needs them; user-editable config (`vibeguard.config.json`) is left in place, and since plugins install by default, a normal setup run puts plugins back. CLI equivalent: `civiltekk-init remove <name...>` (several names, space or comma separated; `remove missing` clears records whose files are already gone).
+
 Environment variable persistence: macOS/Linux writes shell rc; Windows uses `setx` / `$PROFILE` (Git Bash / PowerShell respectively).
 </details>
 
@@ -466,6 +468,7 @@ Two setup scripts: `setup.sh` (macOS/Linux/WSL/Git Bash — full feature set) an
 | `--yes` | `-Yes` | Auto-accept all prompts |
 | `-v, --verbose` | `-Verbose` | Enable detailed debug logging |
 | `--rollback [TARGET]` | `-RollbackTarget <T>` | Restore from a previous backup: `list`, `latest`, `TIMESTAMP`, or `VERSION`. Pre-rollback safety backup first |
+| `--uninstall [NAMES]` | `-UninstallItems <csv>` | Remove installer-added skills, agents and plugins. NAMES comma/space separated (`a,b`) or omit for the interactive picker (TTY). Confirms with default no, takes a full backup, warns when a remaining item needs a selected one; `--yes` skips the prompt (names required). Roll back via `--rollback latest` |
 | `--no-zip-backup` | `-NoZipBackup` | Skip zip archive creation |
 | `--keep-backups <N>` | `-KeepBackups <N>` | Keep N most recent backups (default 5; 0 = all deleted; negative = keep all) |
 | `--provider <p>` | `-Provider <p>` | Swap provider (zai\|anthropic\|openai\|openrouter) |
@@ -490,7 +493,7 @@ Two setup scripts: `setup.sh` (macOS/Linux/WSL/Git Bash — full feature set) an
 | `--skill-profile <p>` | `-SkillProfile <p>` | lean (default) \| full |
 | `--help` | `-Help` | Detailed help + examples |
 
-Subcommands (aliases over the flags): `install \| update \| rollback \| peonping \| plan \| check-catalog`
+Subcommands (aliases over the flags): `install \| update \| rollback \| uninstall \| peonping \| plan \| check-catalog`
 
 **What setup does:** copies `deploy/.AGENTS.md` → `~/.config/opencode/AGENTS.md`; copies `skills/` and agents; copies `deploy/opencode.json` → `~/.config/opencode/opencode.json` (single source of truth — v2 reads only `opencode.json`/`opencode.jsonc`; a coexisting `opencode.jsonc` is parked as `.legacy-ignored`, never deleted); backs up before overwriting. Installed `civiltekk-setup` (+`opencode-setup` compat) symlinks back to the clone it deployed from — edit files there, re-run here.
 

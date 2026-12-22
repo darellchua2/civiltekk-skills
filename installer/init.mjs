@@ -14,6 +14,9 @@
 //   civiltekk-init --list categories                # unique categories + counts
 //   civiltekk-init --list mcps                      # MCP servers from opencode.json
 //   civiltekk-init --list presets                   # preset summaries
+//   civiltekk-init --list installed                 # installed-vs-latest per skill
+//   civiltekk-init --list removable                 # uninstall picker inventory (#816)
+//   civiltekk-init remove <name...>                 # uninstall (several names, space/comma separated)
 //   civiltekk-init --describe <name>                # full agent/skill entry + deps
 //   civiltekk-init --expand <preset>                # full resolved install set
 //   civiltekk-init --help
@@ -38,6 +41,11 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import os from "node:os";
 import { singleSelect, multiSelect, textInput, confirm } from "./tui-primitives.mjs";
+import {
+  MISSING_NAME, invalidRemovalName, splitRemovalArgs, buildRemovableInventory,
+  requiredByFor, artifactStillNeeded, isUserConfigArtifact,
+  probeRecordedTargets, pathPresent, scanPluginNames,
+} from "./uninstall-items.mjs";
 import { readAgent, readSkill } from "./source.mjs";
 import { composeAgentBody } from "./overlay.mjs";
 
@@ -160,7 +168,9 @@ const USER_COPILOT_AGENTS = join(os.homedir(), ".copilot/agents");
 // SINGLE SITE for target dest/transform resolution — write/update/remove paths
 // resolve via TARGETS, never inline constants (PLAN-453 structural gate).
 // Project-scope dest columns deferred to #454 (PLAN-453 Technical Notes).
-const TARGETS = {
+// Exported for deploy/tui.mjs's select-uninstall (#816): the picker must read
+// the SAME table, never a forked copy of the dest dirs.
+export const TARGETS = {
   opencode: { agentsDir: USER_AGENTS, skillsDir: USER_SKILLS, projectAgentsDir: ".opencode/agents", projectSkillsDir: ".agents/skills", legacyProjectSkillsDirs: [".opencode/skills"], agentMode: "model-injected", skillMode: "verbatim" },
   claude: { agentsDir: USER_CLAUDE_AGENTS, skillsDir: USER_CLAUDE_SKILLS, agentMode: "claude-translate", skillMode: "model-strip" }, // #457: agents install translated
   agents: { agentsDir: USER_AGENTS_SHARED, skillsDir: USER_SKILLS_SHARED, agentMode: "verbatim", skillMode: "verbatim" },
@@ -314,7 +324,7 @@ async function loadPresets() {
 }
 async function loadDepMap() {
   const d = await readJsonMaybe(DEPMAP_FILE);
-  return { impliesMcp: (d && d.impliesMcp) || {}, requiresSkills: (d && d.requiresSkills) || {}, shipsPlugins: (d && d.shipsPlugins) || {} };
+  return { impliesMcp: (d && d.impliesMcp) || {}, requiresSkills: (d && d.requiresSkills) || {}, shipsPlugins: (d && d.shipsPlugins) || {}, pluginCompanions: (d && d.pluginCompanions) || {} };
 }
 
 // ─────────────────────── portability warnings (#514) ────────────────────
@@ -500,7 +510,16 @@ async function cmdList(kind, reg, opts) {
     process.stdout.write(JSON.stringify(rows, null, 2) + "\n");
     return;
   }
-  die(`--list: unknown kind '${kind}'. Use agents|skills|categories|mcps|presets|installed.`);
+  if (kind === "removable") {
+    // #816: JSON inventory of what the uninstall picker may list — read-only.
+    // Only installer-added items; a hand-made dir or plugin is never listed.
+    const prev = await readJsonMaybe(USER_MANIFEST);
+    const dm = await loadDepMap();
+    const inv = buildRemovableInventory({ manifest: prev, targets: TARGETS, pluginsDir: join(USER_OC, "plugins"), catalogPluginNames: scanPluginNames(PLUGINS_SRC), depMap: dm });
+    process.stdout.write(JSON.stringify(inv, null, 2) + "\n");
+    return;
+  }
+  die(`--list: unknown kind '${kind}'. Use agents|skills|categories|mcps|presets|installed|removable.`);
 }
 
 async function cmdDescribe(name, reg) {
@@ -1684,59 +1703,199 @@ function kiloAgentContent(content, warn) {
   return [...lines.slice(0, 1), ...insert, ...lines.slice(1)].join("\n");
 }
 
-// remove / rm: uninstall ONE manifest-tracked name from user scope. The plan is
-// read-only; --dry-run prints it as JSON (update's dry-run shape) and returns
-// before the first write (#750: the flag was parsed and ignored, so a preview
-// deleted the skill for real).
-async function cmdRemove(args, opts) {
-  const name = args[0];
-  if (!name) die("remove: specify a skill or agent name.", 2);
+// remove / rm: uninstall manifest-tracked names from user scope (#816).
+// Several names, space or comma separated. All names are validated before
+// anything is deleted; with more than one name an unknown name exits
+// non-zero with nothing removed. The plan is read-only; --dry-run prints it
+// as JSON and returns before the first write (#750: the flag was parsed and
+// ignored, so a preview deleted the skill for real). The single-name outputs
+// and the single-name dry-run JSON keep their historical shape; several
+// names print { dryRun, scope, items, requiredBy, plugins } plus the backup
+// map setup.sh's uninstall mode consumes (PLAN-816).
+const MULTI_NAME = (names) => names.length > 1;
+async function cmdRemove(args, opts, reg, depMap) {
+  const names = splitRemovalArgs(args);
+  if (!names.length) die("remove: specify a skill or agent name.", 2);
+  // gate BEFORE anything else — this command deletes files, and the manifest
+  // is JSON a user can hand-edit
+  for (const n of names) {
+    const bad = invalidRemovalName(n);
+    if (bad) die(`remove: refusing invalid name '${n}' (${bad}).`, 2);
+  }
   const project = opts.project === true ? process.cwd() : opts.project;
   if (project) {
     die("remove --project: use --prune instead (project-scope removal via manifest).", 2);
   }
   const dry = !!opts.dryRun;
   const prev = await readJsonMaybe(USER_MANIFEST);
-  const wasAgent = !!prev && (prev.agents || []).includes(name);
-  const wasSkill = !!prev && (prev.skills || []).includes(name);
+  const companions = depMap.pluginCompanions || {};
+  const pluginsDir = join(USER_OC, "plugins");
+  const inventory = buildRemovableInventory({ manifest: prev, targets: TARGETS, pluginsDir, catalogPluginNames: scanPluginNames(PLUGINS_SRC), depMap });
+
+  // classify every name up front: kind is decided before the first delete.
+  // A name can be BOTH a skill and an agent in the manifest (hand-edited or
+  // legacy) — the historical remove cleaned both copies and both records,
+  // and that behaviour stays (review round 1).
+  const kindOf = new Map();
+  for (const name of names) {
+    if (name === MISSING_NAME) { kindOf.set(name, "missing"); continue; }
+    const wasSkill = (prev?.skills || []).includes(name);
+    const wasAgent = (prev?.agents || []).includes(name);
+    if (wasSkill && wasAgent) { kindOf.set(name, "skill+agent"); continue; }
+    if (wasSkill) { kindOf.set(name, "skill"); continue; }
+    if (wasAgent) { kindOf.set(name, "agent"); continue; }
+    if (inventory.plugins.some((p) => p.name === name)) { kindOf.set(name, "plugin"); continue; }
+    kindOf.set(name, null);
+  }
+  const unknown = names.filter((n) => kindOf.get(n) === null);
+  if (MULTI_NAME(names) && unknown.length)
+    die(`remove: unknown name(s): ${unknown.join(", ")} — nothing removed.`, 1);
+
+  // required-by: closures via resolveSelection (the ONE edge walker); a
+  // selected name inside a remaining entry's closure is "needed by" it.
+  // Warn, never block. Printed to stderr BEFORE any stdout doc so a dry-run
+  // JSON stays parseable from its first '{'.
+  const selected = { skills: [], agents: [], plugins: [] };
+  for (const n of names) {
+    const k = kindOf.get(n);
+    if (k === "skill+agent") { selected.skills.push(n); selected.agents.push(n); }
+    else if (k && k !== "missing") selected[`${k}s`].push(n);
+  }
+  const installed = {
+    skills: inventory.skills.map((r) => r.name),
+    agents: inventory.agents.map((r) => r.name),
+    plugins: inventory.plugins.map((r) => r.name),
+  };
+  const requiredBy = requiredByFor(selected, installed, reg, depMap);
+  for (const [picked, owners] of Object.entries(requiredBy))
+    for (const o of owners)
+      console.error(`warning: '${picked}' is needed by '${o}' — removing it may degrade '${o}'`);
+
+  // what remains after the whole set is removed — drives companion lifetime
+  const remain = {
+    skills: installed.skills.filter((s) => !selected.skills.includes(s)),
+    agents: installed.agents.filter((a) => !selected.agents.includes(a)),
+    plugins: installed.plugins.filter((p) => !selected.plugins.includes(p)),
+  };
+
+  // backup-relative location for each deletable path: opencode mirrors the
+  // config layout (skills/ agents/ plugins/); other recorded targets go
+  // under other-targets/<target>/<kind>/ so setup.sh's rollback can put
+  // them back (PLAN-816 Backup).
+  const backupRelFor = (leaf, target, dirKind) =>
+    target === "opencode" ? `${dirKind}/${leaf}` : `other-targets/${target}/${dirKind}/${leaf}`;
+
+  // per-item removal plans; paths are lstat-present files only — rm targets
+  // (a dangling link counts: it is removed as a link, never follow-deleted)
+  const items = [];
+  for (const name of names) {
+    const kind = kindOf.get(name);
+    if (kind === null || kind === "missing") continue;
+    if (kind === "plugin") {
+      const paths = [], backupOf = {}, companionsRemoved = [], companionsKept = [], configLeftInPlace = [];
+      const p = join(pluginsDir, name);
+      if (pathPresent(p)) { paths.push(p); backupOf[p] = backupRelFor(name, "opencode", "plugins"); }
+      for (const c of companions[name] || []) {
+        if (invalidRemovalName(String(c).replace(/\/+$/, ""))) continue; // repo-owned data — still refuse traversal
+        const cp = join(pluginsDir, c);
+        if (isUserConfigArtifact(c)) { if (pathPresent(cp)) configLeftInPlace.push(cp); continue; }
+        if (artifactStillNeeded(c, remain, depMap)) { if (pathPresent(cp)) companionsKept.push(cp); continue; }
+        if (pathPresent(cp)) { paths.push(cp); backupOf[cp] = backupRelFor(c, "opencode", "plugins"); companionsRemoved.push(c); }
+      }
+      items.push({ name, kind, paths, leftInPlace: [], backupOf, ...(companionsRemoved.length ? { companionsRemoved } : {}), ...(companionsKept.length ? { companionsKept } : {}), ...(configLeftInPlace.length ? { configLeftInPlace } : {}) });
+      continue;
+    }
+    // skill / agent (or both at once) — only the targets recorded for this
+    // name (#813), through the ONE shared probe (probeRecordedTargets):
+    // same gone-rule as the inventory, unknown targets warned and left in
+    // place, never counted absent.
+    const typesToProbe = kind === "skill+agent" ? ["agent", "skill"] : [kind];
+    const paths = [], leftInPlace = [], backupOf = {};
+    for (const type of typesToProbe) {
+      const recorded = prev?.entries?.[name]?.targets ?? null;
+      const probe = probeRecordedTargets(name, type, recorded, TARGETS);
+      for (const t of probe.keys) {
+        if (probe.unknown.includes(t)) { console.error(`warning: removing '${name}': unknown install target '${t}' — its files (if any) were left in place`); continue; }
+        const p = probe.paths[t];
+        if (p && probe.present[t]) { paths.push(p); backupOf[p] = backupRelFor(type === "agent" ? `${name}.md` : name, t, type === "agent" ? "agents" : "skills"); }
+      }
+      // same-named copies at unrecorded targets: collect for the report (#813)
+      for (const [t, cfg] of Object.entries(TARGETS)) {
+        if (probe.keys.includes(t)) continue;
+        const p = type === "agent" ? (cfg.agentsDir ? join(cfg.agentsDir, `${name}.md`) : null) : (cfg.skillsDir ? join(cfg.skillsDir, name) : null);
+        if (p && pathPresent(p)) leftInPlace.push(p);
+      }
+    }
+    // shipped plugin artifacts (#533) are shared between skills and stay
+    // put — inert without the skill; the plugin rows of `remove` own them.
+    const pluginsRemain = depMap.shipsPlugins[name] ? (prev?.plugins || []) : [];
+    items.push({ name, kind, paths, leftInPlace, backupOf, ...(pluginsRemain.length ? { pluginsRemain } : {}) });
+  }
+
+  const staleRecords = names.includes(MISSING_NAME)
+    ? [...inventory.missing.skills, ...inventory.missing.agents, ...inventory.missing.plugins]
+    : [];
   const note = !prev ? "no user-scope manifest found — nothing to remove."
-    : !wasAgent && !wasSkill ? `'${name}' not found in user-scope manifest — nothing to remove.`
+    : unknown.length ? `'${names[0]}' not found in user-scope manifest — nothing to remove.`
     : null;
-  // plan: only the targets recorded for this name (#813) — a recorded target
-  // is the only proof this tool wrote that copy. Same-named files at
-  // unrecorded targets belong to the user: reported, never deleted. Legacy
-  // manifests (pre-#379, no entries) predate per-target tracking — opencode
-  // only. Unknown recorded target keys are warned, never fallback-dispatched
-  // (same wording as cmdPrune).
-  const recorded = prev?.entries?.[name]?.targets ?? null;
-  const targetKeys = recorded ? Object.keys(recorded) : (wasAgent || wasSkill ? ["opencode"] : []);
-  const paths = [], leftInPlace = [];
-  for (const t of targetKeys) {
-    const cfg = TARGETS[t];
-    if (!cfg) { console.error(`warning: removing '${name}': unknown install target '${t}' — its files (if any) were left in place`); continue; }
-    if (wasAgent && cfg.agentsDir && existsSync(join(cfg.agentsDir, `${name}.md`))) paths.push(join(cfg.agentsDir, `${name}.md`));
-    if (wasSkill && cfg.skillsDir && existsSync(join(cfg.skillsDir, name))) paths.push(join(cfg.skillsDir, name));
+  // explicit fields for setup.sh's uninstall mode (it must never have to
+  // parse human notes): recordChanges = manifest records dropped with no
+  // files to delete (named gone records + the `missing` sweep); unknownNames
+  // = names the manifest does not own (single-name case keeps its exit-0
+  // note; setup.sh turns it non-zero); plugins = artifacts deleted
+  const recordChanges = staleRecords.length
+    + items.filter((it) => it.kind !== "missing" && it.paths.length === 0).length;
+
+  // dest dirs for every non-opencode target appearing in the backup map —
+  // setup.sh writes them into the backup as restore markers (both shapes)
+  const targetDirs = {};
+  for (const it of items) {
+    for (const rel of Object.values(it.backupOf || {})) {
+      const m = rel.match(/^other-targets\/([^/]+)\//);
+      if (!m || targetDirs[m[1]]) continue;
+      const cfg = TARGETS[m[1]];
+      if (cfg) targetDirs[m[1]] = { agentsDir: cfg.agentsDir || "", skillsDir: cfg.skillsDir || "" };
+    }
   }
-  // same-named copies at unrecorded targets: collect for the report (#813)
-  for (const [t, cfg] of Object.entries(TARGETS)) {
-    if (targetKeys.includes(t)) continue;
-    if (wasAgent && cfg.agentsDir && existsSync(join(cfg.agentsDir, `${name}.md`))) leftInPlace.push(join(cfg.agentsDir, `${name}.md`));
-    if (wasSkill && cfg.skillsDir && existsSync(join(cfg.skillsDir, name))) leftInPlace.push(join(cfg.skillsDir, name));
-  }
-  // shipped plugin artifacts (#533) are shared between skills and stay put —
-  // they are inert without the skill; remove them manually if fully desired.
-  // Gated on this name actually shipping plugins, so unrelated removals stay quiet.
-  const dm = await loadDepMap();
-  const pluginsRemain = dm.shipsPlugins[name] ? (prev?.plugins || []) : [];
+
   if (dry) {
+    // plugin artifacts this remove deletes (names, not paths) — both shapes
+    const touched = new Set();
+    for (const it of items) if (it.kind === "plugin") { touched.add(it.name); for (const c of it.companionsRemoved || []) touched.add(c); }
+    if (MULTI_NAME(names)) {
+      process.stdout.write(JSON.stringify({
+        dryRun: true,
+        scope: "user",
+        items,
+        requiredBy,
+        plugins: [...touched].sort(),
+        ...(recordChanges ? { recordChanges } : {}),
+        ...(staleRecords.length ? { missingRecords: staleRecords.length } : {}),
+        ...(Object.keys(targetDirs).length ? { targetDirs } : {}),
+      }, null, 2) + "\n");
+      return;
+    }
+    const name = names[0];
+    const wasAgent = kindOf.get(name) === "agent" || kindOf.get(name) === "skill+agent";
+    const wasSkill = kindOf.get(name) === "skill" || kindOf.get(name) === "skill+agent";
+    const it = items[0];
     process.stdout.write(JSON.stringify({
       dryRun: true,
       scope: "user",
       name,
-      paths,
-      ...(leftInPlace.length ? { leftInPlace } : {}),
+      paths: it ? it.paths : [],
+      ...(it && it.leftInPlace.length ? { leftInPlace: it.leftInPlace } : {}),
       manifest: prev && { path: USER_MANIFEST, agents: wasAgent, skills: wasSkill, entry: prev.entries?.[name] ?? null },
-      ...(pluginsRemain.length ? { pluginsRemain } : {}),
+      // backupOf/targetDirs: setup.sh's uninstall backup consumes these for
+      // BOTH shapes — a single name recorded at another target must be backed
+      // up there too, never deleted un-backed (#816)
+      ...(it && Object.keys(it.backupOf).length ? { backupOf: it.backupOf } : {}),
+      ...(Object.keys(targetDirs).length ? { targetDirs } : {}),
+      ...(it && it.pluginsRemain?.length ? { pluginsRemain: it.pluginsRemain } : {}),
+      ...(touched.size ? { plugins: [...touched].sort() } : {}),
+      ...(recordChanges ? { recordChanges } : {}),
+      ...(name === MISSING_NAME && staleRecords.length ? { missingRecords: staleRecords.length, note: `${staleRecords.length} record(s) have no files left at any recorded target` } : {}),
+      ...(unknown.length ? { unknownNames: [...unknown] } : {}),
       ...(note ? { note } : {}),
     }, null, 2) + "\n");
     return;
@@ -1746,14 +1905,31 @@ async function cmdRemove(args, opts) {
     if (!prev) console.log("(for entries installed before #379's manifest tracking, run `opencode-skill update` once to adopt them)");
     return;
   }
-  for (const p of paths) await rm(p, { recursive: true, force: true });
-  prev.agents = (prev.agents || []).filter((a) => a !== name);
-  prev.skills = (prev.skills || []).filter((s) => s !== name);
-  if (prev.entries) delete prev.entries[name];
+  // execute: every path below was validated, classified and backed up by the
+  // caller's contract — delete exactly these, then rewrite the manifest once.
+  for (const it of items) {
+    for (const p of it.paths) await rm(p, { recursive: true, force: true });
+    if (it.kind === "missing") continue;
+    console.log(`removed '${it.name}' from user scope.`);
+    for (const p of it.leftInPlace) console.log(`left in place (not installed by this tool): ${p}`);
+    for (const p of it.configLeftInPlace || []) console.log(`left in place (user-editable config): ${p}`);
+    for (const p of it.companionsKept || []) console.log(`kept (still needed by a remaining item): ${p}`);
+    if (it.pluginsRemain?.length) console.log(`note: shipped plugin artifacts remain (${it.pluginsRemain.join(", ")}).`);
+  }
+  const gone = new Set(names);
+  for (const n of staleRecords) gone.add(n);
+  prev.agents = (prev.agents || []).filter((a) => !gone.has(a));
+  prev.skills = (prev.skills || []).filter((s) => !gone.has(s));
+  if (prev.entries) for (const n of gone) delete prev.entries[n];
+  if (prev.plugins) {
+    const artifacts = new Set();
+    for (const it of items) if (it.kind === "plugin") { artifacts.add(it.name); for (const c of it.companionsRemoved || []) artifacts.add(c); }
+    for (const n of staleRecords) if (inventory.missing.plugins.includes(n)) artifacts.add(n);
+    prev.plugins = prev.plugins.filter((a) => !artifacts.has(a));
+  }
   await writeFile(USER_MANIFEST, JSON.stringify(prev, null, 2) + "\n", "utf8");
-  console.log(`removed '${name}' from user scope.`);
-  for (const p of leftInPlace) console.log(`left in place (not installed by this tool): ${p}`);
-  if (pluginsRemain.length) console.log(`note: shipped plugin artifacts remain (${pluginsRemain.join(", ")}).`);
+  if (staleRecords.length)
+    console.log(`cleared ${staleRecords.length} record(s) whose files were already gone.`);
 }
 
 // ─────────────────────────── update (#379) ──────────────────────────────
@@ -2069,14 +2245,14 @@ async function main() {  const opts = parseArgs(process.argv.slice(2));
   }
   if (opts.rest[0] === "add") { await cmdAdd(opts.rest.slice(1), opts, reg, depMap); return; }
   if (opts.rest[0] === "update") { await cmdUpdate(opts.rest.slice(1), opts); return; }
-  if (opts.rest[0] === "remove") { await cmdRemove(opts.rest.slice(1), opts); return; }
-  if (opts.rest[0] === "rm") { await cmdRemove(opts.rest.slice(1), opts); return; }
+  if (opts.rest[0] === "remove") { await cmdRemove(opts.rest.slice(1), opts, reg, depMap); return; }
+  if (opts.rest[0] === "rm") { await cmdRemove(opts.rest.slice(1), opts, reg, depMap); return; }
   if (opts.rest[0] === "prune") { await cmdPrune(opts.rest.slice(1), opts); return; }
 
   // read modes
   if (opts.rest[0] === "list" || opts.rest[0] === "ls") {
     const what = opts.rest[1];
-    if (!what) die("list: specify a category — agents|skills|categories|mcps|presets|installed (e.g. 'opencode-skill list skills')", 2);
+    if (!what) die("list: specify a category — agents|skills|categories|mcps|presets|installed|removable (e.g. 'opencode-skill list skills')", 2);
     cmdList(what, reg, opts);
     return;
   }
@@ -2209,14 +2385,15 @@ USAGE
   opencode-skill add <name> --project [dir]    install to project (agents/config .opencode/, skills .agents/skills/)
   opencode-skill add --all --yes               install the full catalog (user scope)
   opencode-skill update [--prune]              re-copy manifest entries whose source changed
-  opencode-skill remove <name>                 remove a user-scope install
-  opencode-skill rm <name>                     alias for remove
-  opencode-skill list <what>                   alias for --list (agents|skills|categories|mcps|presets)
+  opencode-skill remove <name...>              remove user-scope installs (several names, space/comma separated)
+  opencode-skill rm <name...>                  alias for remove; name 'missing' clears records whose files are gone
+  opencode-skill list <what>                   alias for --list (agents|skills|categories|mcps|presets|removable)
   opencode-skill --list agents [--category X]      list agents (JSON)
   opencode-skill --list skills [--category X]      list skills (JSON)
   opencode-skill --list categories                 list categories + counts
   opencode-skill --list mcps                       list MCP servers
   opencode-skill --list presets                    list presets
+  opencode-skill --list removable                  removable inventory for the uninstall picker (JSON, read-only)
   opencode-skill --describe <name>                 full agent/skill entry + deps
   opencode-skill --expand <preset>                 full resolved install set
   opencode-skill --project <dir> --preset <p> --yes       install a preset (project scope)

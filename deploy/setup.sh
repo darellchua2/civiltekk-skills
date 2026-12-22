@@ -31,6 +31,9 @@
 #   ./setup.sh --update           Update OpenCode CLI to latest version
 #   ./setup.sh --rollback [TARGET]  Restore ~/.config/opencode/ from a previous backup
 #                                   TARGET: TIMESTAMP | VERSION | latest | list
+#   ./setup.sh --uninstall [NAMES]  Uninstall installer-added skills/agents/plugins
+#                                   NAMES: comma/space-separated items (a,b); omitted
+#                                   opens the picker (TTY only). Backs up first.
 #
 # OPTIONS:
 #   -h, --help          Show detailed help with all options and examples
@@ -44,6 +47,7 @@
 #   -S, --schedule-update <schedule>  Set update schedule: daily|weekly|monthly|manual
 #   -C, --check-update  Check for available updates without installing
 #   --rollback [TARGET] Restore from previous backup (see SETUP MODES above)
+#   --uninstall [NAMES] Uninstall installer-added items (see SETUP MODES above)
 #   --no-zip-backup     Skip zip archive creation after flat-file backup
 #
 # REQUIREMENTS (for full setup):
@@ -362,6 +366,12 @@ NO_TUI=false               # --no-tui (hide the guided-setup wizard option in th
 # Rollback mode (set by --rollback)
 ROLLBACK_MODE=false
 ROLLBACK_TARGET=""
+# Uninstall mode (#816, set by --uninstall / `uninstall` subcommand / menu 7)
+UNINSTALL_MODE=false
+UNINSTALL_ITEMS=""         # optional comma/space-separated item names
+UNINSTALL_COMPLETED=false  # set by uninstall_items only when items were removed
+UNINSTALL_BACKUP_DIR=""    # set by create_uninstall_backup (never captured via $( ))
+PRE_ROLLBACK_BACKUP_DIR="" # set by create_pre_rollback_backup (never captured via $( ))
 # Zip backup toggle (default on; --no-zip-backup disables)
 ZIP_BACKUP=true
 # v2.0 model-resolution flags
@@ -634,10 +644,19 @@ USAGE:
                           Windows .exe; no AppImage)
 
   SUBCOMMANDS (aliases over the flags):
-    install | update | rollback | peonping | plan | check-catalog
+    install | update | rollback | uninstall | peonping | plan | check-catalog
 
   --select                Pick skills/agents/packs/plugins per item   Custom
                           (interactive picker; emits a deploy plan)  deploys
+
+  --uninstall [NAMES]     Remove installer-added skills, agents and   Uninstall
+                          plugins. NAMES: comma/space separated
+                          (a,b) or omitted for the interactive
+                          picker. Confirms with default no, takes a
+                          full backup, warns when a remaining item
+                          needs a selected one. Combine with --dry-run
+                          to preview, --yes to skip the prompt
+                          (names required).
 
   --check-catalog         Compare provider-models.json with the live  Model-pin
                           models.dev catalog (warnings only)     maintenance
@@ -670,6 +689,7 @@ USAGE:
                           is only consumed together with --select)
     --check-catalog       Warn if provider model pins drifted from models.dev
     --rollback [TARGET]   Restore from previous backup (see SETUP MODES above)
+    --uninstall [NAMES]   Uninstall installer-added items (see SETUP MODES above)
 
   UPDATE MANAGEMENT:
     -A, --enable-auto-update      (removed) schedule updates externally, e.g. cron
@@ -983,6 +1003,18 @@ parse_arguments() {
                     shift
                 fi
                 ;;
+            --uninstall)
+                UNINSTALL_MODE=true
+                # Optional positional: comma/space-separated item names. Any
+                # -* token is a FLAG, never a name (--uninstall -y must not
+                # eat -y as an item called "-y").
+                if [ -n "${2:-}" ] && [[ "$2" != -* ]]; then
+                    UNINSTALL_ITEMS="$2"
+                    shift 2
+                else
+                    shift
+                fi
+                ;;
             --no-zip-backup)
                 ZIP_BACKUP=false
                 shift
@@ -1086,6 +1118,14 @@ parse_arguments() {
                     shift
                 fi
                 ;;
+            uninstall)
+                UNINSTALL_MODE=true
+                shift
+                if [ $# -gt 0 ] && [[ "$1" != -* ]]; then
+                    UNINSTALL_ITEMS="$1"
+                    shift
+                fi
+                ;;
             peonping)
                 PEONPING_ONLY=true
                 shift
@@ -1139,16 +1179,35 @@ parse_menu_selection() {
                 MENU_BASE="$token"
                 ;;
             4)
-                if [ -n "$MENU_BASE" ]; then
+                if [ -n "$MENU_BASE" ] || [ "$MENU_ADDON_PEONPING" = true ] || [ "$MENU_ADDON_SELECT" = true ]; then
                     log_error "Menu pick '$pick': option 4 (update CLI) runs alone - combine nothing with it."
                     return 1
                 fi
                 MENU_BASE="4"
                 ;;
-            5) MENU_ADDON_PEONPING=true ;;
-            6) MENU_ADDON_SELECT=true ;;
+            7)
+                if [ -n "$MENU_BASE" ] || [ "$MENU_ADDON_PEONPING" = true ] || [ "$MENU_ADDON_SELECT" = true ]; then
+                    log_error "Menu pick '$pick': option 7 (uninstall items) runs alone - combine nothing with it."
+                    return 1
+                fi
+                MENU_BASE="7"
+                ;;
+            5)
+                if [ "$MENU_BASE" = "4" ] || [ "$MENU_BASE" = "7" ]; then
+                    log_error "Menu pick '$pick': option ${MENU_BASE} runs alone - combine nothing with it."
+                    return 1
+                fi
+                MENU_ADDON_PEONPING=true
+                ;;
+            6)
+                if [ "$MENU_BASE" = "4" ] || [ "$MENU_BASE" = "7" ]; then
+                    log_error "Menu pick '$pick': option ${MENU_BASE} runs alone - combine nothing with it."
+                    return 1
+                fi
+                MENU_ADDON_SELECT=true
+                ;;
             *)
-                log_error "Menu pick '$pick': unknown option '${token}'. Bases: 0 guided (TUI), 1 quick, 2 skills-only, 3 full, 4 update. Add-ons: 5 peonping, 6 select-items."
+                log_error "Menu pick '$pick': unknown option '${token}'. Bases: 0 guided (TUI), 1 quick, 2 skills-only, 3 full, 4 update, 7 uninstall. Add-ons: 5 peonping, 6 select-items."
                 return 1
                 ;;
         esac
@@ -1248,6 +1307,7 @@ validate_mode_conflicts() {
     [ "$MODELS_ONLY" = true ] && modes+=("--models-only")
     [ "$MIGRATE_ONLY" = true ] && modes+=("--migrate")
     [ "$ROLLBACK_MODE" = true ] && modes+=("--rollback")
+    [ "$UNINSTALL_MODE" = true ] && modes+=("--uninstall")
     [ "$CHECK_UPDATE_ONLY" = true ] && modes+=("--check-update")
     [ "$CHECK_CATALOG_ONLY" = true ] && modes+=("--check-catalog")
     [ "$PEONPING_ONLY" = true ] && modes+=("--peonping")
@@ -1290,6 +1350,7 @@ validate_mode_conflicts() {
         [ "$MODELS_ONLY" = true ] && packless+=("--models-only")
         [ "$MIGRATE_ONLY" = true ] && packless+=("--migrate")
         [ "$ROLLBACK_MODE" = true ] && packless+=("--rollback")
+        [ "$UNINSTALL_MODE" = true ] && packless+=("--uninstall")
         [ "$CHECK_UPDATE_ONLY" = true ] && packless+=("--check-update")
         [ "$CHECK_CATALOG_ONLY" = true ] && packless+=("--check-catalog")
         [ "$PEONPING_ONLY" = true ] && packless+=("--peonping")
@@ -1706,6 +1767,15 @@ resolve_backup_target() {
                 echo "$candidate"
                 return 0
             fi
+            # same-second collision suffixes from create_uninstall_backup
+            local n
+            for n in 1 2 3 4 5 6 7 8 9; do
+                candidate="${HOME}/${prefix}${target}-${n}"
+                if [ -d "$candidate" ]; then
+                    echo "$candidate"
+                    return 0
+                fi
+            done
         done
         # Also accept zip-only backup
         for prefix in ".opencode-backup-" ".opencode-update-backup-" ".opencode-pre-rollback-backup-"; do
@@ -1863,6 +1933,48 @@ extract_backup_archive() {
     fi
 }
 
+# Restore a backed-up tree OVER a live dir. When the live dir is a symlink
+# (dotfiles setups), write through it into its target so the link survives;
+# a plain dir is replaced wholesale as before. The chain is resolved FULLY
+# (a link can point at another link), stale top-level entries in the real
+# target are cleared, and failures are RETURNED — a half-restored state must
+# make the rollback exit non-zero, never scroll past as success.
+restore_tree_over() {
+    local src="$1" dest="$2"
+    if [ -L "$dest" ]; then
+        # resolve the WHOLE chain: cd -P lands on the final directory, and
+        # the textual walk handles a chain whose target is gone (recreated
+        # below, like a single dangling link)
+        local resolved
+        resolved="$(cd "$dest" 2>/dev/null && pwd -P)" || resolved=""
+        if [ -n "$resolved" ] && [ -d "$resolved" ]; then
+            dest="$resolved"
+            find "$dest" -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null \
+                || { log_error "Rollback could not clear ${dest}"; return 1; }
+        else
+            local d="$dest" hop=0 target
+            while [ -L "$d" ] && [ "$hop" -lt 10 ]; do
+                target="$(readlink "$d")"
+                case "$target" in
+                    /*) d="$target" ;;
+                    *) d="$(dirname "$d")/$target" ;;
+                esac
+                hop=$((hop + 1))
+            done
+            dest="$d"
+            if [ -e "$dest" ] && ! rm -rf "$dest"; then
+                log_error "Rollback could not replace ${dest}"
+                return 1
+            fi
+        fi
+    else
+        rm -rf "$dest" || { log_error "Rollback could not replace ${dest}"; return 1; }
+    fi
+    mkdir -p "$dest" || { log_error "Rollback could not create ${dest}"; return 1; }
+    cp -R "$src/." "$dest/" || { log_error "Rollback could not restore into ${dest}"; return 1; }
+    return 0
+}
+
 # Restore files from a backup directory into $CONFIG_DIR.
 # Handles both backup layouts:
 #   - flat files (opencode.json, AGENTS.md) + subdirs (skills/, skills-backup/, agents-backup/)
@@ -1890,26 +2002,66 @@ restore_from_dir() {
         log_info "Restored: AGENTS.md"
     fi
 
-    # Restore skills — prefer "skills" over "skills-backup"
+    # Restore skills — prefer "skills" over "skills-backup". Through a
+    # symlinked skills dir the copy lands in the link's target (#816).
+    # Failures propagate: a half-restored state must fail the rollback.
     if [ -d "${src_dir}/skills" ]; then
-        rm -rf "$SKILLS_DIR"
-        cp -r "${src_dir}/skills" "$SKILLS_DIR"
+        restore_tree_over "${src_dir}/skills" "$SKILLS_DIR" || return 1
         log_info "Restored: skills/"
     elif [ -d "${src_dir}/skills-backup" ]; then
-        rm -rf "$SKILLS_DIR"
-        cp -r "${src_dir}/skills-backup" "$SKILLS_DIR"
+        restore_tree_over "${src_dir}/skills-backup" "$SKILLS_DIR" || return 1
         log_info "Restored: skills/ (from skills-backup/)"
     fi
 
-    # Restore agents
+    # Restore agents (same symlink-aware path)
     if [ -d "${src_dir}/agents" ]; then
-        rm -rf "$AGENTS_DEST_DIR"
-        cp -r "${src_dir}/agents" "$AGENTS_DEST_DIR"
+        restore_tree_over "${src_dir}/agents" "$AGENTS_DEST_DIR" || return 1
         log_info "Restored: agents/"
     elif [ -d "${src_dir}/agents-backup" ]; then
-        rm -rf "$AGENTS_DEST_DIR"
-        cp -r "${src_dir}/agents-backup" "$AGENTS_DEST_DIR"
+        restore_tree_over "${src_dir}/agents-backup" "$AGENTS_DEST_DIR" || return 1
         log_info "Restored: agents/ (from agents-backup/)"
+    fi
+
+    # Restore plugins — MERGE, never delete (#816): an uninstall backup must
+    # not take plugins a later deploy added back
+    if [ -d "${src_dir}/plugins" ]; then
+        mkdir -p "${CONFIG_DIR}/plugins"
+        cp -R "${src_dir}/plugins/." "${CONFIG_DIR}/plugins/"
+        log_info "Restored: plugins/ (merged)"
+    fi
+
+    # Restore the installer manifest (#816) — the glob loop below skips
+    # dotfiles, so the manifest needs its own arm
+    if [ -f "${src_dir}/.skill-manifest.json" ]; then
+        mkdir -p "$CONFIG_DIR"
+        cp -f "${src_dir}/.skill-manifest.json" "${CONFIG_DIR}/.skill-manifest.json"
+        log_info "Restored: .skill-manifest.json"
+    fi
+
+    # Restore copies from other tools' dirs (#816): other-targets/<target>/
+    # with .dest-agents / .dest-skills marker files recording the absolute
+    # destination (written from the installer's own TARGETS table)
+    if [ -d "${src_dir}/other-targets" ]; then
+        local tdir kind marker dest
+        for tdir in "${src_dir}/other-targets"/*; do
+            [ -d "$tdir" ] || continue
+            for kind in agents skills; do
+                [ -d "${tdir}/$kind" ] || continue
+                marker="${tdir}/.dest-${kind}"
+                if [ ! -f "$marker" ]; then
+                    log_warn "No destination marker for ${tdir}/$kind - skipped"
+                    continue
+                fi
+                dest=$(cat "$marker")
+                if [ -z "$dest" ]; then
+                    log_warn "Empty destination marker for ${tdir}/$kind - skipped"
+                    continue
+                fi
+                mkdir -p "$dest"
+                cp -R "${tdir}/$kind/." "$dest/"
+                log_info "Restored: ${kind} -> ${dest}"
+            done
+        done
     fi
 
     # Restore any other top-level files (*.json, *.md) that aren't opencode.json/AGENTS.md
@@ -1939,7 +2091,11 @@ create_pre_rollback_backup() {
     local ts
     ts=$(date +%Y%m%d_%H%M%S)
     local pre_dir="${HOME}/.opencode-pre-rollback-backup-${ts}"
-    mkdir -p "$pre_dir"
+    # same contract as create_uninstall_backup (#816 review): the path is
+    # returned through PRE_ROLLBACK_BACKUP_DIR — a $( ) capture would swallow
+    # these log lines
+    PRE_ROLLBACK_BACKUP_DIR="$pre_dir"
+    mkdir -p "$pre_dir" || { PRE_ROLLBACK_BACKUP_DIR=""; return 1; }
 
     log_info "Creating pre-rollback safety backup..."
 
@@ -1952,15 +2108,357 @@ create_pre_rollback_backup() {
     if [ -f "${CONFIG_DIR}/vibeguard.config.json" ]; then
         cp -f "${CONFIG_DIR}/vibeguard.config.json" "${pre_dir}/vibeguard.config.json"
     fi
+    # content copies (cp -R dir/.): a symlinked skills/agents dir must back
+    # up the files, not the link (same reasoning as create_uninstall_backup)
     if [ -d "$SKILLS_DIR" ]; then
-        cp -r "$SKILLS_DIR" "${pre_dir}/skills"
+        mkdir -p "${pre_dir}/skills"
+        cp -R "$SKILLS_DIR/." "${pre_dir}/skills/"
     fi
     if [ -d "$AGENTS_DEST_DIR" ]; then
-        cp -r "$AGENTS_DEST_DIR" "${pre_dir}/agents"
+        mkdir -p "${pre_dir}/agents"
+        cp -R "$AGENTS_DEST_DIR/." "${pre_dir}/agents/"
+    fi
+    # #816 review: rollback now also overwrites the manifest and merges
+    # plugins — save both so a rollback can itself be undone
+    if [ -f "${CONFIG_DIR}/.skill-manifest.json" ]; then
+        cp -f "${CONFIG_DIR}/.skill-manifest.json" "${pre_dir}/.skill-manifest.json"
+    fi
+    if [ -d "${CONFIG_DIR}/plugins" ]; then
+        mkdir -p "${pre_dir}/plugins"
+        cp -R "${CONFIG_DIR}/plugins/." "${pre_dir}/plugins/"
     fi
 
     log_success "Pre-rollback backup created: ${pre_dir}"
     echo "$pre_dir"
+}
+
+# Full uninstall backup (#816). Snapshot the WHOLE config in the existing
+# backup layout (skills/, agents/, opencode.json, AGENTS.md) plus plugins/
+# and .skill-manifest.json — restore_from_dir replaces skills/ and agents/
+# wholesale, so a partial backup would destroy the rest on rollback. Copies
+# outside CONFIG_DIR (other recorded targets, from the plan's backupOf map)
+# go under other-targets/<target>/ with .dest-* marker files for restore.
+# The path lands in UNINSTALL_BACKUP_DIR (never captured through $( ), which
+# would swallow the log lines). Every planned path is VERIFIED (-e/-L plus a
+# diff -r against its copy, opencode targets included) before the caller
+# removes anything — a log line is never trusted. The dir is created with
+# plain mkdir, so a same-second collision moves to a -N suffix --rollback
+# still resolves, and a failed run can only ever delete a dir it created.
+create_uninstall_backup() {
+    local plan_file="$1"
+    UNINSTALL_BACKUP_DIR=""
+    local ts bdir n
+    ts="$(date +%Y%m%d_%H%M%S)"
+    bdir="${HOME}/.opencode-backup-${ts}"
+    if ! mkdir "$bdir" 2>/dev/null; then
+        n=1
+        while [ -e "${HOME}/.opencode-backup-${ts}-${n}" ]; do
+            n=$((n + 1))
+        done
+        bdir="${HOME}/.opencode-backup-${ts}-${n}"
+        mkdir "$bdir" || { log_error "Cannot create backup dir: ${bdir}"; return 1; }
+        log_info "Backup name in use this second - using: $(basename "$bdir")"
+    fi
+    UNINSTALL_BACKUP_DIR="$bdir"
+    log_info "Creating uninstall backup: ${bdir}"
+
+    local ok=0
+    if [ -f "$CONFIG_FILE" ]; then
+        cp -f "$CONFIG_FILE" "$bdir/opencode.json" || ok=1
+    fi
+    if [ -f "${CONFIG_DIR}/AGENTS.md" ]; then
+        cp -f "${CONFIG_DIR}/AGENTS.md" "$bdir/AGENTS.md" || ok=1
+    fi
+    if [ -f "${CONFIG_DIR}/.skill-manifest.json" ]; then
+        cp -f "${CONFIG_DIR}/.skill-manifest.json" "$bdir/.skill-manifest.json" || ok=1
+    fi
+    # CONTENT copies, not `cp -r $dir $bdir/x`: a symlinked skills/agents/
+    # plugins dir (dotfiles setups) would back up the LINK, so the backup
+    # would lose the item the moment the link target dies. Inside the tree,
+    # links stay links (cp -R semantics).
+    if [ -d "$SKILLS_DIR" ]; then
+        mkdir -p "$bdir/skills"
+        cp -R "$SKILLS_DIR/." "$bdir/skills/" || ok=1
+    fi
+    if [ -d "$AGENTS_DEST_DIR" ]; then
+        mkdir -p "$bdir/agents"
+        cp -R "$AGENTS_DEST_DIR/." "$bdir/agents/" || ok=1
+    fi
+    if [ -d "${CONFIG_DIR}/plugins" ]; then
+        mkdir -p "$bdir/plugins"
+        cp -R "${CONFIG_DIR}/plugins/." "$bdir/plugins/" || ok=1
+    fi
+
+    # Planned deletions outside the config snapshot (and dest markers).
+    # src<TAB>rel pairs — opencode-target pairs are VERIFY-only (they ride
+    # the wholesale snapshot above); other-target pairs are copied — then
+    # MARK<TAB>target<TAB>marker<TAB>destDir lines.
+    local pairs
+    pairs=$(node -e '
+        const p = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+        const items = p.items || (p.name ? [{ backupOf: p.backupOf || {} }] : []);
+        for (const it of items)
+            for (const [src, rel] of Object.entries(it.backupOf || {})) {
+                if (!rel.startsWith("other-targets/")) {
+                    console.log("VERIFY\t" + src + "\t" + rel);
+                    continue;
+                }
+                console.log(src + "\t" + rel);
+            }
+        for (const [t, dirs] of Object.entries(p.targetDirs || {})) {
+            if (dirs.agentsDir) console.log("MARK\t" + t + "\t.dest-agents\t" + dirs.agentsDir);
+            if (dirs.skillsDir) console.log("MARK\t" + t + "\t.dest-skills\t" + dirs.skillsDir);
+        }
+    ' "$plan_file") || ok=1
+
+    if [ "$ok" -eq 0 ]; then
+        local line src rel t marker dest
+        while IFS= read -r line; do
+            [ -z "$line" ] && continue
+            case "$line" in
+                MARK*)
+                    t="$(printf '%s' "$line" | cut -f2)"
+                    marker="$(printf '%s' "$line" | cut -f3)"
+                    dest="$(printf '%s' "$line" | cut -f4)"
+                    mkdir -p "$bdir/other-targets/$t" || { ok=1; break; }
+                    printf '%s' "$dest" > "$bdir/other-targets/$t/$marker" || { ok=1; break; }
+                    ;;
+                VERIFY*) continue ;;
+                *)
+                    src="${line%%$'\t'*}"
+                    rel="${line#*$'\t'}"
+                    mkdir -p "$bdir/$(dirname "$rel")" || { ok=1; break; }
+                    cp -r "$src" "$bdir/$rel" || { ok=1; break; }
+                    ;;
+            esac
+        done <<< "$pairs"
+
+        # Verify EVERY planned path (opencode targets included): the copy
+        # must exist (-e or -L) and match its source (diff -r). A symlink
+        # planned path is verified as the same link (same readlink target).
+        if [ "$ok" -eq 0 ]; then
+            while IFS= read -r line; do
+                [ -z "$line" ] && continue
+                case "$line" in MARK*) continue ;; esac
+                case "$line" in VERIFY*) line="${line#VERIFY$'\t'}" ;; esac
+                src="$(printf '%s' "$line" | cut -f1)"
+                rel="$(printf '%s' "$line" | cut -f2)"
+                if [ -L "$src" ]; then
+                    if [ ! -L "$bdir/$rel" ] || [ "$(readlink "$src")" != "$(readlink "$bdir/$rel")" ]; then
+                        log_error "Backup verification failed (symlink mismatch): $rel"
+                        ok=1
+                        break
+                    fi
+                elif [ -e "$src" ] || [ -L "$src" ]; then
+                    if [ ! -e "$bdir/$rel" ] && [ ! -L "$bdir/$rel" ]; then
+                        log_error "Backup verification failed (missing): $rel"
+                        ok=1
+                        break
+                    fi
+                    if ! diff -r "$src" "$bdir/$rel" >/dev/null 2>&1; then
+                        log_error "Backup verification failed (content differs): $rel"
+                        ok=1
+                        break
+                    fi
+                fi
+            done <<< "$pairs"
+        fi
+        if [ "$ok" -eq 0 ]; then
+            [ -f "$CONFIG_FILE" ] && [ ! -f "$bdir/opencode.json" ] && ok=1
+            [ -f "${CONFIG_DIR}/.skill-manifest.json" ] && [ ! -f "$bdir/.skill-manifest.json" ] && ok=1
+            [ -d "$SKILLS_DIR" ] && { [ ! -d "$bdir/skills" ] && ! [ -L "$bdir/skills" ]; } && ok=1
+            [ -d "$AGENTS_DEST_DIR" ] && { [ ! -d "$bdir/agents" ] && ! [ -L "$bdir/agents" ]; } && ok=1
+        fi
+    fi
+
+    if [ "$ok" -ne 0 ]; then
+        # plain mkdir above means this dir is OURS — removing it can never
+        # destroy an earlier backup
+        rm -rf "$bdir"
+        UNINSTALL_BACKUP_DIR=""
+        return 1
+    fi
+    log_success "Uninstall backup verified: ${bdir}"
+    return 0
+}
+
+# Uninstall items (#816). Flow: resolve names (argument, else picker on a
+# TTY, else error) -> show plan + warnings -> stop under --dry-run -> confirm
+# (default NO) -> back up -> remove -> report. prompt_yes_no returns the
+# default under --yes, so AUTO_ACCEPT is handled explicitly: --yes with
+# explicit names proceeds; --yes WITHOUT names is an error, never "everything".
+uninstall_items() {
+    UNINSTALL_COMPLETED=false
+    local names_args=()
+    local picker_tmp plan_tmp token
+    if [ -n "$UNINSTALL_ITEMS" ]; then
+        # Split WITHOUT globbing (read -r -a; bash 3.2 — no mapfile): a bare
+        # '*' or '../x' must arrive as a literal token, never as an expansion
+        # of the live directory. Adjacent separators yield empty tokens,
+        # dropped below.
+        local raw=()
+        IFS=', ' read -r -a raw <<< "$UNINSTALL_ITEMS" || true
+        if [ "${#raw[@]}" -gt 0 ]; then
+            for token in "${raw[@]}"; do
+                [ -n "$token" ] && names_args+=("$token")
+            done
+        fi
+    elif [ "$AUTO_ACCEPT" = true ]; then
+        log_error "--uninstall without names removes nothing: --yes never means 'everything'. Pass names: --uninstall a,b"
+        return 1
+    elif [ -t 0 ] && [ -t 1 ]; then
+        picker_tmp="$(mktemp "${TMPDIR:-/tmp}/opencode-uninstall.XXXXXX")"
+        local picker_rc=0
+        node "$TUI_SCRIPT" select-uninstall --out "$picker_tmp" || picker_rc=$?
+        # the picker's exit codes are a contract: 0 = selection written,
+        # 1/2 = cancelled or no TTY (report a cancel), 3 = load error
+        # (corrupt/unreadable manifest — an ERROR, never a cancel)
+        if [ "$picker_rc" = "3" ]; then
+            rm -f "$picker_tmp"
+            log_error "Uninstall picker could not load the install state - nothing was removed. See the error above."
+            return 1
+        elif [ "$picker_rc" -ne 0 ]; then
+            rm -f "$picker_tmp"
+            log_info "Uninstall cancelled - nothing removed"
+            return 0
+        fi
+        # picker output: newline-separated read -r — no globbing, no word
+        # splitting. One clear line on failure, never a node stack trace.
+        local pick_list
+        if ! pick_list="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).join("\n"))' "$picker_tmp" 2>/dev/null)"; then
+            rm -f "$picker_tmp"
+            log_error "Uninstall picker output unreadable - nothing was removed."
+            return 1
+        fi
+        while IFS= read -r token; do
+            [ -n "$token" ] && names_args+=("$token")
+        done <<< "$pick_list"
+        rm -f "$picker_tmp"
+    else
+        log_error "--uninstall needs item names (no TTY for the picker). Use: --uninstall a,b"
+        return 1
+    fi
+    if [ "${#names_args[@]}" -eq 0 ]; then
+        log_error "No items named - nothing to uninstall."
+        return 1
+    fi
+    # Validate BEFORE node, same allowlist as the installer: a token that
+    # looks like a flag (--dry-run, -y) must never reach init.mjs at all.
+    for token in "${names_args[@]}"; do
+        if [[ ! "$token" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || [[ "$token" == *..* ]]; then
+            log_error "--uninstall: refusing invalid item name '$token' (bare catalog identifiers only: letters, digits, dot, dash, underscore)."
+            return 1
+        fi
+    done
+    # deduplicate (a,a removes once and reports once)
+    if [ "${#names_args[@]}" -gt 1 ]; then
+        local deduped=() seen=" "
+        for token in "${names_args[@]}"; do
+            case "$seen" in
+                *" $token "*) ;;
+                *) deduped+=("$token"); seen="$seen$token " ;;
+            esac
+        done
+        names_args=("${deduped[@]}")
+    fi
+
+    # Plan (read-only). The dry-run JSON carries per-item paths, requiredBy
+    # warnings, and the backupOf/targetDirs map the backup consumes.
+    plan_tmp="$(mktemp "${TMPDIR:-/tmp}/opencode-uninstall-plan.XXXXXX")"
+    if ! node "${INSTALLER_DIR}/init.mjs" remove "${names_args[@]}" --dry-run >"$plan_tmp"; then
+        rm -f "$plan_tmp"
+        log_error "Uninstall plan failed - nothing was removed."
+        return 1
+    fi
+
+    log_info "Uninstall plan:"
+    node -e '
+        const p = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+        // single-name dry runs keep their legacy shape (no items key)
+        const items = p.items || (p.name ? [{ name: p.name, kind: "item", paths: p.paths || [], leftInPlace: p.leftInPlace || [] }] : []);
+        for (const it of items) {
+            const tag = (p.unknownNames || []).includes(it.name)
+                ? "not installed by this tool"
+                : ((it.paths || []).length ? "" : "record only, no files left");
+            console.log("  " + it.name + " (" + it.kind + ")" + (tag ? " — " + tag : ""));
+            for (const lp of it.leftInPlace || []) console.log("    left in place (not installed by this tool): " + lp);
+        }
+        for (const [name, owners] of Object.entries(p.requiredBy || {}))
+            for (const o of owners) console.log("  warning: " + name + " is needed by " + o);
+        if (p.missingRecords) console.log("  " + p.missingRecords + " record(s) whose files are already gone will be cleared");
+        for (const pl of p.plugins || []) console.log("  plugin artifact: " + pl);
+        if (p.note) console.log("  note: " + p.note);
+    ' "$plan_tmp" || { rm -f "$plan_tmp"; log_error "Uninstall plan unreadable - nothing was removed."; return 1; }
+
+    # Decisions come from EXPLICIT plan fields (never from parsing notes):
+    # unknownNames > 0 -> the named item is not installer-owned -> refuse
+    # non-zero; WORK=0 -> nothing would change (no files, no records).
+    local f_unknown=0 f_work=0 f_plugins=0 line
+    while IFS= read -r line; do
+        case "$line" in
+            UNKNOWN=*) f_unknown="${line#UNKNOWN=}" ;;
+            WORK=*) f_work="${line#WORK=}" ;;
+            PLUGINS=*) f_plugins="${line#PLUGINS=}" ;;
+        esac
+    done <<< "$(node -e '
+        const p = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+        const items = p.items || (p.name ? [{ paths: p.paths || [] }] : []);
+        const work = items.some((it) => (it.paths || []).length)
+            || (p.recordChanges || 0) > 0 || (p.missingRecords || 0) > 0;
+        console.log("UNKNOWN=" + ((p.unknownNames || []).length));
+        console.log("WORK=" + (work ? 1 : 0));
+        console.log("PLUGINS=" + ((p.plugins || []).length));
+    ' "$plan_tmp")"
+    if [ "$f_unknown" != "0" ]; then
+        rm -f "$plan_tmp"
+        log_error "Nothing removed: '${names_args[*]}' is not owned by this installer (no manifest record)."
+        return 1
+    fi
+    if [ "$f_work" != "1" ]; then
+        rm -f "$plan_tmp"
+        log_info "Nothing to remove (no files and no records for the named items) - nothing was removed."
+        return 0
+    fi
+
+    if [ "$DRY_RUN" = true ]; then
+        echo "[DRY-RUN] Would remove the items above; backup + removal skipped."
+        rm -f "$plan_tmp"
+        return 0
+    fi
+
+    if [ "$AUTO_ACCEPT" != true ]; then
+        if ! prompt_yes_no "Proceed with uninstall?" "n"; then
+            log_info "Uninstall cancelled - nothing removed"
+            rm -f "$plan_tmp"
+            return 0
+        fi
+    fi
+
+    create_uninstall_backup "$plan_tmp" || {
+        log_error "Backup failed - nothing was removed."
+        rm -f "$plan_tmp"
+        return 1
+    }
+    local backup_dir="${UNINSTALL_BACKUP_DIR}"
+    local backup_ts
+    backup_ts="$(basename "$backup_dir" | sed 's/^\.opencode-backup-//')"
+
+    if ! node "${INSTALLER_DIR}/init.mjs" remove "${names_args[@]}"; then
+        log_error "Uninstall FAILED partway - some items may be removed."
+        log_error "Restore everything with: ./setup.sh --rollback ${backup_ts}"
+        log_error "The backup is kept at: ${backup_dir}"
+        rm -f "$plan_tmp"
+        return 1
+    fi
+    rm -f "$plan_tmp"
+    UNINSTALL_COMPLETED=true
+    log_success "Uninstalled: ${names_args[*]}"
+    log_info "Verified backup at: ${backup_dir}"
+    log_info "Rollback anytime with: ./setup.sh --rollback ${backup_ts}"
+    if [ "$f_plugins" != "0" ]; then
+        log_info "Note: plugins install by default - a normal setup run puts them back."
+    fi
+    return 0
 }
 
 # Rollback: restore ~/.config/opencode/ from a previous backup.
@@ -2057,8 +2555,8 @@ rollback() {
     fi
 
     # STEP 1: Safety backup (always — even with --yes)
-    local pre_dir
-    pre_dir=$(create_pre_rollback_backup)
+    create_pre_rollback_backup || { log_error "Pre-rollback backup failed - aborting the rollback"; return 1; }
+    local pre_dir="${PRE_ROLLBACK_BACKUP_DIR}"
 
     # STEP 2: Resolve src_dir (extract zip if needed)
     local src_dir="$backup_path"
@@ -2080,7 +2578,11 @@ rollback() {
     # STEP 3: Restore
     log_info "Restoring files to ${CONFIG_DIR}/..."
     mkdir -p "$CONFIG_DIR"
-    restore_from_dir "$src_dir"
+    if ! restore_from_dir "$src_dir"; then
+        log_error "Restore FAILED - your config may be partially restored."
+        log_error "The backup is kept at: ${backup_path} — re-run: ./setup.sh --rollback ${ROLLBACK_TARGET:-latest}"
+        return 1
+    fi
 
     # Cleanup temp dir
     if [ -n "$extracted_tmp" ]; then
@@ -4319,6 +4821,11 @@ build_plan() {
     if [ "$ROLLBACK_MODE" = true ]; then
         PLAN_MODE="rollback"
         PLAN_STEPS+=("true|rollback|Restore from backup|rollback")
+    elif [ "$UNINSTALL_MODE" = true ]; then
+        # #816: uninstall is its own undo mode — no deploy steps, no install
+        # epilogue. setup.sh owns backup + confirm; init.mjs removes.
+        PLAN_MODE="uninstall"
+        PLAN_STEPS+=("true|uninstall|Uninstall selected items|uninstall_items")
     elif [ "$UPDATE_ONLY" = true ]; then
         PLAN_MODE="update"
         PLAN_STEPS+=("true|update-cli|Update opencode CLI|update_opencode_cli")
@@ -5851,11 +6358,12 @@ main() {
             echo "  4) Update OpenCode CLI only"
             echo "  5) Install PeonPing (sound notifications)            [add-on]"
             echo "  6) Select items to deploy (skills/agents/packs/plugins) [add-on]"
+            echo "  7) Uninstall items (skills/agents/plugins)          [standalone]"
             echo ""
             if [ "$NO_TUI" = true ]; then
-                echo "  Pick ONE base (1-4, or standalone 4) plus any add-ons, e.g. 2,6 or 3,5,6"
+                echo "  Pick ONE base (1-3, or 4 or 7 on their own) plus any add-ons, e.g. 2,6 or 3,5,6"
             else
-                echo "  Pick ONE base (0-4, or standalone 4) plus any add-ons, e.g. 2,6 or 3,5,6"
+                echo "  Pick ONE base (0-3, or 4 or 7 on their own) plus any add-ons, e.g. 2,6 or 3,5,6"
             fi
             echo ""
 
@@ -5900,6 +6408,11 @@ main() {
                     echo ""
                     log_info "Update OpenCode CLI only"
                     UPDATE_ONLY=true
+                    ;;
+                7)
+                    echo ""
+                    log_info "Uninstall items (skills / agents / plugins)"
+                    UNINSTALL_MODE=true
                     ;;
             esac
             if [ "$MENU_ADDON_PEONPING" = true ]; then
@@ -5953,6 +6466,13 @@ main() {
             list-items) echo ""; echo "Catalog dump complete!";;
             save-preset) echo ""; echo "Preset saved!";;
             peonping)     echo ""; echo "PeonPing setup complete!";;
+            uninstall)
+                # truthful completion: only when items were actually removed
+                # (not after a cancel, a dry run, or a nothing-to-remove)
+                if [ "$UNINSTALL_COMPLETED" = true ]; then
+                    echo ""; echo "Uninstall complete!"
+                fi
+                ;;
             desktop)      echo ""; echo "Desktop install complete!";;
             doctor)       echo ""; echo "Doctor report complete!";;
         esac

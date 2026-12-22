@@ -68,6 +68,28 @@ export const B = (s) => `\x1b[1m${s}\x1b[0m`;
 export const DIM = (s) => `\x1b[2m${s}\x1b[0m`;
 export const CY = (s) => `\x1b[36m${s}\x1b[0m`;
 
+// Window arithmetic for the list primitives (pure, exported for tests):
+// keep the cursor inside a `rows`-high slice of the list. A list at or under
+// `rows` renders in full from the top — short lists draw exactly as before.
+export function selectWindow(total, cursor, rows) {
+  const r = Math.max(1, Math.trunc(rows) || 1);
+  if (total <= r) return { start: 0, end: Math.max(0, total) };
+  const start = Math.max(0, Math.min(cursor - r + 1, total - r));
+  return { start, end: start + r };
+}
+
+// Row truncation (pure, exported for tests): clip a row's VISIBLE text to
+// the terminal width with a trailing "…". Text that fits is returned
+// byte-identical — callers truncate BEFORE colouring, because ANSI codes
+// are invisible but the redraw counts one line per row and a wrapped line
+// corrupts the screen.
+export function truncateText(text, width) {
+  const t = String(text);
+  const w = Math.max(1, Math.trunc(width) || 1);
+  if (t.length <= w) return t;
+  return t.slice(0, Math.max(0, w - 1)) + "…";
+}
+
 export async function singleSelect(title, options, defaultIdx = 0) {
   // options: [{label, value, hint?}]
   if (!isTTY()) return { aborted: true, nonTty: true };
@@ -126,13 +148,23 @@ export async function multiSelect(title, options) {
   const render = () => {
     if (lineCount) clearN(lineCount + 1);
     const lines = [B(title), ""];
-    options.forEach((o, i) => {
+    // scrolling window (#816): drawing every row corrupts the screen once the
+    // list is taller than the terminal (100+ catalog items)
+    const rows = Math.max(3, (process.stdout.rows || 24) - 5); // room for title, hint, chrome
+    const { start, end } = selectWindow(options.length, idx, rows);
+    // truncate to the terminal width BEFORE colouring (#816 review): long
+    // "(needed by …)" labels would wrap and the redraw (one line per row)
+    // would smear the screen. Fitting rows render byte-identical to before.
+    const width = process.stdout.columns || 80;
+    for (let i = start; i < end; i++) {
+      const o = options[i];
       const sel = i === idx;
       const mark = sel ? CY("❯") : " ";
       const box = checked[i] ? `${CY(o.locked ? "🔒" : "◉")}` : "◯";
-      const label = sel ? CY(o.label) : DIM(o.label);
-      lines.push(`  ${mark} ${box} ${label}`);
-    });
+      const label = truncateText(o.label, Math.max(1, width - 6));
+      lines.push(`  ${mark} ${box} ${sel ? CY(label) : DIM(label)}`);
+    }
+    if (start > 0 || end < options.length) lines.push(DIM(`  … ${start + 1}-${end} of ${options.length}`));
     lines.push("", DIM("  ↑/↓ navigate · Space toggle · a all · Enter done · Esc cancel"));
     const text = lines.join("\n") + "\n";
     lineCount = text.split("\n").length - 1;

@@ -78,7 +78,9 @@ SETUP_PS1="deploy/setup.ps1"
 @test "help_documents_subcommands_and_new_flags" {
   run bash "$SETUP_SH" --help
   [ "$status" -eq 0 ]
-  [[ "$output" == *"install | update | rollback | peonping | plan | check-catalog"* ]]
+  # #816 adds the uninstall subcommand to the alias line
+  [[ "$output" == *"install | update | rollback | uninstall | peonping | plan | check-catalog"* ]]
+  [[ "$output" == *"--uninstall [NAMES]"* ]]
   [[ "$output" == *"--list-items"* ]]
   [[ "$output" == *"--save-preset"* ]]
 }
