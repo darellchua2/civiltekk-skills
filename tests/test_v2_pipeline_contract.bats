@@ -606,3 +606,17 @@ plan_template() {
   [ "$status" -eq 0 ]
   rm -f "$flat_file"
 }
+
+@test "pipeline: Guarantees stay router-resident (review restore, 2026-12-22)" {
+  # The routerize dropped the monolith's Guarantees section while the commit
+  # body and PLAN AC-3 claimed it resident; phrase pins protect pinned
+  # content only, so the restored block carries one pin per bullet —
+  # unpinned sections are exactly what a compression pass can silently drop.
+  local wp=skills/worktree-pipeline-skill/SKILL.md
+  run grep -c "never checked out on a feat branch" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "No standalone tick/progress commits" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+  run grep -c "hub-and-spoke from the primary session" "$wp"
+  [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
+}

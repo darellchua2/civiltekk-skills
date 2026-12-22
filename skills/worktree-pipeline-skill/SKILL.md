@@ -15,11 +15,11 @@ category: Git/Workflow
 ## What I do
 
 I run the **full ticket-to-merged-PR pipeline**, one ticket at a time, each
-in its own **git worktree**. I own sequencing, worktree lifecycle,
-re-validation, and PLAN authoring; per-step mechanics live in
-`references/`, loaded on demand via the table — never preloaded. Invoke
-with `--dry-run` optional, `[base-branch]`, `<ticket-refs...>` —
-auto-triggers on "run the worktree pipeline …".
+in its own **git worktree** so the main working tree stays free. I own
+sequencing, worktree lifecycle, re-validation, and PLAN authoring; per-step
+mechanics live in `references/`, loaded on demand via the table — never
+preloaded. Invoke with `--dry-run` optional, `[base-branch]`,
+`<ticket-refs...>` — auto-triggers on "run the worktree pipeline …".
 
 **Arm selection (default inline)**: every invocation runs the **inline
 arm** — fully in-session, zero subagents — unless the **subagent arm is
@@ -135,6 +135,14 @@ serialized away from concurrent `git worktree add`.
   **deferred** at run end; `[goal:blocked]` pauses the implementation
   lane; watchers drain at boundaries.
 - **The final report waits** for watchers (30-min cap + 2 red-fix rounds).
+
+## Guarantees
+
+- The main working tree is never checked out on a feat branch.
+- No standalone tick/progress commits — PLAN updates ride the phase's
+  atomic commit (Step 8) or the review-fix commit (Step 9).
+- Delegation is hub-and-spoke from the primary session; delegates whose
+  cwd is the session checkout receive precomputed diffs.
 
 ## Return Contract
 

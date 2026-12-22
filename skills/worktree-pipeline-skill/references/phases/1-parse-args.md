@@ -79,17 +79,8 @@ Read-only: no writes, no branch/worktree/remote mutations.
 
 ## `blocked-by:` hold — parse-time pointer
 
-The `blocked-by:` check is a **hold, not skip**, evaluated at parse time:
-if a ticket's body names a blocker that is not yet merged (an open PR
-counts as unmerged), the ticket is held — reported held, kept in run
-order. Evaluation point: the Step 3 body fetch (dry-run predicts it
-earlier); a hold parks with whatever state exists — typically none, before
-branch/worktree/PLAN. The hold/resume mechanics — the
-notification-triggered re-entry at the first unexecuted step, the resume
-rebase (`--force-with-lease`, branch-exists condition), the 6f/10a
-overlap-hold contrast, and the deferred-at-run-end rule — single-home in
-the router execution model: a resume re-entering here must not treat the
-held ticket as skipped just because parsing completed. Resume rebases
-resolve conflicts per the rebase-conflict rule
-(`../rebase-conflict-rule.md`). (No tracker link traversal — body text
-only.)
+The `blocked-by:` check is a **hold, not skip**: a ticket whose body names
+a blocker that is not yet merged is held — never treated as skipped just
+because parsing completed. The hold/resume mechanics (auto-resume, resume
+rebase, 6f/10a contrast, deferred reporting) single-home in the router
+execution model.

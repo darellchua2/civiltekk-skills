@@ -7,7 +7,7 @@
 ## Acceptance Criteria
 - [x] Router body ≤ 8192 chars (`wc -c skills/worktree-pipeline-skill/SKILL.md`), weight line derived for the PR body
 - [x] Every `references/phases/*.md` + `references/rebase-conflict-rule.md` named by a router load-table row and carries WHEN + WHAT; no preload instruction anywhere
-- [x] Every-run contract resident in the router (arm selection + preflight, execution model, Worker brief verbatim, commit-gate summary, Failure Policy, Guarantees, Return Contract)
+- [ ] Every-run contract resident in the router (arm selection + preflight, execution model, Worker brief verbatim, commit-gate summary, Failure Policy, Guarantees, Return Contract) — UNTICKED by Step-9 review: the Guarantees section had been dropped; restored in the review-fix commit, re-ticks with grep evidence in the docs commit
 - [x] Description ≤50 words with trigger phrases preserved; frontmatter otherwise unchanged; `registry.json` byte-identical after `node installer/build-registry.mjs`
 - [x] Per-phrase pin inventory listed in the atomic routerize commit; full bats suite green incl. re-pointed pins (`test_v2_pipeline_contract.bats`, `test_tiered_gating.bats`, portability guard decision applied) and the new load-rule guard
 - [x] No roster change: README/setup.sh counts untouched
