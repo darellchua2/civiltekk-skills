@@ -9,9 +9,14 @@
 // No writes, no network — the only I/O is existsSync/readdirSync on
 // caller-passed paths (the same documented exception as deploy-plan-items.mjs).
 
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { resolveSelection } from "./init.mjs";
+
+// The catalog plugin scanner is THE plugin-name rule (deploy-plan-items.mjs)
+// — re-exported so init.mjs and deploy/tui.mjs scan the repo's own plugins
+// dir through the same code instead of a forked copy.
+export { scanPluginNames } from "./deploy-plan-items.mjs";
 
 // Reserved inventory name for "records whose files are already gone" — one
 // aggregated row, never a real catalog name. Removing it clears stale
@@ -20,29 +25,55 @@ export const MISSING_NAME = "missing";
 
 /** Why the name can never address an installed copy, or null when usable.
  * Runs on EVERY requested name before any deletion: the manifest is JSON a
- * user can hand-edit, so the parser is the last line of defense. */
+ * user can hand-edit, so the parser is the last line of defense. Allowlist
+ * (bare catalog identifier) — a flag-shaped or spaced token must never
+ * survive into the removal path. */
 export function invalidRemovalName(name) {
   if (typeof name !== "string" || !name.trim()) return "empty name";
-  if (name.includes("/") || name.includes("\\")) return "path separator";
   if (name.includes("..")) return "dot-dot";
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name))
+    return "not a bare catalog identifier (letters, digits, dot, dash, underscore only)";
   return null;
 }
 
-/** `["a,b", " c"]` → `["a","b","c"]` — names arrive space or comma separated. */
+/** `["a,b", " c"]` → `["a","b","c"]` — names arrive space or comma separated;
+ * duplicates collapse so `a,a` removes once and prints once. */
 export function splitRemovalArgs(args) {
-  return (args || []).flatMap((a) => String(a).split(",")).map((s) => s.trim()).filter(Boolean);
+  return [...new Set(
+    (args || []).flatMap((a) => String(a).split(",")).map((s) => s.trim()).filter(Boolean),
+  )];
 }
 
-/** Catalog plugin files in a caller-passed plugins dir: `opencode-*.ts`
- * only — same rule as the deploy picker's scanPluginNames. */
-export function scanUserPluginNames(pluginsDir) {
-  const names = [];
+/**
+ * Is the path absent? lstat (not stat, not existsSync — existsSync reports
+ * unreadable dirs and dangling links as absent, which would clear live
+ * records). Only ENOENT/ENOTDIR means absent; ANY other error throws, and
+ * the caller must abort the whole command — files may exist that we cannot
+ * see. A dangling link is PRESENT (lstat succeeds): it can be removed as a
+ * link, never follow-deleted.
+ */
+export function pathPresent(p) {
   try {
-    for (const f of readdirSync(pluginsDir)) {
-      if (f.startsWith("opencode-") && f.endsWith(".ts")) names.push(f);
-    }
-  } catch { /* no plugins dir */ }
-  return names;
+    lstatSync(p);
+    return true;
+  } catch (e) {
+    if (e && (e.code === "ENOENT" || e.code === "ENOTDIR")) return false;
+    throw Object.assign(new Error(`cannot inspect ${p}: ${e.message}`), { code: e && e.code, path: p });
+  }
+}
+
+/** Catalog plugin files in the USER plugins dir (opencode-*.ts). readdir
+ * errors: only ENOENT/ENOTDIR means "no plugins dir"; anything else throws
+ * (a permission problem must not read as "nothing installed"). */
+export function scanUserPluginNames(pluginsDir) {
+  let entries;
+  try {
+    entries = readdirSync(pluginsDir);
+  } catch (e) {
+    if (e && (e.code === "ENOENT" || e.code === "ENOTDIR")) return [];
+    throw Object.assign(new Error(`cannot read ${pluginsDir}: ${e.message}`), { code: e && e.code });
+  }
+  return entries.filter((f) => f.startsWith("opencode-") && f.endsWith(".ts"));
 }
 
 /** `.config.json` companions are USER-EDITABLE CONFIG (vibeguard.config.json):
@@ -62,55 +93,75 @@ export function artifactStillNeeded(artifact, remaining, depMap) {
 }
 
 /**
- * Removable inventory from caller-passed data. Only installer-added items
- * are listed: manifest skills/agents at their RECORDED targets, plus catalog
- * plugin files found on disk ∪ the manifest's plugins. A hand-made dir is
- * never listed and never deleted. Records whose files are gone at EVERY
- * recorded target collapse into `missing` (one row); a partly missing entry
- * stays listed with per-target presence.
+ * ONE recorded-targets rule, shared by the inventory and by removal (review
+ * round 1): no recorded entry probes the opencode target only (legacy
+ * manifests predate per-target tracking — the same fallback cmdRemove has
+ * always applied); unknown target keys are surfaced, NEVER counted absent
+ * (files may exist where this version cannot see them); every probe is
+ * pathPresent (lstat — see above). Returns
+ * { keys, unknown, present: {target: bool}, paths: {target: absPath|null} }.
  */
-export function buildRemovableInventory({ manifest, targets = {}, pluginsDir, depMap = {} }) {
+export function probeRecordedTargets(name, type, entryTargets, targetsTable) {
+  const keys = entryTargets ? Object.keys(entryTargets) : ["opencode"];
+  const present = {}, paths = {}, unknown = [];
+  for (const t of keys) {
+    const cfg = targetsTable[t];
+    if (!cfg) { unknown.push(t); continue; }
+    const p = type === "agent"
+      ? (cfg.agentsDir ? join(cfg.agentsDir, `${name}.md`) : null)
+      : (cfg.skillsDir ? join(cfg.skillsDir, name) : null);
+    paths[t] = p;
+    present[t] = p ? pathPresent(p) : false;
+  }
+  return { keys, unknown, present, paths };
+}
+
+/**
+ * Removable inventory from caller-passed data. Only installer-added items
+ * are listed: manifest skills/agents at their RECORDED targets, plus plugins
+ * that the repo catalog ships or the manifest records — a hand-written
+ * plugin file is never listed and never removed. A hand-made skill dir is
+ * never listed. Records whose files are gone at EVERY known recorded target
+ * (and only known targets) collapse into `missing` (one row); a partly
+ * missing entry stays listed with per-target presence. Throws on unreadable
+ * paths — the caller aborts, it must never report a record gone.
+ */
+export function buildRemovableInventory({ manifest, targets = {}, pluginsDir, catalogPluginNames = [], depMap = {} }) {
   const entries = manifest?.entries || null;
   const companions = depMap.pluginCompanions || {};
-  const presentAt = (name, type) => {
-    const rec = entries?.[name]?.targets;
-    // legacy manifests (pre-#379, no entries) predate per-target tracking —
-    // opencode only, same rule cmdRemove applies
-    const keys = rec ? Object.keys(rec) : (entries ? [] : ["opencode"]);
-    const out = {};
-    for (const t of keys) {
-      const cfg = targets[t];
-      const p = !cfg ? null
-        : type === "agent" ? (cfg.agentsDir ? join(cfg.agentsDir, `${name}.md`) : null)
-        : (cfg.skillsDir ? join(cfg.skillsDir, name) : null);
-      out[t] = !!(p && existsSync(p));
-    }
-    return out;
-  };
 
   const skills = [], agents = [], missingSkills = [], missingAgents = [];
-  for (const name of [...(manifest?.skills || [])].sort()) {
-    const at = presentAt(name, "skill");
-    if (Object.values(at).some(Boolean)) skills.push({ name, type: "skill", targets: at });
-    else missingSkills.push(name);
-  }
-  for (const name of [...(manifest?.agents || [])].sort()) {
-    const at = presentAt(name, "agent");
-    if (Object.values(at).some(Boolean)) agents.push({ name, type: "agent", targets: at });
-    else missingAgents.push(name);
-  }
+  const inventoryOf = (names, type, sink, missingSink) => {
+    for (const name of [...(names || [])].sort()) {
+      const probe = probeRecordedTargets(name, type, entries?.[name]?.targets ?? null, targets);
+      const at = { ...probe.present };
+      for (const t of probe.unknown) at[t] = null; // unknown target: presence unknowable here
+      const gone = probe.unknown.length === 0 && !Object.values(probe.present).some(Boolean);
+      if (gone) missingSink.push(name);
+      else sink.push({ name, type, targets: at, ...(probe.unknown.length ? { unknownTargets: probe.unknown } : {}) });
+    }
+  };
+  inventoryOf(manifest?.skills, "skill", skills, missingSkills);
+  inventoryOf(manifest?.agents, "agent", agents, missingAgents);
 
-  // plugins: catalog files present in the user plugins dir, plus the
-  // manifest's plugins. Companions are never listed — they travel with
-  // their plugin. A recorded plugin whose file is gone is a stale record.
+  // plugins: catalog files found on disk + the manifest's plugins, MINUS
+  // companions (they travel with their plugin). A disk file the catalog does
+  // not ship and no record owns is the user's own — never listed. A recorded
+  // plugin whose file is gone is a stale record.
   const diskPlugins = scanUserPluginNames(pluginsDir);
   const manifestPlugins = [...new Set(manifest?.plugins || [])];
+  const catalog = new Set(catalogPluginNames || []);
   const isCompanion = (n) => Object.values(companions).some((arr) => arr.includes(n));
   const plugins = [], missingPlugins = [];
   for (const name of [...new Set([...diskPlugins, ...manifestPlugins])].sort()) {
     if (isCompanion(name)) continue;
-    if (existsSync(join(pluginsDir, name))) plugins.push({ name, type: "plugin", targets: { opencode: true } });
-    else if (manifestPlugins.includes(name)) missingPlugins.push(name);
+    const present = pathPresent(join(pluginsDir, name));
+    if (present) {
+      if (!catalog.has(name) && !manifestPlugins.includes(name)) continue; // user's own
+      plugins.push({ name, type: "plugin", targets: { opencode: true } });
+    } else if (manifestPlugins.includes(name)) {
+      missingPlugins.push(name);
+    }
   }
 
   return {

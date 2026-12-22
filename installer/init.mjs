@@ -44,6 +44,7 @@ import { singleSelect, multiSelect, textInput, confirm } from "./tui-primitives.
 import {
   MISSING_NAME, invalidRemovalName, splitRemovalArgs, buildRemovableInventory,
   requiredByFor, artifactStillNeeded, isUserConfigArtifact,
+  probeRecordedTargets, pathPresent, scanPluginNames,
 } from "./uninstall-items.mjs";
 import { readAgent, readSkill } from "./source.mjs";
 import { composeAgentBody } from "./overlay.mjs";
@@ -511,10 +512,10 @@ async function cmdList(kind, reg, opts) {
   }
   if (kind === "removable") {
     // #816: JSON inventory of what the uninstall picker may list — read-only.
-    // Only installer-added items; a hand-made dir is never listed.
+    // Only installer-added items; a hand-made dir or plugin is never listed.
     const prev = await readJsonMaybe(USER_MANIFEST);
     const dm = await loadDepMap();
-    const inv = buildRemovableInventory({ manifest: prev, targets: TARGETS, pluginsDir: join(USER_OC, "plugins"), depMap: dm });
+    const inv = buildRemovableInventory({ manifest: prev, targets: TARGETS, pluginsDir: join(USER_OC, "plugins"), catalogPluginNames: scanPluginNames(PLUGINS_SRC), depMap: dm });
     process.stdout.write(JSON.stringify(inv, null, 2) + "\n");
     return;
   }
@@ -1729,14 +1730,20 @@ async function cmdRemove(args, opts, reg, depMap) {
   const prev = await readJsonMaybe(USER_MANIFEST);
   const companions = depMap.pluginCompanions || {};
   const pluginsDir = join(USER_OC, "plugins");
-  const inventory = buildRemovableInventory({ manifest: prev, targets: TARGETS, pluginsDir, depMap });
+  const inventory = buildRemovableInventory({ manifest: prev, targets: TARGETS, pluginsDir, catalogPluginNames: scanPluginNames(PLUGINS_SRC), depMap });
 
-  // classify every name up front: kind is decided before the first delete
+  // classify every name up front: kind is decided before the first delete.
+  // A name can be BOTH a skill and an agent in the manifest (hand-edited or
+  // legacy) — the historical remove cleaned both copies and both records,
+  // and that behaviour stays (review round 1).
   const kindOf = new Map();
   for (const name of names) {
     if (name === MISSING_NAME) { kindOf.set(name, "missing"); continue; }
-    if ((prev?.skills || []).includes(name)) { kindOf.set(name, "skill"); continue; }
-    if ((prev?.agents || []).includes(name)) { kindOf.set(name, "agent"); continue; }
+    const wasSkill = (prev?.skills || []).includes(name);
+    const wasAgent = (prev?.agents || []).includes(name);
+    if (wasSkill && wasAgent) { kindOf.set(name, "skill+agent"); continue; }
+    if (wasSkill) { kindOf.set(name, "skill"); continue; }
+    if (wasAgent) { kindOf.set(name, "agent"); continue; }
     if (inventory.plugins.some((p) => p.name === name)) { kindOf.set(name, "plugin"); continue; }
     kindOf.set(name, null);
   }
@@ -1751,7 +1758,8 @@ async function cmdRemove(args, opts, reg, depMap) {
   const selected = { skills: [], agents: [], plugins: [] };
   for (const n of names) {
     const k = kindOf.get(n);
-    if (k && k !== "missing") selected[`${k}s`].push(n);
+    if (k === "skill+agent") { selected.skills.push(n); selected.agents.push(n); }
+    else if (k && k !== "missing") selected[`${k}s`].push(n);
   }
   const installed = {
     skills: inventory.skills.map((r) => r.name),
@@ -1777,7 +1785,8 @@ async function cmdRemove(args, opts, reg, depMap) {
   const backupRelFor = (leaf, target, dirKind) =>
     target === "opencode" ? `${dirKind}/${leaf}` : `other-targets/${target}/${dirKind}/${leaf}`;
 
-  // per-item removal plans; paths are existing files only — rm targets
+  // per-item removal plans; paths are lstat-present files only — rm targets
+  // (a dangling link counts: it is removed as a link, never follow-deleted)
   const items = [];
   for (const name of names) {
     const kind = kindOf.get(name);
@@ -1785,37 +1794,37 @@ async function cmdRemove(args, opts, reg, depMap) {
     if (kind === "plugin") {
       const paths = [], backupOf = {}, companionsRemoved = [], companionsKept = [], configLeftInPlace = [];
       const p = join(pluginsDir, name);
-      if (existsSync(p)) { paths.push(p); backupOf[p] = backupRelFor(name, "opencode", "plugins"); }
+      if (pathPresent(p)) { paths.push(p); backupOf[p] = backupRelFor(name, "opencode", "plugins"); }
       for (const c of companions[name] || []) {
         if (invalidRemovalName(String(c).replace(/\/+$/, ""))) continue; // repo-owned data — still refuse traversal
         const cp = join(pluginsDir, c);
-        if (isUserConfigArtifact(c)) { if (existsSync(cp)) configLeftInPlace.push(cp); continue; }
-        if (artifactStillNeeded(c, remain, depMap)) { if (existsSync(cp)) companionsKept.push(cp); continue; }
-        if (existsSync(cp)) { paths.push(cp); backupOf[cp] = backupRelFor(c, "opencode", "plugins"); companionsRemoved.push(c); }
+        if (isUserConfigArtifact(c)) { if (pathPresent(cp)) configLeftInPlace.push(cp); continue; }
+        if (artifactStillNeeded(c, remain, depMap)) { if (pathPresent(cp)) companionsKept.push(cp); continue; }
+        if (pathPresent(cp)) { paths.push(cp); backupOf[cp] = backupRelFor(c, "opencode", "plugins"); companionsRemoved.push(c); }
       }
       items.push({ name, kind, paths, leftInPlace: [], backupOf, ...(companionsRemoved.length ? { companionsRemoved } : {}), ...(companionsKept.length ? { companionsKept } : {}), ...(configLeftInPlace.length ? { configLeftInPlace } : {}) });
       continue;
     }
-    // skill / agent — only the targets recorded for this name (#813): a
-    // recorded target is the only proof this tool wrote that copy.
-    // Same-named files at unrecorded targets belong to the user: reported,
-    // never deleted. Legacy manifests (pre-#379, no entries) predate
-    // per-target tracking — opencode only. Unknown recorded target keys are
-    // warned, never fallback-dispatched (same wording as cmdPrune).
-    const recorded = prev?.entries?.[name]?.targets ?? null;
-    const targetKeys = recorded ? Object.keys(recorded) : ["opencode"];
+    // skill / agent (or both at once) — only the targets recorded for this
+    // name (#813), through the ONE shared probe (probeRecordedTargets):
+    // same gone-rule as the inventory, unknown targets warned and left in
+    // place, never counted absent.
+    const typesToProbe = kind === "skill+agent" ? ["agent", "skill"] : [kind];
     const paths = [], leftInPlace = [], backupOf = {};
-    for (const t of targetKeys) {
-      const cfg = TARGETS[t];
-      if (!cfg) { console.error(`warning: removing '${name}': unknown install target '${t}' — its files (if any) were left in place`); continue; }
-      if (kind === "agent" && cfg.agentsDir && existsSync(join(cfg.agentsDir, `${name}.md`))) { const p = join(cfg.agentsDir, `${name}.md`); paths.push(p); backupOf[p] = backupRelFor(`${name}.md`, t, "agents"); }
-      if (kind === "skill" && cfg.skillsDir && existsSync(join(cfg.skillsDir, name))) { const p = join(cfg.skillsDir, name); paths.push(p); backupOf[p] = backupRelFor(name, t, "skills"); }
-    }
-    // same-named copies at unrecorded targets: collect for the report (#813)
-    for (const [t, cfg] of Object.entries(TARGETS)) {
-      if (targetKeys.includes(t)) continue;
-      if (kind === "agent" && cfg.agentsDir && existsSync(join(cfg.agentsDir, `${name}.md`))) leftInPlace.push(join(cfg.agentsDir, `${name}.md`));
-      if (kind === "skill" && cfg.skillsDir && existsSync(join(cfg.skillsDir, name))) leftInPlace.push(join(cfg.skillsDir, name));
+    for (const type of typesToProbe) {
+      const recorded = prev?.entries?.[name]?.targets ?? null;
+      const probe = probeRecordedTargets(name, type, recorded, TARGETS);
+      for (const t of probe.keys) {
+        if (probe.unknown.includes(t)) { console.error(`warning: removing '${name}': unknown install target '${t}' — its files (if any) were left in place`); continue; }
+        const p = probe.paths[t];
+        if (p && probe.present[t]) { paths.push(p); backupOf[p] = backupRelFor(type === "agent" ? `${name}.md` : name, t, type === "agent" ? "agents" : "skills"); }
+      }
+      // same-named copies at unrecorded targets: collect for the report (#813)
+      for (const [t, cfg] of Object.entries(TARGETS)) {
+        if (probe.keys.includes(t)) continue;
+        const p = type === "agent" ? (cfg.agentsDir ? join(cfg.agentsDir, `${name}.md`) : null) : (cfg.skillsDir ? join(cfg.skillsDir, name) : null);
+        if (p && pathPresent(p)) leftInPlace.push(p);
+      }
     }
     // shipped plugin artifacts (#533) are shared between skills and stay
     // put — inert without the skill; the plugin rows of `remove` own them.
@@ -1829,6 +1838,13 @@ async function cmdRemove(args, opts, reg, depMap) {
   const note = !prev ? "no user-scope manifest found — nothing to remove."
     : unknown.length ? `'${names[0]}' not found in user-scope manifest — nothing to remove.`
     : null;
+  // explicit fields for setup.sh's uninstall mode (it must never have to
+  // parse human notes): recordChanges = manifest records dropped with no
+  // files to delete (named gone records + the `missing` sweep); unknownNames
+  // = names the manifest does not own (single-name case keeps its exit-0
+  // note; setup.sh turns it non-zero); plugins = artifacts deleted
+  const recordChanges = staleRecords.length
+    + items.filter((it) => it.kind !== "missing" && it.paths.length === 0).length;
 
   // dest dirs for every non-opencode target appearing in the backup map —
   // setup.sh writes them into the backup as restore markers (both shapes)
@@ -1843,24 +1859,25 @@ async function cmdRemove(args, opts, reg, depMap) {
   }
 
   if (dry) {
+    // plugin artifacts this remove deletes (names, not paths) — both shapes
+    const touched = new Set();
+    for (const it of items) if (it.kind === "plugin") { touched.add(it.name); for (const c of it.companionsRemoved || []) touched.add(c); }
     if (MULTI_NAME(names)) {
-      // plugin artifacts this remove deletes (names, not paths)
-      const touched = new Set();
-      for (const it of items) if (it.kind === "plugin") { touched.add(it.name); for (const c of it.companionsRemoved || []) touched.add(c); }
       process.stdout.write(JSON.stringify({
         dryRun: true,
         scope: "user",
         items,
         requiredBy,
         plugins: [...touched].sort(),
+        ...(recordChanges ? { recordChanges } : {}),
         ...(staleRecords.length ? { missingRecords: staleRecords.length } : {}),
         ...(Object.keys(targetDirs).length ? { targetDirs } : {}),
       }, null, 2) + "\n");
       return;
     }
     const name = names[0];
-    const wasAgent = kindOf.get(name) === "agent";
-    const wasSkill = kindOf.get(name) === "skill";
+    const wasAgent = kindOf.get(name) === "agent" || kindOf.get(name) === "skill+agent";
+    const wasSkill = kindOf.get(name) === "skill" || kindOf.get(name) === "skill+agent";
     const it = items[0];
     process.stdout.write(JSON.stringify({
       dryRun: true,
@@ -1875,7 +1892,10 @@ async function cmdRemove(args, opts, reg, depMap) {
       ...(it && Object.keys(it.backupOf).length ? { backupOf: it.backupOf } : {}),
       ...(Object.keys(targetDirs).length ? { targetDirs } : {}),
       ...(it && it.pluginsRemain?.length ? { pluginsRemain: it.pluginsRemain } : {}),
-      ...(name === MISSING_NAME && staleRecords.length ? { note: `${staleRecords.length} record(s) have no files left at any recorded target` } : {}),
+      ...(touched.size ? { plugins: [...touched].sort() } : {}),
+      ...(recordChanges ? { recordChanges } : {}),
+      ...(name === MISSING_NAME && staleRecords.length ? { missingRecords: staleRecords.length, note: `${staleRecords.length} record(s) have no files left at any recorded target` } : {}),
+      ...(unknown.length ? { unknownNames: [...unknown] } : {}),
       ...(note ? { note } : {}),
     }, null, 2) + "\n");
     return;

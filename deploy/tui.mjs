@@ -483,6 +483,10 @@ function loadUninstallData() {
   return {
     manifest: readJsonSyncMaybe(join(oc, ".skill-manifest.json")),
     pluginsDir: join(oc, "plugins"),
+    // the catalog-ownership rule (#816 review): a disk plugin is listed only
+    // when the REPO's own plugins dir ships it or the manifest records it —
+    // scanned with the same scanPluginNames as the deploy picker
+    catalogPluginNames: scanPluginNames(join(dirname(fileURLToPath(import.meta.url)), "..", "plugins")),
     registry: readJsonSyncMaybe(join(INIT_DIR, "registry.json")) || { agents: [], skills: [] },
     depMap: readJsonSyncMaybe(join(INIT_DIR, "dependency-map.json")) || {},
   };
@@ -493,8 +497,8 @@ async function flowSelectUninstall(parsed) {
     console.error("select-uninstall needs a TTY");
     process.exit(2);
   }
-  const { manifest, pluginsDir, registry, depMap } = loadUninstallData();
-  const inv = buildRemovableInventory({ manifest, targets: TARGETS, pluginsDir, depMap });
+  const { manifest, pluginsDir, catalogPluginNames, registry, depMap } = loadUninstallData();
+  const inv = buildRemovableInventory({ manifest, targets: TARGETS, pluginsDir, catalogPluginNames, depMap });
   if (!inv.skills.length && !inv.agents.length && !inv.plugins.length && !inv.missing.count) {
     console.error("nothing installed by this tool — nothing to uninstall");
     process.exit(1);

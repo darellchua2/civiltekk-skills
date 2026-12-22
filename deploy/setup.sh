@@ -369,6 +369,8 @@ ROLLBACK_TARGET=""
 # Uninstall mode (#816, set by --uninstall / `uninstall` subcommand / menu 7)
 UNINSTALL_MODE=false
 UNINSTALL_ITEMS=""         # optional comma/space-separated item names
+UNINSTALL_COMPLETED=false  # set by uninstall_items only when items were removed
+UNINSTALL_BACKUP_DIR=""    # set by create_uninstall_backup (never captured via $( ))
 # Zip backup toggle (default on; --no-zip-backup disables)
 ZIP_BACKUP=true
 # v2.0 model-resolution flags
@@ -1002,8 +1004,10 @@ parse_arguments() {
                 ;;
             --uninstall)
                 UNINSTALL_MODE=true
-                # Optional positional: comma/space-separated item names
-                if [ -n "${2:-}" ] && [[ "$2" != --* ]]; then
+                # Optional positional: comma/space-separated item names. Any
+                # -* token is a FLAG, never a name (--uninstall -y must not
+                # eat -y as an item called "-y").
+                if [ -n "${2:-}" ] && [[ "$2" != -* ]]; then
                     UNINSTALL_ITEMS="$2"
                     shift 2
                 else
@@ -1762,6 +1766,15 @@ resolve_backup_target() {
                 echo "$candidate"
                 return 0
             fi
+            # same-second collision suffixes from create_uninstall_backup
+            local n
+            for n in 1 2 3 4 5 6 7 8 9; do
+                candidate="${HOME}/${prefix}${target}-${n}"
+                if [ -d "$candidate" ]; then
+                    echo "$candidate"
+                    return 0
+                fi
+            done
         done
         # Also accept zip-only backup
         for prefix in ".opencode-backup-" ".opencode-update-backup-" ".opencode-pre-rollback-backup-"; do
@@ -1919,6 +1932,28 @@ extract_backup_archive() {
     fi
 }
 
+# Restore a backed-up tree OVER a live dir. When the live dir is a symlink
+# (dotfiles setups), write through it into its target so the link survives;
+# a plain dir is replaced wholesale as before.
+restore_tree_over() {
+    local src="$1" dest="$2"
+    if [ -L "$dest" ]; then
+        local target
+        target="$(readlink "$dest")"
+        case "$target" in
+            /*) ;;
+            *) target="$(dirname "$dest")/$target" ;;
+        esac
+        dest="$target"
+        # replace the CONTENTS behind the link; the link itself survives
+        find "$dest" -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null || true
+    else
+        rm -rf "$dest"
+    fi
+    mkdir -p "$dest"
+    cp -R "$src/." "$dest/"
+}
+
 # Restore files from a backup directory into $CONFIG_DIR.
 # Handles both backup layouts:
 #   - flat files (opencode.json, AGENTS.md) + subdirs (skills/, skills-backup/, agents-backup/)
@@ -1946,25 +1981,22 @@ restore_from_dir() {
         log_info "Restored: AGENTS.md"
     fi
 
-    # Restore skills — prefer "skills" over "skills-backup"
+    # Restore skills — prefer "skills" over "skills-backup". Through a
+    # symlinked skills dir the copy lands in the link's target (#816).
     if [ -d "${src_dir}/skills" ]; then
-        rm -rf "$SKILLS_DIR"
-        cp -r "${src_dir}/skills" "$SKILLS_DIR"
+        restore_tree_over "${src_dir}/skills" "$SKILLS_DIR"
         log_info "Restored: skills/"
     elif [ -d "${src_dir}/skills-backup" ]; then
-        rm -rf "$SKILLS_DIR"
-        cp -r "${src_dir}/skills-backup" "$SKILLS_DIR"
+        restore_tree_over "${src_dir}/skills-backup" "$SKILLS_DIR"
         log_info "Restored: skills/ (from skills-backup/)"
     fi
 
-    # Restore agents
+    # Restore agents (same symlink-aware path)
     if [ -d "${src_dir}/agents" ]; then
-        rm -rf "$AGENTS_DEST_DIR"
-        cp -r "${src_dir}/agents" "$AGENTS_DEST_DIR"
+        restore_tree_over "${src_dir}/agents" "$AGENTS_DEST_DIR"
         log_info "Restored: agents/"
     elif [ -d "${src_dir}/agents-backup" ]; then
-        rm -rf "$AGENTS_DEST_DIR"
-        cp -r "${src_dir}/agents-backup" "$AGENTS_DEST_DIR"
+        restore_tree_over "${src_dir}/agents-backup" "$AGENTS_DEST_DIR"
         log_info "Restored: agents/ (from agents-backup/)"
     fi
 
@@ -2050,11 +2082,24 @@ create_pre_rollback_backup() {
     if [ -f "${CONFIG_DIR}/vibeguard.config.json" ]; then
         cp -f "${CONFIG_DIR}/vibeguard.config.json" "${pre_dir}/vibeguard.config.json"
     fi
+    # content copies (cp -R dir/.): a symlinked skills/agents dir must back
+    # up the files, not the link (same reasoning as create_uninstall_backup)
     if [ -d "$SKILLS_DIR" ]; then
-        cp -r "$SKILLS_DIR" "${pre_dir}/skills"
+        mkdir -p "${pre_dir}/skills"
+        cp -R "$SKILLS_DIR/." "${pre_dir}/skills/"
     fi
     if [ -d "$AGENTS_DEST_DIR" ]; then
-        cp -r "$AGENTS_DEST_DIR" "${pre_dir}/agents"
+        mkdir -p "${pre_dir}/agents"
+        cp -R "$AGENTS_DEST_DIR/." "${pre_dir}/agents/"
+    fi
+    # #816 review: rollback now also overwrites the manifest and merges
+    # plugins — save both so a rollback can itself be undone
+    if [ -f "${CONFIG_DIR}/.skill-manifest.json" ]; then
+        cp -f "${CONFIG_DIR}/.skill-manifest.json" "${pre_dir}/.skill-manifest.json"
+    fi
+    if [ -d "${CONFIG_DIR}/plugins" ]; then
+        mkdir -p "${pre_dir}/plugins"
+        cp -R "${CONFIG_DIR}/plugins/." "${pre_dir}/plugins/"
     fi
 
     log_success "Pre-rollback backup created: ${pre_dir}"
@@ -2067,13 +2112,28 @@ create_pre_rollback_backup() {
 # wholesale, so a partial backup would destroy the rest on rollback. Copies
 # outside CONFIG_DIR (other recorded targets, from the plan's backupOf map)
 # go under other-targets/<target>/ with .dest-* marker files for restore.
-# Returns the backup dir on stdout; every planned copy is VERIFIED to exist
-# before the caller removes anything — a log line is never trusted.
+# The path lands in UNINSTALL_BACKUP_DIR (never captured through $( ), which
+# would swallow the log lines). Every planned path is VERIFIED (-e/-L plus a
+# diff -r against its copy, opencode targets included) before the caller
+# removes anything — a log line is never trusted. The dir is created with
+# plain mkdir, so a same-second collision moves to a -N suffix --rollback
+# still resolves, and a failed run can only ever delete a dir it created.
 create_uninstall_backup() {
     local plan_file="$1"
-    local bdir="${HOME}/.opencode-backup-$(date +%Y%m%d_%H%M%S)"
-
-    mkdir -p "$bdir" || return 1
+    UNINSTALL_BACKUP_DIR=""
+    local ts bdir n
+    ts="$(date +%Y%m%d_%H%M%S)"
+    bdir="${HOME}/.opencode-backup-${ts}"
+    if ! mkdir "$bdir" 2>/dev/null; then
+        n=1
+        while [ -e "${HOME}/.opencode-backup-${ts}-${n}" ]; do
+            n=$((n + 1))
+        done
+        bdir="${HOME}/.opencode-backup-${ts}-${n}"
+        mkdir "$bdir" || { log_error "Cannot create backup dir: ${bdir}"; return 1; }
+        log_info "Backup name in use this second - using: $(basename "$bdir")"
+    fi
+    UNINSTALL_BACKUP_DIR="$bdir"
     log_info "Creating uninstall backup: ${bdir}"
 
     local ok=0
@@ -2086,28 +2146,37 @@ create_uninstall_backup() {
     if [ -f "${CONFIG_DIR}/.skill-manifest.json" ]; then
         cp -f "${CONFIG_DIR}/.skill-manifest.json" "$bdir/.skill-manifest.json" || ok=1
     fi
+    # CONTENT copies, not `cp -r $dir $bdir/x`: a symlinked skills/agents/
+    # plugins dir (dotfiles setups) would back up the LINK, so the backup
+    # would lose the item the moment the link target dies. Inside the tree,
+    # links stay links (cp -R semantics).
     if [ -d "$SKILLS_DIR" ]; then
-        cp -r "$SKILLS_DIR" "$bdir/skills" || ok=1
+        mkdir -p "$bdir/skills"
+        cp -R "$SKILLS_DIR/." "$bdir/skills/" || ok=1
     fi
     if [ -d "$AGENTS_DEST_DIR" ]; then
-        cp -r "$AGENTS_DEST_DIR" "$bdir/agents" || ok=1
+        mkdir -p "$bdir/agents"
+        cp -R "$AGENTS_DEST_DIR/." "$bdir/agents/" || ok=1
     fi
     if [ -d "${CONFIG_DIR}/plugins" ]; then
-        cp -r "${CONFIG_DIR}/plugins" "$bdir/plugins" || ok=1
+        mkdir -p "$bdir/plugins"
+        cp -R "${CONFIG_DIR}/plugins/." "$bdir/plugins/" || ok=1
     fi
 
     # Planned deletions outside the config snapshot (and dest markers).
-    # src<TAB>rel pairs, then MARK<TAB>target<TAB>marker<TAB>destDir lines.
+    # src<TAB>rel pairs — opencode-target pairs are VERIFY-only (they ride
+    # the wholesale snapshot above); other-target pairs are copied — then
+    # MARK<TAB>target<TAB>marker<TAB>destDir lines.
     local pairs
     pairs=$(node -e '
         const p = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
         const items = p.items || (p.name ? [{ backupOf: p.backupOf || {} }] : []);
         for (const it of items)
             for (const [src, rel] of Object.entries(it.backupOf || {})) {
-                // opencode-target copies are already inside the wholesale
-                // skills/agents/plugins snapshot — copying them again would
-                // nest a duplicate tree (cp into an existing dir)
-                if (!rel.startsWith("other-targets/")) continue;
+                if (!rel.startsWith("other-targets/")) {
+                    console.log("VERIFY\t" + src + "\t" + rel);
+                    continue;
+                }
                 console.log(src + "\t" + rel);
             }
         for (const [t, dirs] of Object.entries(p.targetDirs || {})) {
@@ -2128,6 +2197,7 @@ create_uninstall_backup() {
                     mkdir -p "$bdir/other-targets/$t" || { ok=1; break; }
                     printf '%s' "$dest" > "$bdir/other-targets/$t/$marker" || { ok=1; break; }
                     ;;
+                VERIFY*) continue ;;
                 *)
                     src="${line%%$'\t'*}"
                     rel="${line#*$'\t'}"
@@ -2137,35 +2207,53 @@ create_uninstall_backup() {
             esac
         done <<< "$pairs"
 
-        # Verify: every planned deletion must exist in the backup, and every
-        # snapshot piece must be present when its source is
+        # Verify EVERY planned path (opencode targets included): the copy
+        # must exist (-e or -L) and match its source (diff -r). A symlink
+        # planned path is verified as the same link (same readlink target).
         if [ "$ok" -eq 0 ]; then
             while IFS= read -r line; do
                 [ -z "$line" ] && continue
                 case "$line" in MARK*) continue ;; esac
-                src="${line%%$'\t'*}"
-                rel="${line#*$'\t'}"
-                if [ ! -e "$bdir/$rel" ]; then
-                    log_error "Backup verification failed: $rel is missing from the backup"
-                    ok=1
-                    break
+                case "$line" in VERIFY*) line="${line#VERIFY$'\t'}" ;; esac
+                src="$(printf '%s' "$line" | cut -f1)"
+                rel="$(printf '%s' "$line" | cut -f2)"
+                if [ -L "$src" ]; then
+                    if [ ! -L "$bdir/$rel" ] || [ "$(readlink "$src")" != "$(readlink "$bdir/$rel")" ]; then
+                        log_error "Backup verification failed (symlink mismatch): $rel"
+                        ok=1
+                        break
+                    fi
+                elif [ -e "$src" ] || [ -L "$src" ]; then
+                    if [ ! -e "$bdir/$rel" ] && [ ! -L "$bdir/$rel" ]; then
+                        log_error "Backup verification failed (missing): $rel"
+                        ok=1
+                        break
+                    fi
+                    if ! diff -r "$src" "$bdir/$rel" >/dev/null 2>&1; then
+                        log_error "Backup verification failed (content differs): $rel"
+                        ok=1
+                        break
+                    fi
                 fi
             done <<< "$pairs"
         fi
         if [ "$ok" -eq 0 ]; then
             [ -f "$CONFIG_FILE" ] && [ ! -f "$bdir/opencode.json" ] && ok=1
             [ -f "${CONFIG_DIR}/.skill-manifest.json" ] && [ ! -f "$bdir/.skill-manifest.json" ] && ok=1
-            [ -d "$SKILLS_DIR" ] && [ ! -d "$bdir/skills" ] && ok=1
-            [ -d "$AGENTS_DEST_DIR" ] && [ ! -d "$bdir/agents" ] && ok=1
+            [ -d "$SKILLS_DIR" ] && { [ ! -d "$bdir/skills" ] && ! [ -L "$bdir/skills" ]; } && ok=1
+            [ -d "$AGENTS_DEST_DIR" ] && { [ ! -d "$bdir/agents" ] && ! [ -L "$bdir/agents" ]; } && ok=1
         fi
     fi
 
     if [ "$ok" -ne 0 ]; then
+        # plain mkdir above means this dir is OURS — removing it can never
+        # destroy an earlier backup
         rm -rf "$bdir"
+        UNINSTALL_BACKUP_DIR=""
         return 1
     fi
     log_success "Uninstall backup verified: ${bdir}"
-    echo "$bdir"
+    return 0
 }
 
 # Uninstall items (#816). Flow: resolve names (argument, else picker on a
@@ -2174,13 +2262,21 @@ create_uninstall_backup() {
 # default under --yes, so AUTO_ACCEPT is handled explicitly: --yes with
 # explicit names proceeds; --yes WITHOUT names is an error, never "everything".
 uninstall_items() {
+    UNINSTALL_COMPLETED=false
     local names_args=()
     local picker_tmp plan_tmp token
     if [ -n "$UNINSTALL_ITEMS" ]; then
-        # comma/space separated — tokens cannot carry whitespace this way
-        for token in $(echo "$UNINSTALL_ITEMS" | tr ',' ' '); do
-            names_args+=("$token")
-        done
+        # Split WITHOUT globbing (read -r -a; bash 3.2 — no mapfile): a bare
+        # '*' or '../x' must arrive as a literal token, never as an expansion
+        # of the live directory. Adjacent separators yield empty tokens,
+        # dropped below.
+        local raw=()
+        IFS=', ' read -r -a raw <<< "$UNINSTALL_ITEMS" || true
+        if [ "${#raw[@]}" -gt 0 ]; then
+            for token in "${raw[@]}"; do
+                [ -n "$token" ] && names_args+=("$token")
+            done
+        fi
     elif [ "$AUTO_ACCEPT" = true ]; then
         log_error "--uninstall without names removes nothing: --yes never means 'everything'. Pass names: --uninstall a,b"
         return 1
@@ -2191,9 +2287,13 @@ uninstall_items() {
             log_info "Uninstall cancelled - nothing removed"
             return 0
         fi
-        for token in $(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).join(" "))' "$picker_tmp"); do
-            names_args+=("$token")
-        done
+        # picker output: newline-separated read -r — no globbing, no word
+        # splitting
+        local pick_list
+        pick_list="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).join("\n"))' "$picker_tmp")"
+        while IFS= read -r token; do
+            [ -n "$token" ] && names_args+=("$token")
+        done <<< "$pick_list"
         rm -f "$picker_tmp"
     else
         log_error "--uninstall needs item names (no TTY for the picker). Use: --uninstall a,b"
@@ -2202,6 +2302,25 @@ uninstall_items() {
     if [ "${#names_args[@]}" -eq 0 ]; then
         log_error "No items named - nothing to uninstall."
         return 1
+    fi
+    # Validate BEFORE node, same allowlist as the installer: a token that
+    # looks like a flag (--dry-run, -y) must never reach init.mjs at all.
+    for token in "${names_args[@]}"; do
+        if [[ ! "$token" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || [[ "$token" == *..* ]]; then
+            log_error "--uninstall: refusing invalid item name '$token' (bare catalog identifiers only: letters, digits, dot, dash, underscore)."
+            return 1
+        fi
+    done
+    # deduplicate (a,a removes once and reports once)
+    if [ "${#names_args[@]}" -gt 1 ]; then
+        local deduped=() seen=" "
+        for token in "${names_args[@]}"; do
+            case "$seen" in
+                *" $token "*) ;;
+                *) deduped+=("$token"); seen="$seen$token " ;;
+            esac
+        done
+        names_args=("${deduped[@]}")
     fi
 
     # Plan (read-only). The dry-run JSON carries per-item paths, requiredBy
@@ -2229,13 +2348,33 @@ uninstall_items() {
         if (p.note) console.log("  note: " + p.note);
     ' "$plan_tmp" || { rm -f "$plan_tmp"; log_error "Uninstall plan unreadable - nothing was removed."; return 1; }
 
-    if [ "$(node -e '
+    # Decisions come from EXPLICIT plan fields (never from parsing notes):
+    # unknownNames > 0 -> the named item is not installer-owned -> refuse
+    # non-zero; WORK=0 -> nothing would change (no files, no records).
+    local f_unknown=0 f_work=0 f_plugins=0 line
+    while IFS= read -r line; do
+        case "$line" in
+            UNKNOWN=*) f_unknown="${line#UNKNOWN=}" ;;
+            WORK=*) f_work="${line#WORK=}" ;;
+            PLUGINS=*) f_plugins="${line#PLUGINS=}" ;;
+        esac
+    done <<< "$(node -e '
         const p = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
         const items = p.items || (p.name ? [{ paths: p.paths || [] }] : []);
-        console.log(items.some((it) => (it.paths || []).length) || p.missingRecords ? "work" : "empty");
-    ' "$plan_tmp")" = "empty" ]; then
+        const work = items.some((it) => (it.paths || []).length)
+            || (p.recordChanges || 0) > 0 || (p.missingRecords || 0) > 0;
+        console.log("UNKNOWN=" + ((p.unknownNames || []).length));
+        console.log("WORK=" + (work ? 1 : 0));
+        console.log("PLUGINS=" + ((p.plugins || []).length));
+    ' "$plan_tmp")"
+    if [ "$f_unknown" != "0" ]; then
         rm -f "$plan_tmp"
-        log_info "Nothing to remove (no files recorded for the named items) - nothing was removed."
+        log_error "Nothing removed: '${names_args[*]}' is not owned by this installer (no manifest record)."
+        return 1
+    fi
+    if [ "$f_work" != "1" ]; then
+        rm -f "$plan_tmp"
+        log_info "Nothing to remove (no files and no records for the named items) - nothing was removed."
         return 0
     fi
 
@@ -2253,24 +2392,30 @@ uninstall_items() {
         fi
     fi
 
-    local backup_dir
-    backup_dir="$(create_uninstall_backup "$plan_tmp")" || {
+    create_uninstall_backup "$plan_tmp" || {
         log_error "Backup failed - nothing was removed."
         rm -f "$plan_tmp"
         return 1
     }
+    local backup_dir="${UNINSTALL_BACKUP_DIR}"
+    local backup_ts
+    backup_ts="$(basename "$backup_dir" | sed 's/^\.opencode-backup-//')"
 
     if ! node "${INSTALLER_DIR}/init.mjs" remove "${names_args[@]}"; then
         log_error "Uninstall FAILED partway - some items may be removed."
-        log_error "Restore everything with: ./setup.sh --rollback $(basename "$backup_dir" | sed 's/^\.opencode-backup-//')"
+        log_error "Restore everything with: ./setup.sh --rollback ${backup_ts}"
         log_error "The backup is kept at: ${backup_dir}"
         rm -f "$plan_tmp"
         return 1
     fi
     rm -f "$plan_tmp"
+    UNINSTALL_COMPLETED=true
     log_success "Uninstalled: ${names_args[*]}"
-    log_info "Backup (rollback with ./setup.sh --rollback <timestamp>): ${backup_dir}"
-    log_info "Note: plugins install by default - a normal setup run puts them back."
+    log_info "Verified backup at: ${backup_dir}"
+    log_info "Rollback anytime with: ./setup.sh --rollback ${backup_ts}"
+    if [ "$f_plugins" != "0" ]; then
+        log_info "Note: plugins install by default - a normal setup run puts them back."
+    fi
     return 0
 }
 
@@ -6170,9 +6315,9 @@ main() {
             echo "  7) Uninstall items (skills/agents/plugins)          [standalone]"
             echo ""
             if [ "$NO_TUI" = true ]; then
-                echo "  Pick ONE base (1-4, or standalone 4 or 7) plus any add-ons, e.g. 2,6 or 3,5,6"
+                echo "  Pick ONE base (1-3, or 4 or 7 on their own) plus any add-ons, e.g. 2,6 or 3,5,6"
             else
-                echo "  Pick ONE base (0-4, or standalone 4 or 7) plus any add-ons, e.g. 2,6 or 3,5,6"
+                echo "  Pick ONE base (0-3, or 4 or 7 on their own) plus any add-ons, e.g. 2,6 or 3,5,6"
             fi
             echo ""
 
@@ -6275,7 +6420,13 @@ main() {
             list-items) echo ""; echo "Catalog dump complete!";;
             save-preset) echo ""; echo "Preset saved!";;
             peonping)     echo ""; echo "PeonPing setup complete!";;
-            uninstall)    echo ""; echo "Uninstall complete!";;
+            uninstall)
+                # truthful completion: only when items were actually removed
+                # (not after a cancel, a dry run, or a nothing-to-remove)
+                if [ "$UNINSTALL_COMPLETED" = true ]; then
+                    echo ""; echo "Uninstall complete!"
+                fi
+                ;;
             desktop)      echo ""; echo "Desktop install complete!";;
             doctor)       echo ""; echo "Doctor report complete!";;
         esac

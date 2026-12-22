@@ -344,6 +344,8 @@ EOM
   [ -f "${UNINSTALL_HOME}/.config/opencode/plugins/ATTRIBUTION.md" ]
 }
 
+# --- review round 1 (wrong deletions / lost records) -------------------------
+
 @test "companion needed-check is pure and honors both edge kinds" {
   # synthetic dep map: the same companion shared by a plugin AND a skill —
   # each remaining consumer alone must keep it, none must let it go
@@ -359,8 +361,181 @@ EOM
       if (need({ skills: [], plugins: ["b.ts"] }) !== true) throw new Error("remaining plugin must keep it");
       if (m.isUserConfigArtifact("vibeguard.config.json") !== true) throw new Error("config must be user-editable class");
       if (m.isUserConfigArtifact("ponytail/") || m.isUserConfigArtifact("ATTRIBUTION.md")) throw new Error("non-config artifacts misclassified");
-      if (m.invalidRemovalName("ok-name") !== null) throw new Error("valid name rejected");
-      if (!m.invalidRemovalName("a/b") || !m.invalidRemovalName("..") || !m.invalidRemovalName("")) throw new Error("invalid name accepted");
     });
   '
+}
+
+@test "names are allowlisted: flags-as-names and odd tokens rejected" {
+  node -e '
+    import("'"$MODULE"'").then((m) => {
+      const bad = ["--dry-run", "-y", "a b", ".hidden", "..", "a/b", "", "a..b"];
+      for (const n of bad) if (m.invalidRemovalName(n) === null) throw new Error("accepted: " + JSON.stringify(n));
+      for (const n of ["ok", "ok-skill", "opencode-vibeguard-v2.ts", "ATTRIBUTION.md", "a_1.b-c"]) {
+        if (m.invalidRemovalName(n) !== null) throw new Error("rejected: " + JSON.stringify(n));
+      }
+    });
+  '
+  # the CLI gate: a flag-looking token inside a name arg must never reach the
+  # removal path (today it leaked --dry-run into the real call and exited 0)
+  run $INIT add code-principles-skill --yes
+  [ "$status" -eq 0 ]
+  run $INIT remove "code-principles-skill --dry-run"
+  [ "$status" -ne 0 ]
+  [ -d "${UNINSTALL_HOME}/.config/opencode/skills/code-principles-skill" ]
+}
+
+@test "a hand-written plugin is neither listed nor removed" {
+  # plugins/opencode-mine.ts: user-authored, not in the catalog, not in the
+  # manifest — the installer has no record owning it, so it must never show
+  # up in the picker inventory and never be deleted
+  mkdir -p "${UNINSTALL_HOME}/.config/opencode/plugins"
+  printf '// mine\n' > "${UNINSTALL_HOME}/.config/opencode/plugins/opencode-mine.ts"
+  # a catalog-shipped plugin on disk IS removable (the repo ships it)
+  printf '// catalog\n' > "${UNINSTALL_HOME}/.config/opencode/plugins/opencode-vibeguard-v2.ts"
+  run $INIT --list removable
+  [ "$status" -eq 0 ]
+  json_ok "
+import json, sys
+inv = json.load(sys.stdin)
+names = [r['name'] for r in inv['plugins']]
+assert 'opencode-mine.ts' not in names, names
+assert 'opencode-vibeguard-v2.ts' in names, names
+"
+  run $INIT remove opencode-mine.ts
+  [ -f "${UNINSTALL_HOME}/.config/opencode/plugins/opencode-mine.ts" ]
+}
+
+@test "unreadable dirs abort instead of reporting records gone" {
+  run $INIT add tdd-workflow-skill --yes
+  [ "$status" -eq 0 ]
+  chmod 000 "${UNINSTALL_HOME}/.config/opencode/skills"
+  run $INIT --list removable
+  [ "$status" -ne 0 ]
+  run $INIT remove missing
+  [ "$status" -ne 0 ]
+  run $INIT remove tdd-workflow-skill --dry-run
+  [ "$status" -ne 0 ]
+  chmod 755 "${UNINSTALL_HOME}/.config/opencode/skills"
+  grep -q 'tdd-workflow-skill' "$MANIFEST"
+}
+
+@test "an unknown recorded target is never treated as gone" {
+  write_manifest <<'EOM'
+{
+  "tool": "opencode-skill",
+  "agents": [],
+  "skills": ["futuretarget-skill"],
+  "entries": {
+    "futuretarget-skill": { "type": "skill", "targets": { "futuretarget": "sha256:x" } }
+  }
+}
+EOM
+  run $INIT --list removable
+  [ "$status" -eq 0 ]
+  json_ok "
+import json, sys
+inv = json.load(sys.stdin)
+assert inv['skills'], 'entry with an unknown target must stay listed'
+row = inv['skills'][0]
+assert row['name'] == 'futuretarget-skill', row
+assert row.get('unknownTargets') == ['futuretarget'], row
+assert inv['missing']['count'] == 0, inv['missing']
+"
+  run $INIT remove missing
+  [ "$status" -eq 0 ]
+  run cat "$MANIFEST"
+  json_ok "
+import json, sys
+m = json.load(sys.stdin)
+assert m['skills'] == ['futuretarget-skill'], m['skills']
+"
+}
+
+@test "a missing entries record falls back to the opencode target" {
+  # manifest.skills knows the name but entries lost the record (pre-#379
+  # shape mixed into a modern manifest): cmdRemove probes opencode for it,
+  # so the inventory must probe the same way — a file there is NOT gone
+  write_manifest <<'EOM'
+{
+  "tool": "opencode-skill",
+  "agents": [],
+  "skills": ["unrecorded-skill"],
+  "entries": {}
+}
+EOM
+  mkdir -p "${UNINSTALL_HOME}/.config/opencode/skills/unrecorded-skill"
+  printf 'body\n' > "${UNINSTALL_HOME}/.config/opencode/skills/unrecorded-skill/SKILL.md"
+  run $INIT --list removable
+  [ "$status" -eq 0 ]
+  json_ok "
+import json, sys
+inv = json.load(sys.stdin)
+assert [r['name'] for r in inv['skills']] == ['unrecorded-skill'], inv['skills']
+assert inv['missing']['count'] == 0, inv['missing']
+"
+}
+
+@test "a dangling symlink is present and removable as a link" {
+  write_manifest <<'EOM'
+{
+  "tool": "opencode-skill",
+  "agents": [],
+  "skills": ["danglink-skill"],
+  "entries": {
+    "danglink-skill": { "type": "skill", "targets": { "opencode": "sha256:x" } }
+  }
+}
+EOM
+  mkdir -p "${UNINSTALL_HOME}/.config/opencode/skills"
+  ln -s /nonexistent/target "${UNINSTALL_HOME}/.config/opencode/skills/danglink-skill"
+  run $INIT --list removable
+  [ "$status" -eq 0 ]
+  json_ok "
+import json, sys
+inv = json.load(sys.stdin)
+assert [r['name'] for r in inv['skills']] == ['danglink-skill'], inv['skills']
+assert inv['skills'][0]['targets'] == {'opencode': True}, inv['skills'][0]
+assert inv['missing']['count'] == 0, inv['missing']
+"
+  # removal deletes the LINK, never any target contents
+  run $INIT remove danglink-skill
+  [ "$status" -eq 0 ]
+  [ ! -L "${UNINSTALL_HOME}/.config/opencode/skills/danglink-skill" ]
+}
+
+@test "a name that is both a skill and an agent loses neither file" {
+  mkdir -p "${UNINSTALL_HOME}/.config/opencode/skills/dual-thing" "${UNINSTALL_HOME}/.config/opencode/agents"
+  printf 'skill body\n' > "${UNINSTALL_HOME}/.config/opencode/skills/dual-thing/SKILL.md"
+  printf 'agent body\n' > "${UNINSTALL_HOME}/.config/opencode/agents/dual-thing.md"
+  write_manifest <<'EOM'
+{
+  "tool": "opencode-skill",
+  "agents": ["dual-thing"],
+  "skills": ["dual-thing"],
+  "entries": {
+    "dual-thing": { "type": "skill", "targets": { "opencode": "sha256:x", "claude": "sha256:y" } }
+  }
+}
+EOM
+  run $INIT remove dual-thing
+  [ "$status" -eq 0 ]
+  [ ! -e "${UNINSTALL_HOME}/.config/opencode/skills/dual-thing" ]
+  [ ! -e "${UNINSTALL_HOME}/.config/opencode/agents/dual-thing.md" ]
+  run cat "$MANIFEST"
+  json_ok "
+import json, sys
+m = json.load(sys.stdin)
+assert m['skills'] == [] and m['agents'] == [], m
+assert m['entries'] == {}, m['entries']
+"
+}
+
+@test "duplicate names collapse to one removal" {
+  run $INIT add tdd-workflow-skill --yes
+  [ "$status" -eq 0 ]
+  run $INIT remove tdd-workflow-skill,tdd-workflow-skill
+  [ "$status" -eq 0 ]
+  [ ! -e "${UNINSTALL_HOME}/.config/opencode/skills/tdd-workflow-skill" ]
+  equal=$(echo "$output" | grep -c "removed 'tdd-workflow-skill' from user scope.")
+  [ "$equal" = "1" ]
 }

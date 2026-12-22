@@ -107,6 +107,13 @@ TUI="deploy/tui.mjs"
   grep -q "nothing selected" "$REPO/$TUI"
 }
 
+@test "select-uninstall applies the catalog-ownership rule" {
+  # a hand-written plugins/opencode-*.ts must never be listed: the picker
+  # scans the repo's own plugins dir through scanPluginNames (#816 review)
+  grep -q "catalogPluginNames" "$REPO/$TUI"
+  grep -q "scanPluginNames" "$REPO/$TUI"
+}
+
 @test "select-uninstall non-TTY exits 2 and writes no file" {
   local d
   d="$(mktemp -d)"
