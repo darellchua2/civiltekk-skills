@@ -31,15 +31,17 @@ _Every step MUST be atomic and carry rationale. Reject any step missing a "Why".
 
 ### Phase 1: The reference itself
 
-- [ ] **1.1** Author `skills/semantic-release-convention-skill/references/deployment-sequencing.md` as a decision-rule reference in this skill's house style (`> **Load rule:**` header blockquote, sectioned rules, no bash blocks — command shapes appear as inline placeholders, never runnable provider commands)
+- [x] **1.1** Author `skills/semantic-release-convention-skill/references/deployment-sequencing.md` as a decision-rule reference in this skill's house style (`> **Load rule:**` header blockquote, sectioned rules, no bash blocks — command shapes appear as inline placeholders, never runnable provider commands)
     — **Why:** the ticket's whole deliverable is this opt-in reference; writing it before the routing row prevents a dangling load-table entry.
     — **Done when:** the file exists with a `Load rule:` header blockquote in the first lines, and each ticket topic has its own section: observed-vs-selected state (AC-2), immutable candidate evidence (SHA/digest/checksum pins, never a mutable tag alone), target-specific approval (approval binds to the target, not the candidate), minimum compatible scope (deploy the fix's closure: schema first, contract peers together, clients after servers), maintenance backports as independent candidates with session handoff (AC-3), concurrency (one candidate in flight per target; parent-run green reserves nothing), partial recovery (fresh decision from observed state; rollback uses the recorded prior-evidence row), plus the two plan skeletons from AC-1 and the resolve-from-local-policy checklist from AC-5. References footer carries the two prior-art links named in the ticket (Next.js support policy; Kubernetes patch-release cherry-pick policy).
     — **Consumers affected:** the 2.1 routing row (must name this path verbatim).
+    — **Done:** authored the reference — 7 rule sections (§1 observed-vs-selected, §2 immutable evidence, §3 per-target approval, §4 minimum scope, §5 backports + session handoff, §6 concurrency, §7 partial recovery), §8 local-policy checklist, §9 both skeleton shapes (9.1 single-repo, 9.2 multi-repo + data step), Prior art bounded to exactly the two ticket links; house-style `Load rule:` header; zero bash blocks; files: `skills/semantic-release-convention-skill/references/deployment-sequencing.md`; fixes: none
 
-- [ ] **1.2** Run the provider-neutrality absence probe against the new file
+- [x] **1.2** Run the provider-neutrality absence probe against the new file
     — **Why:** AC-1 forbids provider/tool/branch-name assumptions; the probe is the mechanical half (review re-reads for sneaky assumptions).
     — **Done when:** the probe pattern (multi-tool literal alternation covering container-orchestrator/IaC/cloud-CLI names, derived at execution from the AC-1 wording) is proven non-vacuous first — the same pattern run against `origin/dev -- skills/` hits `skills/amplify-nextjs-deployment-skill/SKILL.md` (counterexample verified at authoring time, 2026-12-22) — and only then exits 1 against the new reference. Absence on the branch with zero counterexample hits would mean a broken pattern, not a clean file.
     — **Consumers affected:** none (evidence step).
+    — **Done:** probes P1 (product/tool alternation) and P2 (backticked branch literals + ref-path forms) both exit 1 against the file body; base counterexamples proven first (P1: `accessibility-a11y-skill`, `amplify-nextjs-deployment-skill`; P2: `references/release-pipeline.md`); Prior art section bounded to exactly 2 links, both ticket-mandated — the body probe excludes only that bounded section; files: probe scratch `/tmp/opencode/wt-pipe/ds-body.md` (not committed); fixes: none (probe narrowing documented, file unchanged)
 
 ### Phase 2: Routing from the existing skill
 
@@ -96,3 +98,5 @@ _Every step MUST be atomic and carry rationale. Reject any step missing a "Why".
 ## Trace
 
 (appended at execution: gate memos, per phase)
+
+GATE 979e8e89 tier=light lint=n.a typecheck=n.a build=- unit=t e2e=n.a
