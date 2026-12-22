@@ -44,14 +44,16 @@ Migrating an unmarked file: split it at `## ` headings (ignoring headings inside
 ## Implementation Phases
 
 ### Phase 1: The merge helper
-- [ ] **1.1** Add helper-level tests in `tests/test_agents_md_local_section.bats` for each state in the table, plus: no trailing newline in the local section; CRLF in the local section; a `## ` line inside a code fence; local text above the begin marker; a second `--write` run is a no-op (byte-identical); without `--write` nothing changes
+- [x] **1.1** Add helper-level tests in `tests/test_agents_md_local_section.bats` for each state in the table, plus: no trailing newline in the local section; CRLF in the local section; a `## ` line inside a code fence; local text above the begin marker; a second `--write` run is a no-op (byte-identical); without `--write` nothing changes
     — **Why:** the helper rewrites a file users own; its contract comes first
     — **Done when:** the tests fail on the unmodified tree because the helper is missing
     — **Consumers affected:** CI only
-- [ ] **1.2** Add `deploy/merge-agents-md.mjs`, dependency-free, writing through a temp file in the same directory followed by a rename, and preserving the existing file mode. Derive the previously-shipped heading list from `git log -p -- deploy/.AGENTS.md` (added lines starting `## `) and embed it as a constant with a comment saying where it came from
+    — **Done:** 17 helper tests written covering every state plus the byte-preservation cases; all 17 failed on the unmodified tree (helper missing: 17x `not ok`, e.g. `[ "$status" -eq 0 ]' failed`); files: tests/test_agents_md_local_section.bats; fixes: none
+- [x] **1.2** Add `deploy/merge-agents-md.mjs`, dependency-free, writing through a temp file in the same directory followed by a rename, and preserving the existing file mode. Derive the previously-shipped heading list from `git log -p -- deploy/.AGENTS.md` (added lines starting `## `) and embed it as a constant with a comment saying where it came from
     — **Why:** a pure text transform is safer and easier to test in node than in bash, and the installed tree has no git history to consult
     — **Done when:** 1.1 passes; the list contains every `## ` heading that history shows
     — **Consumers affected:** none until Phase 2
+    — **Done:** helper added with temp-file+rename writes, mode preservation, EOL-insensitive shipped-prefix detection and the 29-heading history list; 1.1 green 17/17; package.json has no `files` field so the helper ships in the tarball by default (like the other deploy/*.mjs); files: deploy/merge-agents-md.mjs; fixes: none
 
 ### Phase 2: Wire it into setup
 - [ ] **2.1** Add setup-level tests that source `setup.sh` with a throwaway `HOME` and run `setup_config` with `AUTO_ACCEPT=true`: the three acceptance criteria; an unmarked file with one custom `## ` section keeps that section and backs the old file up; `DRY_RUN=true` changes nothing; an `invalid` file is left alone with a warning and the deploy continues
@@ -79,3 +81,5 @@ Migrating an unmarked file: split it at `## ` headings (ignoring headings inside
 - A user edited a shipped section in place: that edit is replaced on migration. The prompt lists replaced headings and the old file is backed up.
 
 ## Trace
+
+GATE 542c690a+staged tier=light lint=t typecheck=n.a build=- unit=t e2e=n.a
