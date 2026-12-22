@@ -27,19 +27,15 @@ JIRA is opt-in**:
 3. **Load the values** for the resolved tracker (`references/github.md` /
    `references/jira.md`) plus the phase file for the op.
 
-Branch creation, PLAN generation, execution, and release/versioning belong to
-`worktree-pipeline-skill` (inline, in-session) and
-`semantic-release-convention-skill` — never here.
-
 ## Side files (load rules)
 
 | Read | When | Use |
 |------|------|-----|
-| `references/github.md` | resolved tracker is `github` | gh commands, 3-tier tooling fallback, label vocabulary + LABELS array, semver rule, `#N` key format, epic/parent linking, attribution rules, templates contract |
-| `references/jira.md` | resolved tracker is `jira` | MCP discovery workflow, REST endpoints, type/priority vocabulary, transitions, `PROJ-123` key format, epic/parent linking, attribution rules, description templates |
-| `references/phases/create.md` | lifecycle op is **create** | five-stage intake mechanics, epic/sequence handoff, `blocked-by:` convention |
-| `references/phases/update.md` | lifecycle op is **update** | ref-to-artifact mechanics, progress-comment template, idempotency check |
-| `references/phases/close.md` | lifecycle op is **close** | post-merge transition mechanics, merge-comment template, failure isolation |
+| `references/github.md` | WHEN: resolved tracker is `github` | WHAT: gh commands, 3-tier tooling fallback, label vocabulary + LABELS array, semver rule, `#N` key format, epic/parent linking, attribution rules, templates contract |
+| `references/jira.md` | WHEN: resolved tracker is `jira` | WHAT: MCP discovery workflow, REST endpoints, type/priority vocabulary, transitions, `PROJ-123` key format, epic/parent linking, attribution rules, description templates |
+| `references/phases/create.md` | WHEN: lifecycle op is **create** | WHAT: five-stage intake mechanics, epic/sequence handoff, `blocked-by:` convention |
+| `references/phases/update.md` | WHEN: lifecycle op is **update** | WHAT: ref-to-artifact mechanics, progress-comment template, idempotency check |
+| `references/phases/close.md` | WHEN: lifecycle op is **close** | WHAT: post-merge transition mechanics, merge-comment template, failure isolation |
 
 Side files carry VALUES and OP MECHANICS; this file carries the METHOD —
 decision gates, contracts, vocab routing. An unknown platform (Linear, Azure
@@ -49,7 +45,7 @@ never improvise endpoints.
 
 ## Platform Detection
 
-GitHub Issues is the default tracker. JIRA is never assumed — not from
+JIRA is never assumed — not from
 project configuration, installed tools, or conventions alone.
 
 1. **The user names the tracker** — "JIRA" or a `PROJ-123`-style key →
@@ -145,9 +141,6 @@ boundary; `worktree-pipeline-skill` Step 4 is the canonical caller:
    legitimately remains In Progress — work started; never revert it to
    mask a failure.
 
-Never block the calling workflow on this op (§MCP Availability Guard
-applies — JIRA unavailable → report the transition skipped).
-
 ### Update (commit progress)
 
 After pushing commits that reference a ticket (and before PR creation, to
@@ -159,8 +152,7 @@ keep the tracker current):
 2. **One progress comment per commit push** — mechanics, idempotency check
    (skip when a comment with that commit hash exists), and the house
    comment template: `references/phases/update.md`. JIRA unavailable →
-   report skipped (§MCP Availability Guard), never block the calling
-   workflow.
+   report skipped (§MCP Availability Guard).
 
 ### Close (post-merge)
 

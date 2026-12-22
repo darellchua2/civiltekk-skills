@@ -1,7 +1,7 @@
 # Phase: Close — post-merge transition mechanics for ticketing-skill
 
-> **Load rule:** read when the lifecycle op is **close** (SKILL.md
-> §Lifecycle). This file carries the transition mechanics, the merge-comment
+> **Load when:** the lifecycle op is **close** (SKILL.md §Lifecycle).
+> **WHAT:** the transition mechanics, the merge-comment
 > template, and failure isolation. The transition-once guard and ref
 > detection are SKILL.md §Close (contract); platform transitions and
 > endpoints are `references/github.md` / `references/jira.md`.

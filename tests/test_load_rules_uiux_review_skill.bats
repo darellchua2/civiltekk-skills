@@ -1,0 +1,97 @@
+#!/usr/bin/env bats
+
+# Load-rule guard for uiux-review-skill (#809 routerization sweep) — vendored per-skill
+# copy of the tests/test_load_rules.bats pilot (#808). Mechanically enforces
+# the router contract on this skill's references/phases/ files: every side
+# file is named by a router load-table row (no orphan modules), each row
+# carries WHEN + WHAT clauses, the router has no preload instruction (files
+# load on demand via the table), and side files carry their own
+# `Load when:` + WHAT headers.
+
+ROOT="."
+SKILL="skills/uiux-review-skill"
+ROUTER="skills/uiux-review-skill/SKILL.md"
+
+# load_rules_violations ROOT SKILL ROUTER — identical body to the pilot
+# guard (tests/test_load_rules.bats); kept byte-identical by design.
+load_rules_violations() {
+  local root="$1" skill="$2" router="$3" f rel row
+  local refdir="$root/$skill/references"
+  [ -d "$refdir" ] || return 0
+  while IFS= read -r f; do
+    rel="${f#"$root/$skill/"}"
+    row="$(grep -F "$rel" "$root/$router" 2>/dev/null | grep -E '^[[:space:]]*\|' | head -1)"
+    if [ -z "$row" ]; then
+      echo "orphan side file (no load-table row): $rel"
+      continue
+    fi
+    case "$row" in
+      *WHAT:*) : ;;
+      *) echo "row missing WHAT clause: $rel" ;;
+    esac
+    case "$row" in
+      *WHEN:*) : ;;
+      *) echo "row missing WHEN clause: $rel" ;;
+    esac
+    if ! head -12 "$f" | grep -qF 'Load when:'; then
+      echo "side file missing 'Load when:' header: $rel"
+    fi
+    if ! head -12 "$f" | grep -qF 'WHAT:'; then
+      echo "side file missing WHAT header: $rel"
+    fi
+  done < <(find "$refdir" -type f | sort)
+  return 0
+}
+
+@test "load_rules_uiux-review-skill: every reference side file is rowed with WHEN+WHAT (router + headers)" {
+  # Fails on the pre-routerization tree (references/ files without rows, or
+  # side files without the header contract); clean on the post-split tree.
+  local out
+  out="$(load_rules_violations "$ROOT" "$SKILL" "$ROUTER")"
+  if [ -n "$out" ]; then
+    echo "$out" >&2
+    return 1
+  fi
+}
+
+@test "load_rules_uiux-review-skill: router is a load table, not a preload monolith" {
+  # The router must name its references/phases/ files from table rows
+  # (lookup-on-miss) and must not instruct preloading the side files.
+  grep -qE '^[[:space:]]*\|.*references/phases/' "$ROUTER" || {
+    echo "router has no load table rowing references/phases/ files" >&2
+    return 1
+  }
+  if grep -qiE 'pre-?load' "$ROUTER"; then
+    grep -niE 'pre-?load' "$ROUTER" >&2
+    return 1
+  fi
+}
+
+@test "load_rules_uiux-review-skill: fixture - an unrowed side file and bare rows are reported" {
+  # The committed can-fail proof: a temp skill dir with an unrowed side
+  # file reports the orphan; rowing it without WHEN/WHAT clauses or without
+  # the file-header contract also reports; the fully-formed shape is clean.
+  local d out
+  d="$(mktemp -d)" || return 1
+  mkdir -p "$d/my-skill/references/phases"
+  printf -- '---\nname: my-skill\ndescription: fixture router\n---\n\n## Load rules\n\n| Step | Load | WHAT | WHEN |\n|------|------|------|------|\n' > "$d/my-skill/SKILL.md"
+  printf '# Orphan phase\n\nBody with no header contract.\n' > "$d/my-skill/references/phases/orphan.md"
+  out="$(load_rules_violations "$d" my-skill my-skill/SKILL.md)"
+  grep -q "orphan side file (no load-table row): references/phases/orphan.md" <<< "$out" || {
+    echo "expected orphan report, got: $out" >&2; rm -rf "$d"; return 1; }
+  # Rowed but clause-less row + header-less file: both reported.
+  printf '| 1 | `references/phases/orphan.md` | mechanics only | skip |\n' >> "$d/my-skill/SKILL.md"
+  out="$(load_rules_violations "$d" my-skill my-skill/SKILL.md)"
+  grep -q "row missing WHAT clause" <<< "$out" || {
+    echo "expected WHAT-clause report, got: $out" >&2; rm -rf "$d"; return 1; }
+  grep -q "row missing WHEN clause" <<< "$out" || {
+    echo "expected WHEN-clause report, got: $out" >&2; rm -rf "$d"; return 1; }
+  grep -q "side file missing 'Load when:' header" <<< "$out" || {
+    echo "expected header report, got: $out" >&2; rm -rf "$d"; return 1; }
+  # Fully-formed shape: clean.
+  printf '# Orphan phase\n\n**Load when:** the op is current. **WHAT:** mechanics.\n' > "$d/my-skill/references/phases/orphan.md"
+  printf -- '---\nname: my-skill\ndescription: fixture router\n---\n\n## Load rules\n\n| Step | Load | WHAT | WHEN |\n|------|------|------|------|\n| 1 | `references/phases/orphan.md` | WHAT: mechanics | WHEN: op is current |\n' > "$d/my-skill/SKILL.md"
+  out="$(load_rules_violations "$d" my-skill my-skill/SKILL.md)"
+  [ -z "$out" ] || { echo "expected clean, got: $out" >&2; rm -rf "$d"; return 1; }
+  rm -rf "$d"
+}

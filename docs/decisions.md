@@ -2,10 +2,24 @@
 
 Decisions with a why, newest first. Capture rule: `civiltekk-memory-skill`.
 
+## A ticket's proposed solution yields to its AC when §-anchors are at risk
+Created: 2026-12-22
+**Context:** Ticket #809's proposed solution told the executor to move ticketing-skill's remaining inline mechanics into `references/`. PLAN-809's re-validation found the overage was 238 chars and the §Lifecycle ops are §-anchor-consumed (worktree-pipeline phases 2-5/10 plus four skills), so moving them dangles anchors to save one reworded sentence.
+**Decision:** Trim-only met the ≤12000 AC with byte-identical headings; the proposed-solution detail is advisory, the Acceptance Criteria govern. Recorded so the precedent is grep-able: PLAN-809 §3.1 Why, applied and verified by the Step-9 review.
+**Consequences:** Executors may deviate from a proposed solution's HOW when the AC is met and the deviation protects a frozen interface, citing the AC as authority in the PLAN. The §-anchor consumer map (§6d item 9) is what makes the risk visible before the deviation.
+**Supersedes:** none.
+
+## Sweep tests/ for grep pins before any prose trim, not just before section moves
+Created: 2026-12-22
+**Context:** Second consecutive routerize with a consumer-sweep miss (#808 dropped an unpinned section; #809's sweep missed `tests/test_issue_template_byte_identity.bats:21-36`, which pins 10 prose label substrings in ticketing-skill's Field-spec block). Heading freezes protect §-anchors but not prose pins; the 2026-12-22 section-inventory rule covers the content side, not the consumer side.
+**Decision:** The routerize/trim sweep adds `grep -rn "SKILL.md" tests/` (and the agents/ §-anchor grep already in §6d item 9) for the target skill; every hit is classified pin-vs-pointer and frozen or re-pointed before prose edits. Applied in #809: the 10 labels became frozen prose in PLAN-809 §3.1.
+**Consequences:** Prose trims can no longer red a form-identity suite after the fact. Promotion home: `civiltekk-skills-assistant/references/generalize.md` detector 6, together with the heading-pin rule below — both promotion conditions are now met (second proof: the #809 sweep, Step-9-verified); promotion lands with the next generalize.md touch, tracked in PR #810's follow-up notes.
+**Supersedes:** none.
+
 ## Routerization compressions need a section-inventory diff, not just phrase pins
 Created: 2026-12-22
 **Context:** The worktree-pipeline-skill routerize (#808) dropped the monolith's Guarantees section while its commit body, the PLAN's ticked AC and the 22-phrase pin sweep all claimed it router-resident. Phrase pins protect pinned content only, so an unpinned section vanished while the suite stayed green; Step-9 review caught it and the section was restored same-run with one pin per restored bullet.
-**Decision:** Before any routerize/compress pass, diff the old body's `^##` headings against their new homes and pin every surviving resident section with at least one grep. Applied to the #809 sweep's routerizations; promote the rule into `civiltekk-skills-assistant/references/generalize.md` detector 6 once the sweep proves it a second time.
+**Decision:** Before any routerize/compress pass, diff the old body's `^##` headings against their new homes and pin every surviving resident section with at least one grep. Applied to the #809 sweep's routerizations; the sweep's Step-9 verification (2026-12-22) is the second proof — promotion into `civiltekk-skills-assistant/references/generalize.md` detector 6 is pending its next touch (tracked with the prose-trim sweep entry above).
 **Consequences:** Router-resident claims are grep-verifiable, so a compression pass cannot green-wash a dropped section. The review's two sibling lessons were promoted into the owning gate directly (`references/phases/6-plan-authoring.md` §6d items 8-9: decision rules executed at authoring time; pointer-only consumer sweep with frozen step numbers).
 **Supersedes:** none.
 
