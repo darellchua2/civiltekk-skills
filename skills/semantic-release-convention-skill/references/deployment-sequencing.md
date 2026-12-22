@@ -138,16 +138,23 @@ Rules:
 A deployment that stops midway (some steps done, some not) is a decision
 point, not a resume point:
 
-1. **Stop at the first failed or unverifiable step.** Capture observed state
-   on every target already touched.
+1. **Stop means stop writing.** The failed sequence issues no further
+   writes. Before probing for recovery or authorizing one, account for every
+   writer the sequence set in motion: drain the writers already running, or
+   formally stop them, and record which happened. A child the parent queued
+   before the stop may still complete afterwards — its outcome is captured
+   into the evidence rows, not cancelled by the stop. Only then capture
+   observed state on every target already touched.
 2. **Decide fresh.** The pre-deployment approval authorized the planned
    sequence; it did not pre-authorize the recovery. Roll forward or roll back
    is a new decision made with observed state in hand, and it gets its own
    approval per §3.
-3. **Roll back to the recorded anchor.** The evidence row's
-   previously-deployed field names exactly what to restore. If that anchor is
-   missing or unverifiable, recovery is a rebuild-and-redeploy sequence, not
-   a flip-back — treat it as a new candidate end to end.
+3. **Roll back only against a known anchor.** The evidence row's
+   previously-deployed field names exactly what to restore. When a writer's
+   resulting state or that anchor is unknown or unverifiable, hold the
+   rollback — do not flip back blind. Rebuild-and-redeploy and roll-forward
+   are separately approved options in that situation (per rule 2 and §3),
+   never the automatic response to a missing anchor.
 4. **Complete or revert exactly the steps that ran.** Never re-run the whole
    deployment blindly: identify which steps completed from the targets' own
    probes, then finish or undo those and nothing else. Data steps are often
@@ -172,9 +179,10 @@ answer stops the sequence.
 | Serialization mechanism (queue, lock, or human ordering) | repo policy |
 | Maintenance lines in support, and their windows | repo support policy |
 
-The plan skeletons below use placeholders only — `<integration-branch>`,
-`<prod-target>`, `<evidence>`, `<version-probe>` — so they read the same in
-any repository; every placeholder resolves from the checklist above.
+The plan skeletons below use placeholders only — `<target-1>`,
+`<target-2>`, `<final-target>`, `<evidence>`, `<version-probe>` — so they
+read the same in any repository; what the targets are, how many there are,
+and their order all resolve from the checklist above.
 
 ## 9. Plan skeletons
 
@@ -184,10 +192,12 @@ any repository; every placeholder resolves from the checklist above.
    (SHA + artifact digest).
 2. Probe each target's observed state and prerequisites; write the delta
    against the selection.
-3. For each target in policy order (`<integration-branch>` line first, then
-   the pinned staging line, then `<prod-target>`): obtain that target's
-   approval; deploy the **same** `<evidence>`; probe `<version-probe>` and
-   prerequisites on the target; append the evidence row.
+3. For each target in the order local policy defines — `<target-1>`,
+   `<target-2>`, … `<final-target>` — obtain that target's approval; deploy
+   the **same** `<evidence>`; probe `<version-probe>` and prerequisites on
+   the target; append the evidence row. What the targets are, how many
+   there are, and their order all resolve from the §8 checklist; this
+   skeleton imposes no layout of its own.
 4. Any probe mismatch → stop; §7 governs from there.
 5. Close the sequence: every target's observed state equals the selection, or
    the deviation is recorded with its own decision.
