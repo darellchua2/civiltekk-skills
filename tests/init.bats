@@ -568,6 +568,81 @@ assert plan['manifest']['entry']['type'] == 'skill' and 'opencode' in plan['mani
   echo "$output" | grep -q '"dryRun": true'
 }
 
+# --- #813: remove only deletes copies at manifest-recorded targets ----------
+
+@test "remove keeps a same-named skill it never installed (#813)" {
+  # data-loss scenario: a user-authored skill at an unrecorded target must
+  # survive remove — only recorded copies are installer-owned
+  export HOME="$TMP_PROJ/home"
+  mkdir -p "$HOME"
+  $INIT add tdd-workflow-skill -g --yes >/dev/null 2>&1
+  mkdir -p "$HOME/.claude/skills/tdd-workflow-skill"
+  printf -- '---\nname: tdd-workflow-skill\ndescription: user-authored, not the installer\n---\n\n# mine\n' > "$HOME/.claude/skills/tdd-workflow-skill/SKILL.md"
+  local mine
+  mine=$(cat "$HOME/.claude/skills/tdd-workflow-skill/SKILL.md")
+  run $INIT remove tdd-workflow-skill
+  [ "$status" -eq 0 ]
+  [ ! -e "${HOME}/.config/opencode/skills/tdd-workflow-skill" ]
+  [ -f "$HOME/.claude/skills/tdd-workflow-skill/SKILL.md" ]
+  [ "$(cat "$HOME/.claude/skills/tdd-workflow-skill/SKILL.md")" = "$mine" ]
+  echo "$output" | grep -q "left in place (not installed by this tool): $HOME/.claude/skills/tdd-workflow-skill"
+}
+
+@test "remove keeps a same-named agent it never installed (#813)" {
+  export HOME="$TMP_PROJ/home"
+  mkdir -p "$HOME"
+  $INIT add code-review-subagent -g --yes --no-deps >/dev/null 2>&1
+  mkdir -p "$HOME/.claude/agents"
+  printf -- '---\nname: code-review-subagent\ndescription: user-authored agent\n---\n\nmine\n' > "$HOME/.claude/agents/code-review-subagent.md"
+  local mine
+  mine=$(cat "$HOME/.claude/agents/code-review-subagent.md")
+  run $INIT remove code-review-subagent
+  [ "$status" -eq 0 ]
+  [ ! -e "${HOME}/.config/opencode/agents/code-review-subagent.md" ]
+  [ "$(cat "$HOME/.claude/agents/code-review-subagent.md")" = "$mine" ]
+  echo "$output" | grep -q "left in place (not installed by this tool): $HOME/.claude/agents/code-review-subagent.md"
+}
+
+@test "remove --dry-run lists only recorded targets plus leftInPlace (#813)" {
+  export HOME="$TMP_PROJ/home"
+  mkdir -p "$HOME"
+  $INIT add tdd-workflow-skill -g --yes >/dev/null 2>&1
+  mkdir -p "$HOME/.claude/skills/tdd-workflow-skill"
+  printf 'x' > "$HOME/.claude/skills/tdd-workflow-skill/SKILL.md"
+  run $INIT remove tdd-workflow-skill --dry-run
+  [ "$status" -eq 0 ]
+  # bats merges stderr into $output — strip notices so python parses pure JSON
+  echo "$output" | sed -n '/^{/,$p' | python3 -c "
+import json, sys
+plan = json.load(sys.stdin)
+assert plan['paths'] == ['$HOME/.config/opencode/skills/tdd-workflow-skill'], plan
+assert plan['leftInPlace'] == ['$HOME/.claude/skills/tdd-workflow-skill'], plan
+"
+  [ -d "${HOME}/.config/opencode/skills/tdd-workflow-skill" ]
+  [ -f "$HOME/.claude/skills/tdd-workflow-skill/SKILL.md" ]
+}
+
+@test "remove on a legacy manifest cleans the opencode copy only (#813)" {
+  # pre-#379 manifest: name arrays, no entries — nothing is recorded, so the
+  # opencode default is the only copy removal may touch
+  export HOME="$TMP_PROJ/home"
+  mkdir -p "$HOME/.config/opencode/skills/tdd-workflow-skill" "$HOME/.claude/skills/tdd-workflow-skill"
+  printf 'installed\n' > "$HOME/.config/opencode/skills/tdd-workflow-skill/SKILL.md"
+  printf 'mine\n' > "$HOME/.claude/skills/tdd-workflow-skill/SKILL.md"
+  cat > "$HOME/.config/opencode/.skill-manifest.json" <<'EOM'
+{
+  "generatedAt": "2025-01-01T00:00:00.000Z",
+  "tool": "opencode-skill",
+  "agents": [],
+  "skills": ["tdd-workflow-skill"]
+}
+EOM
+  run $INIT remove tdd-workflow-skill
+  [ "$status" -eq 0 ]
+  [ ! -e "$HOME/.config/opencode/skills/tdd-workflow-skill" ]
+  [ "$(cat "$HOME/.claude/skills/tdd-workflow-skill/SKILL.md")" = "mine" ]
+}
+
 @test "list/ls command spellings mirror --list (#564)" {
   run $INIT list skills
   [ "$status" -eq 0 ]

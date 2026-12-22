@@ -1702,12 +1702,26 @@ async function cmdRemove(args, opts) {
   const note = !prev ? "no user-scope manifest found — nothing to remove."
     : !wasAgent && !wasSkill ? `'${name}' not found in user-scope manifest — nothing to remove.`
     : null;
-  // plan: probe every target dir via TARGETS (#453) — remove cleans all of them
-  // (opencode + claude + shared ~/.agents); only what exists would be deleted
-  const paths = [];
-  for (const cfg of Object.values(TARGETS)) {
+  // plan: only the targets recorded for this name (#813) — a recorded target
+  // is the only proof this tool wrote that copy. Same-named files at
+  // unrecorded targets belong to the user: reported, never deleted. Legacy
+  // manifests (pre-#379, no entries) predate per-target tracking — opencode
+  // only. Unknown recorded target keys are warned, never fallback-dispatched
+  // (same wording as cmdPrune).
+  const recorded = prev?.entries?.[name]?.targets ?? null;
+  const targetKeys = recorded ? Object.keys(recorded) : (wasAgent || wasSkill ? ["opencode"] : []);
+  const paths = [], leftInPlace = [];
+  for (const t of targetKeys) {
+    const cfg = TARGETS[t];
+    if (!cfg) { console.error(`warning: removing '${name}': unknown install target '${t}' — its files (if any) were left in place`); continue; }
     if (wasAgent && cfg.agentsDir && existsSync(join(cfg.agentsDir, `${name}.md`))) paths.push(join(cfg.agentsDir, `${name}.md`));
     if (wasSkill && cfg.skillsDir && existsSync(join(cfg.skillsDir, name))) paths.push(join(cfg.skillsDir, name));
+  }
+  // same-named copies at unrecorded targets: collect for the report (#813)
+  for (const [t, cfg] of Object.entries(TARGETS)) {
+    if (targetKeys.includes(t)) continue;
+    if (wasAgent && cfg.agentsDir && existsSync(join(cfg.agentsDir, `${name}.md`))) leftInPlace.push(join(cfg.agentsDir, `${name}.md`));
+    if (wasSkill && cfg.skillsDir && existsSync(join(cfg.skillsDir, name))) leftInPlace.push(join(cfg.skillsDir, name));
   }
   // shipped plugin artifacts (#533) are shared between skills and stay put —
   // they are inert without the skill; remove them manually if fully desired.
@@ -1720,6 +1734,7 @@ async function cmdRemove(args, opts) {
       scope: "user",
       name,
       paths,
+      ...(leftInPlace.length ? { leftInPlace } : {}),
       manifest: prev && { path: USER_MANIFEST, agents: wasAgent, skills: wasSkill, entry: prev.entries?.[name] ?? null },
       ...(pluginsRemain.length ? { pluginsRemain } : {}),
       ...(note ? { note } : {}),
@@ -1737,6 +1752,7 @@ async function cmdRemove(args, opts) {
   if (prev.entries) delete prev.entries[name];
   await writeFile(USER_MANIFEST, JSON.stringify(prev, null, 2) + "\n", "utf8");
   console.log(`removed '${name}' from user scope.`);
+  for (const p of leftInPlace) console.log(`left in place (not installed by this tool): ${p}`);
   if (pluginsRemain.length) console.log(`note: shipped plugin artifacts remain (${pluginsRemain.join(", ")}).`);
 }
 
