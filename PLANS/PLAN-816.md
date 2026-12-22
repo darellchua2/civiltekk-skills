@@ -1,0 +1,97 @@
+# PLAN: Uninstall picker for skills, subagents and plugins
+
+**Branch**: feat/816
+**Issue**: https://github.com/darellchua2/civiltekk-skills/issues/816
+**Base**: dev
+
+## Acceptance Criteria
+- [ ] Lists only installer-added items, with none pre-ticked
+- [ ] Warns when a remaining item needs a selected one
+- [ ] Backs up, then confirms with default no
+- [ ] `--dry-run` changes nothing; no names without a terminal exits non-zero
+- [ ] Clears records whose files are already gone
+- [ ] `setup.ps1` forwards the option
+
+## Dependency & Consumer Map
+
+| Node (file/module) | Depends on (must precede) | Consumers (who depends on this) | Change risk |
+|---------------------|---------------------------|---------------------------------|-------------|
+| `installer/uninstall-items.mjs` (new, pure) | `resolveSelection` in `installer/init.mjs` | `cmdRemove`, `deploy/tui.mjs` | medium |
+| `installer/init.mjs` `cmdRemove` | the module above; #813's recorded-target rule | `remove`/`rm` verbs, `setup.sh` | high (deletes files) |
+| `installer/tui-primitives.mjs` `multiSelect` | — | install wizard packs step, new flow | medium |
+| `deploy/tui.mjs` flow `select-uninstall` | inventory module, `multiSelect` | `setup.sh` | low |
+| `deploy/setup.sh` | all of the above | CLI, menu, `setup.ps1` | high |
+| `deploy/setup.ps1`, `README.md`, `installer --help` | the flag | users; `tests/test_help_parity.bats` | low |
+
+## Design
+
+**Ownership.** The installer decides what is removable and removes it. `setup.sh` owns the mode, the backup and the confirmation. The TUI only collects names.
+
+**What is listed.**
+- Skills and subagents: names in the user manifest, at their recorded targets only.
+- Plugins: catalog plugin files (`scanPluginNames`) present in the user plugins dir, plus the manifest's `plugins`. Companions (`pluginCompanions`) are not listed; one is removed with its plugin only when no remaining installed plugin or skill needs it. User-editable config beside `opencode.json` (`vibeguard.config.json`) is left in place and the output says so.
+- Records whose files are gone at every recorded target: not listed one by one. One row, "Clear N records whose files are already gone", with the reserved name `missing`.
+
+**Required-by.** For each installed entry that would remain, take its closure from `resolveSelection`; a selected name in that closure is "needed by" it. Warn, never block. Do not write a second edge walker.
+
+**CLI.**
+- `civiltekk-init remove <name...>`: several names, space or comma separated. All names are validated before anything is deleted; an unknown name exits non-zero with nothing removed when more than one name is given. The single-name outputs and the single-name dry-run JSON keep their current shape; with several names the dry run prints `{ dryRun, scope, items: [...], requiredBy: {name: [..]}, plugins: [...] }`.
+- `civiltekk-init --list removable`: JSON inventory, read-only.
+- `setup.sh --uninstall` opens the picker; `--uninstall a,b` names items; subcommand `uninstall [a,b]`; menu option 7, which runs alone like option 4.
+
+**Flow in `setup.sh` (`uninstall_items`).** Resolve names (argument, else picker on a TTY, else error) → show the plan and warnings → stop here under `--dry-run` → confirm, default no → back up → `remove` → report. `prompt_yes_no` returns the default under `--yes`, so handle `AUTO_ACCEPT` explicitly: `--yes` with explicit names proceeds; `--yes` without names is an error, never "everything".
+
+**Backup.** `restore_from_dir` replaces the whole skills and agents dirs, so a partial backup would destroy the rest on rollback. Take a full snapshot in the existing backup layout (`skills/`, `agents/`, `opencode.json`, `AGENTS.md`) plus `plugins/` and `.skill-manifest.json`. Copies removed from other tools' dirs go under `other-targets/<target>/`. Extend `restore_from_dir` to restore the manifest, and to copy `plugins/` back over without deleting others. If the backup fails, nothing is removed.
+
+**After.** Say that a normal setup run puts plugins back, because plugins install by default.
+
+## Implementation Phases
+
+### Phase 1: Inventory and multi-name remove
+- [ ] **1.1** Tests in new `tests/test_uninstall.bats` (throwaway `HOME`): inventory lists only recorded items and never a hand-made skill dir; `requiredBy` names the remaining owner; two names remove both and nothing else; one unknown name among several removes nothing and exits non-zero; `missing` clears only records with no files left at any recorded target; a partly missing entry is not treated as gone; plugin removal takes a companion only when unshared; names containing `/` or `..` are rejected
+    — **Why:** this code deletes user files
+    — **Done when:** they fail on the unmodified tree
+    — **Consumers affected:** CI only
+- [ ] **1.2** Add `installer/uninstall-items.mjs`, extend `cmdRemove`, add `--list removable`, update `--help`
+    — **Why:** one owner for what may be deleted
+    — **Done when:** 1.1 passes and all existing remove tests pass unedited
+    — **Consumers affected:** `remove`, `rm`
+
+### Phase 2: The picker
+- [ ] **2.1** Give `multiSelect` a scrolling window when the list is taller than the terminal; short lists render exactly as before. Put the window arithmetic in a small exported pure function and test that
+    — **Why:** it draws every row today, so 100+ items corrupt the screen
+    — **Done when:** the pure function's tests cover top, middle, bottom, and a terminal shorter than the list; they fail before the change
+    — **Consumers affected:** wizard packs step
+- [ ] **2.2** Add flow `select-uninstall` to `deploy/tui.mjs`: rows grouped by type, `(needed by X)` in the label, nothing ticked, writes the chosen names as a JSON array to `--out`; non-TTY exits 2; empty selection writes nothing and exits 1 as cancelled
+    — **Why:** the ticket's checklist
+    — **Done when:** tests cover the non-TTY exit and the row list through an exported pure row builder, including that none is pre-ticked
+    — **Consumers affected:** `setup.sh`
+
+### Phase 3: Setup mode
+- [ ] **3.1** Tests: `--uninstall a,b --yes` removes them and leaves a full backup; `--dry-run` leaves the throwaway home byte-identical; no names and no TTY exits non-zero and removes nothing; `--yes` with no names removes nothing; default answer at the prompt removes nothing; a failed backup removes nothing; rollback from that backup restores the removed item, keeps the others, and restores the manifest; the mode conflicts with `--quick`, `--select` and `--enable-pack`
+    — **Why:** the ticket's safety criteria live here
+    — **Done when:** they fail on the unmodified `setup.sh`
+    — **Consumers affected:** CI only
+- [ ] **3.2** Implement the flag, subcommand, menu option 7, plan branch, `validate_mode_conflicts` entries, `uninstall_items`, and the `restore_from_dir` additions. Do not run the install epilogue for this mode
+    — **Why:** the deliverable
+    — **Done when:** 3.1 passes with `tests/test_menu_multipick.bats`, `tests/test_plan_executor.bats` and `tests/test_backup_rollback.bats`
+    — **Consumers affected:** all setup entry points
+- [ ] **3.3** `setup.ps1` parameter forwarding with and without names (follow the `-Rollback` / `-RollbackTarget` pattern) and its pin in `tests/test_help_parity.bats`; `setup.sh --help`; README flag table and a short uninstall passage; `skills/civiltekk-skills-assistant/references/routes/catalog/maintain.md` remove section
+    — **Why:** the Windows launcher silently drops unknown flags otherwise
+    — **Done when:** the parity test covers the new arm and fails before it
+    — **Consumers affected:** Windows users
+
+## Technical Notes
+- bash 3.2: no associative arrays, guard empty arrays under nounset.
+- Quote names and pass them as separate arguments; never build a command string from them.
+- `package.json` `files` must ship the new module; `release.yml` runs `node --check` on listed files only.
+- Phases 1 and 2 gate light, Phase 3 is the ticket exit gate (`tier=full`).
+
+## Dependencies
+blocked-by: #813 (recorded-target removal).
+
+## Risks & Mitigation
+- Deleting something the user wrote → recorded targets only, names validated, full backup, default no.
+- Skill allow rules for removed items stay in `opencode.json`. They are inert; leave them.
+
+## Trace
