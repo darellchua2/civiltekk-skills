@@ -1,0 +1,83 @@
+# PLAN: Routerize the three oversized SKILL.md bodies
+
+**Branch**: feat/809
+**Issue**: https://github.com/darellchua2/civiltekk-skills/issues/809
+**Base**: dev
+
+## Acceptance Criteria
+- [ ] uiux-review-skill: router ≤ 8192 chars; `## §N.` heading text preserved verbatim in phase files; subagent §2/§4 anchors resolve; weight line in PR body
+- [ ] frontend-design-skill: router ≤ 8192 chars; all 6 existing phrase pins pass UNCHANGED (Iteration Protocol section whole + exactly-once preamble + frontmatter metadata untouched); topic files carry WHEN+WHAT; weight line in PR body
+- [ ] ticketing-skill: body ≤ 12000 chars; every `^##`/`^###` heading byte-identical to pre-edit (frozen §-anchor interface); LABELS array + templates contract intact; weight line in PR body
+- [ ] Per-skill load-rule guard copies (test_load_rules pattern) green for all three skills; no preload instruction in any router
+- [ ] Full bats suite green; `build-registry.mjs --check` no drift; descriptions ≤50 words, triggers preserved, frontmatter otherwise unchanged; no roster change
+
+## Dependency & Consumer Map
+
+| Node (file/module) | Depends on (must precede) | Consumers (who depends on this) | Change risk |
+|---------------------|---------------------------|---------------------------------|-------------|
+| `skills/uiux-review-skill/SKILL.md` + new `references/phases/` | — | `agents/uiux-reviewer-subagent.md` — POINTER consumers: §2 (line 95, Playwright capture), §4 (line 116, finding schema), name-level 50/53/76/122 — `## §N.` headings are a frozen interface; deploy name-level: `skill-profiles.json`, `opencode.json`, `registry.json`, `presets/pack-frontend.json`; skills name-level: civiltekk-react-quality, accessibility-a11y, architecture-review (+sources.md), frontend-design, design-token-system; **0 phrase pins** (tests sweep verified) | high |
+| `skills/frontend-design-skill/SKILL.md` + new `references/topics/` | — | PIN consumers (6, all classified ROUTER-RESIDENT at authoring time — no re-points): `test_default_behavior.bats:725-745` (gating preamble present + exactly-once + token-in-section-only) and `test_autoresearch_protocol.bats:451-466` (`^## Iteration Protocol (opt-in)` heading, frontmatter `protocol: autoresearch-opt-in`, iteration-safety citation); `agents/uiux-reviewer-subagent.md:53` (name-level); deploy name-level (profiles/opencode/registry/pack-frontend); skills name-level (react-quality, accessibility, uiux-review, design-token); **frozen: the Iteration Protocol section + frontmatter** | high |
+| `skills/ticketing-skill/SKILL.md` | — | §-ANCHOR consumers (headings frozen, byte-identical): `worktree-pipeline-skill/references/phases/2-5-ticket-setup.md` (§MCP Availability Guard, §Start) + `phases/10-pr-merge.md` (§Close) + SKILL.md (§31,136,168,216,226); `plan-execution-skill/SKILL.md` + `references/modes/{inline,update}.md`; `civiltekk-pr-workflow-skill/SKILL.md` + `references/create.md`; `requirements-inline-skill`, `grilling-skill`, `gh-cli-setup-skill`, `semantic-release-convention-skill` (cited-not-redefined), `opencode-repo-setup-skill/references/{atlassian-caveats,rule-blocks,step-2-ask}.md`; deploy name-level (profiles/registry) | med |
+| `tests/test_load_rules.bats` (pattern) | per-skill copies in 4.1 | CI | low |
+| `installer/registry.json` | frontmatter unchanged | installer | low |
+
+Pointer-only consumer class (NO re-point; § headings and step numbers frozen — per §6d item 9): all uiux §2/§4 anchors, all ticketing §-anchors, all name-level refs above survive via preserved headings + unchanged names.
+
+## Implementation Phases
+
+### Phase 1: uiux-review-skill (21140 → ≤8192 router + phase files)
+- [ ] **1.1** Split the `## §N.` sections into `references/phases/` files preserving each `## §N.` heading text verbatim (§1 Evidence-First incl. Gate Rule + QA Gate detail, §2 Playwright Capture incl. 5 steps, §3 13-Axis Rubric incl. axis subsections, §4+ finding schema / remaining sections per the file's own numbering); router keeps identity, the Gate Rule as a resident one-liner (hard constraint — evidence-first: no finding without evidence), and a §-keyed load table (review mode → file)
+    — **Why:** §2/§4 are pointer-consumed by the deployed subagent (`agents/uiux-reviewer-subagent.md:95,116`) — heading text is the anchor; the Gate Rule gates every review and stays resident; rubric/capture/schema load per review phase.
+    — **Done when:** every `^## §` heading from the pre-edit file appears verbatim in exactly one phase file (`git show HEAD:skills/uiux-review-skill/SKILL.md | grep '^## §'` vs the new tree); no preload instruction; `wc -c` router ≤ 8192 (fails on the unmodified tree at 21140).
+    — **Consumers affected:** uiux-reviewer-subagent anchors; deploy name-level (untouched).
+- [ ] **1.2** Commit the uiux routerize as its own commit (footer `Refs: #809`, no closing keyword)
+    — **Why:** per-skill separation — three routerizations in one PR stay reviewable and revertable independently.
+    — **Done when:** `git show --stat HEAD` touches only `skills/uiux-review-skill/**`; full-suite spot: the suites that read uiux (isolation, profiles) stay green.
+    — **Consumers affected:** CI.
+
+### Phase 2: frontend-design-skill (12746 → ≤8192 router + topic files)
+- [ ] **2.1** Split the 13 non-Iteration-Protocol sections into `references/topics/*.md` clusters (grounding, anti-patterns, direction+aesthetics, steps+copy, self-review+verification, workflow context), each with a `Load when:` + WHAT header; router keeps identity, the **Iteration Protocol section whole and singular** (heading `## Iteration Protocol (opt-in)`, the exactly-once `DO NOT execute any of the following unless` preamble, the section-only evaluator token, the `autoresearch-skill/references/iteration-safety.md` citation), untouched frontmatter (`protocol: autoresearch-opt-in`), and a lookup-on-miss topic table
+    — **Why:** all 6 existing pins classify router-resident (classified at authoring time per §6d item 8 — test_default_behavior.bats:725-745, test_autoresearch_protocol.bats:451-466); moving or duplicating the Iteration Protocol section would red them and split the opt-in gate.
+    — **Done when:** the 6 pins pass with ZERO test-file edits (`bats tests/test_default_behavior.bats tests/test_autoresearch_protocol.bats` green); preamble count reads exactly 1; topic files each carry `Load when:` + WHAT; router ≤ 8192 (fails on the unmodified tree at 12746).
+    — **Consumers affected:** uiux-reviewer-subagent:53 (name-level, untouched); CI.
+- [ ] **2.2** Commit the frontend routerize as its own commit (footer `Refs: #809`)
+    — **Why:** per-skill separation.
+    — **Done when:** `git show --stat HEAD` touches only `skills/frontend-design-skill/**`.
+    — **Consumers affected:** CI.
+
+### Phase 3: ticketing-skill (12238 → ≤12000, trim-only)
+- [ ] **3.1** Prose-only redundancy trim toward ≤ 12000 chars: cut restated explanations and duplicated why-lines; **every `^##`/`^###` heading byte-identical**; LABELS array, templates contract, vocab tables, §Lifecycle op mechanics, §MCP Availability Guard canonical text — all intact
+    — **Why:** the ticket's proposed solution said "move remaining inline mechanics", but re-validation on the fresh base shows the overage is 238 chars and the §Lifecycle ops are §-anchored contract content consumed by the pipeline (phases/2-5, phases/10) and four other skills — moving them dangles the anchors; trim meets the ≤12000 AC without that risk. Supersedes the proposed-solution detail; the AC governs.
+    — **Done when:** `wc -c` ≤ 12000 (fails on the unmodified tree at 12238); the heading set diffs EMPTY against `git show HEAD:skills/ticketing-skill/SKILL.md`; §-anchor greps still hit (`Canonical policy home`, `Start (execution begins)`, `Close (post-merge)`).
+    — **Consumers affected:** every §-anchor consumer in the map (all preserved by construction).
+- [ ] **3.2** Commit the ticketing trim (footer `Refs: #809`)
+    — **Why:** per-skill separation.
+    — **Done when:** `git show --stat HEAD` touches only `skills/ticketing-skill/**`.
+    — **Consumers affected:** CI.
+
+### Phase 4: Guards + verification
+- [ ] **4.1** Add per-skill load-rule guard copies (`test_load_rules_<skill>.bats` pattern from the pilot's `tests/test_load_rules.bats`): every `references/` file named by the skill's router table row, WHEN+WHAT present, no preload instruction, committed orphan-file negative fixture — for uiux-review-skill, frontend-design-skill, and ticketing-skill (ticketing's 5 pre-existing refs must be table-named; they are, and the guard makes it mechanical)
+    — **Why:** the pilot's guard is per-skill by design (review NOTE); each routerization inherits the mechanical enforcement of generalize.md's orphan/preload anti-patterns.
+    — **Done when:** the 3 new guard files pass on the post-split tree; each guard's orphan fixture demonstrated red pre-fix (fails on a tree lacking the router rows — pre-Phase-1/2 state).
+    — **Consumers affected:** CI; future routerizations of these skills.
+- [ ] **4.2** Verify: full bats suite green; `node installer/build-registry.mjs --check` no drift; derive the three weight lines (before → after chars/tokens + description word counts) for the PR body sections
+    — **Why:** the exit gate (full) plus the ticket's per-skill AC evidence.
+    — **Done when:** suite exits 0; registry check passes; weight lines recorded for uiux (21140→), frontend (12746→), ticketing (12238→) in the PR body draft.
+    — **Consumers affected:** PR reviewers; the generalize.md promotion candidate (second-repo evidence rule).
+
+## Technical Notes
+- Pipeline model holds: one ticket → one PR (#809). Per-skill separation lives in the three per-skill commits + PR body sections; the ticket's "Guards green per PR" AC maps to "per-skill commit + the PR's single CI run".
+- Worktree `/home/silentx/VSCODE/worktrees/809`, branch `feat/809` from origin/dev @ `2d0916aa` (includes the merged pilot — the load-rule guard pattern and §6d items 8-9 are on base). CodeGraph soft-skipped (unignored, rg/grep fallback).
+- The pilot's guard NOTE ("per-skill guard copies for #809") is honored in 4.1.
+- uiux §-numbering beyond §4: derive from the file's own heading list at execution time (§1-§N per its current structure); the Done-when greps the pre-edit heading set, so no recall is involved.
+- No commitlint in this repo: footer rule + no-closing-keyword rule only. `Closes #809` lives ONLY in the PR body (10a).
+
+## Dependencies
+- blocked-by #808 — RESOLVED (PR #810 merged, squash `2d0916aa`): this ticket released at the merge notification and runs second in the epic.
+- In-run: none earlier (first implementable this run).
+
+## Risks & Mitigation
+- uiux §-heading drift breaks subagent anchors → Done-when greps the pre-edit heading set verbatim per phase file; the router table also names each § file.
+- frontend pins straddle a moved section → classification executed at authoring time (all 6 router-resident); the exactly-once preamble is itself a no-duplication guard.
+- ticketing trim clips an anchored section → heading-set empty-diff Done-when makes any heading change fail the step.
+- Router budgets (8192 × 2) → per-step `wc -c` Done-whens catch overruns before commit; Iteration Protocol and Gate Rule are the pre-budgeted resident blocks.
