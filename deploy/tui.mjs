@@ -107,6 +107,8 @@ export async function flowInstallWizard(_parsed) {
     provider: "zai",
     packs: [],
     skillProfile: catalog.profiles.includes("lean") ? "lean" : catalog.profiles[0],
+    // #815: nothing installs by default — the step below collects the choice
+    content: "none",
   };
 
   if (defaults) {
@@ -142,6 +144,18 @@ export async function flowInstallWizard(_parsed) {
     state.packs = picked.selected || [];
   }
 
+  // Step: skills and subagents (#815) — the update mode deploys no content,
+  // so it has nothing to decide here.
+  if (state.mode !== "update") {
+    const content = await singleSelect("Skills and subagents", [
+      { label: "None (recommended) — install nothing now; add items later", value: "none" },
+      { label: "Choose items — pick skills/agents/packs/plugins per item", value: "select" },
+      { label: "Full catalog — every skill and subagent", value: "all" },
+    ], 0);
+    if (content.aborted) { console.error("cancelled"); process.exit(1); }
+    state.content = content.value;
+  }
+
   // Step: skill profile
   const prof = await singleSelect("Skill profile (primary-session visibility)", catalog.profiles.map((p) => ({
     label: p === "lean" ? "lean (recommended) — primary sees the lean set; subagents see all" : `${p} — shipped allowlist verbatim`,
@@ -161,6 +175,7 @@ export async function flowInstallWizard(_parsed) {
       if (p && p.runtime !== "none") actions.push(`  ${p.runtime} install: ${p.packages.join(" ")}`);
     }
   }
+  actions.push(`Skills and subagents: ${state.content === "all" ? "full catalog" : state.content === "select" ? "choose items" : "none"}`);
   actions.push(`Skill profile: ${state.skillProfile}`);
   const ok = await confirm(`Install with this plan?\n${actions.map((a) => `  ${a}`).join("\n")}`, true);
   if (!ok.value) { console.error("cancelled — nothing written"); process.exit(1); }
@@ -176,6 +191,8 @@ function emitPlan(state, opts) {
     packs: state.packs,
     skillProfile: state.skillProfile,
   };
+  // update plans carry no content decision (the mode deploys no content)
+  if (state.mode !== "update" && state.content) plan.content = state.content;
   const text = JSON.stringify(plan, null, 2) + "\n";
   if (opts.out) node_fs.writeFileSync(opts.out, text);
   else process.stdout.write(text);

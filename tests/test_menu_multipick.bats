@@ -174,3 +174,49 @@ snip() {
     [ "$status" -eq 0 ]
     [[ "$output" == *"more than one base"* ]]
 }
+
+# ── full-catalog add-on 8 (#815) ─────────────────────────────────────────────
+
+@test "parse: 2,8 sets base + full-catalog addon" {
+    run snip 'parse_menu_selection "2,8"; echo "base=$MENU_BASE all=$MENU_ADDON_ALL"'
+    [ "$status" -eq 0 ]
+    [ "$output" = "base=2 all=true" ]
+}
+
+@test "parse: 3,5,8 = full base with peonping + catalog addons" {
+    run snip 'parse_menu_selection "3,5,8"; echo "base=$MENU_BASE p=$MENU_ADDON_PEONPING a=$MENU_ADDON_ALL"'
+    [ "$status" -eq 0 ]
+    [ "$output" = "base=3 p=true a=true" ]
+}
+
+@test "parse: 0,8 = guided + catalog addon (wizard owns the content question too)" {
+    run snip 'parse_menu_selection "0,8"; echo "base=$MENU_BASE all=$MENU_ADDON_ALL"'
+    [ "$status" -eq 0 ]
+    [ "$output" = "base=0 all=true" ]
+}
+
+@test "parse rejects 6 and 8 together (select vs all)" {
+    run snip 'parse_menu_selection "6,8"'
+    [ "$status" -eq 1 ]
+    run snip 'parse_menu_selection "8,6"'
+    [ "$status" -eq 1 ]
+}
+
+@test "parse rejects 8 with standalone 4 and 7" {
+    run snip 'parse_menu_selection "4,8"'
+    [ "$status" -eq 1 ]
+    run snip 'parse_menu_selection "7,8"'
+    [ "$status" -eq 1 ]
+}
+
+@test "parse: unknown-token error names the catalog addon" {
+    run snip 'parse_menu_selection "9"'
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"8 full-catalog"* ]]
+}
+
+@test "menu addon 8 sets INSTALL_ALL in main's mapping" {
+    # The addon flag → CLI flag mapping is main's case arm; pin it structurally.
+    grep -q 'MENU_ADDON_ALL=true' deploy/setup.sh
+    grep -q 'INSTALL_ALL=true' deploy/setup.sh
+}

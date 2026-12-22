@@ -1154,16 +1154,18 @@ parse_arguments() {
 
 # Menu multi-pick (#673): the interactive menu accepts ONE base mode
 # (1 quick | 2 skills-only | 3 full | 4 update-cli-standalone) plus any
-# add-ons (5 peonping, 6 select-items) in a single comma/space-separated
-# pick — "2,6", "3,5,6", bare "4". Sets MENU_BASE + MENU_ADDON_* globals;
-# blank input defaults to base 2 (the historical menu default). Returns 1
-# with a named error on an unknown token, a second base, or anything
-# combined with 4 — the caller re-prompts.
+# add-ons (5 peonping, 6 select-items, 8 full-catalog #815) in a single
+# comma/space-separated pick — "2,6", "3,5,6", "2,8", bare "4". Sets MENU_BASE
+# + MENU_ADDON_* globals; blank input defaults to base 2 (the historical menu
+# default). Returns 1 with a named error on an unknown token, a second base,
+# 6+8 together (pick items vs take everything), or anything combined with
+# 4/7 — the caller re-prompts.
 parse_menu_selection() {
     local pick="${1:-}"
     MENU_BASE=""
     MENU_ADDON_PEONPING=false
     MENU_ADDON_SELECT=false
+    MENU_ADDON_ALL=false
     local token
     # Unquoted expansion is intentional: commas normalize to spaces, so
     # "2,6", "2 6", and "2, 6" all word-split into menu digits.
@@ -1171,27 +1173,27 @@ parse_menu_selection() {
         case "$token" in
             0)
                 if [ -n "$MENU_BASE" ]; then
-                    log_error "Menu pick '$pick': more than one base (${MENU_BASE}, ${token}). Pick one base (0-4) plus add-ons (5, 6)."
+                    log_error "Menu pick '$pick': more than one base (${MENU_BASE}, ${token}). Pick one base (0-4) plus add-ons (5, 6, 8)."
                     return 1
                 fi
                 MENU_BASE="0"
                 ;;
             1|2|3)
                 if [ -n "$MENU_BASE" ]; then
-                    log_error "Menu pick '$pick': more than one base (${MENU_BASE}, ${token}). Pick one base (1-3) plus add-ons (5, 6)."
+                    log_error "Menu pick '$pick': more than one base (${MENU_BASE}, ${token}). Pick one base (1-3) plus add-ons (5, 6, 8)."
                     return 1
                 fi
                 MENU_BASE="$token"
                 ;;
             4)
-                if [ -n "$MENU_BASE" ] || [ "$MENU_ADDON_PEONPING" = true ] || [ "$MENU_ADDON_SELECT" = true ]; then
+                if [ -n "$MENU_BASE" ] || [ "$MENU_ADDON_PEONPING" = true ] || [ "$MENU_ADDON_SELECT" = true ] || [ "$MENU_ADDON_ALL" = true ]; then
                     log_error "Menu pick '$pick': option 4 (update CLI) runs alone - combine nothing with it."
                     return 1
                 fi
                 MENU_BASE="4"
                 ;;
             7)
-                if [ -n "$MENU_BASE" ] || [ "$MENU_ADDON_PEONPING" = true ] || [ "$MENU_ADDON_SELECT" = true ]; then
+                if [ -n "$MENU_BASE" ] || [ "$MENU_ADDON_PEONPING" = true ] || [ "$MENU_ADDON_SELECT" = true ] || [ "$MENU_ADDON_ALL" = true ]; then
                     log_error "Menu pick '$pick': option 7 (uninstall items) runs alone - combine nothing with it."
                     return 1
                 fi
@@ -1209,10 +1211,25 @@ parse_menu_selection() {
                     log_error "Menu pick '$pick': option ${MENU_BASE} runs alone - combine nothing with it."
                     return 1
                 fi
+                if [ "$MENU_ADDON_ALL" = true ]; then
+                    log_error "Menu pick '$pick': options 6 (select items) and 8 (full catalog) contradict - pick one."
+                    return 1
+                fi
                 MENU_ADDON_SELECT=true
                 ;;
+            8)
+                if [ "$MENU_BASE" = "4" ] || [ "$MENU_BASE" = "7" ]; then
+                    log_error "Menu pick '$pick': option ${MENU_BASE} runs alone - combine nothing with it."
+                    return 1
+                fi
+                if [ "$MENU_ADDON_SELECT" = true ]; then
+                    log_error "Menu pick '$pick': options 6 (select items) and 8 (full catalog) contradict - pick one."
+                    return 1
+                fi
+                MENU_ADDON_ALL=true
+                ;;
             *)
-                log_error "Menu pick '$pick': unknown option '${token}'. Bases: 0 guided (TUI), 1 quick, 2 skills-only, 3 full, 4 update, 7 uninstall. Add-ons: 5 peonping, 6 select-items."
+                log_error "Menu pick '$pick': unknown option '${token}'. Bases: 0 guided (TUI), 1 quick, 2 skills-only, 3 full, 4 update, 7 uninstall. Add-ons: 5 peonping, 6 select-items, 8 full-catalog."
                 return 1
                 ;;
         esac
@@ -1254,19 +1271,22 @@ apply_install_plan() {
         if (!modes.includes(p.mode)) { console.error("bad mode: " + p.mode); process.exit(1); }
         if (p.skillProfile && !["lean", "full"].includes(p.skillProfile)) { console.error("bad skillProfile: " + p.skillProfile); process.exit(1); }
         if (p.packs !== undefined && !Array.isArray(p.packs)) { console.error("bad packs: not an array"); process.exit(1); }
+        if (p.content !== undefined && !["none", "select", "all"].includes(p.content)) { console.error("bad content: " + p.content); process.exit(1); }
         console.log("MODE=" + p.mode);
         console.log("PROVIDER=" + (p.provider || ""));
         console.log("PACKS=" + (p.packs || []).join(","));
         console.log("PROFILE=" + (p.skillProfile || "lean"));
+        console.log("CONTENT=" + (p.content || "none"));
     ' "$plan_file")" || { log_error "--from-plan: unreadable or invalid plan: ${plan_file}"; exit 1; }
 
-    local line plan_mode="" plan_packs="" plan_profile="" plan_provider=""
+    local line plan_mode="" plan_packs="" plan_profile="" plan_provider="" plan_content=""
     while IFS= read -r line; do
         case "$line" in
             MODE=*)     plan_mode="${line#MODE=}" ;;
             PROVIDER=*) plan_provider="${line#PROVIDER=}" ;;
             PACKS=*)    plan_packs="${line#PACKS=}" ;;
             PROFILE=*)  plan_profile="${line#PROFILE=}" ;;
+            CONTENT=*)  plan_content="${line#CONTENT=}" ;;
         esac
     done <<< "$out"
 
@@ -1279,7 +1299,13 @@ apply_install_plan() {
     [ -n "$plan_provider" ] && PROVIDER="$plan_provider"
     [ -n "$plan_packs" ] && ENABLE_PACK="$plan_packs"
     [ -n "$plan_profile" ] && SKILL_PROFILE="$plan_profile"
-    log_info "Install plan applied from ${plan_file} (mode: ${plan_mode}, provider: ${plan_provider:-default}, packs: ${plan_packs:-none}, profile: ${plan_profile})"
+    # #815: the wizard's content decision maps onto the same flags as its CLI
+    # counterparts — a missing field means none, so only these two set flags.
+    case "$plan_content" in
+        all)    INSTALL_ALL=true ;;
+        select) SELECT_ITEMS=true ;;
+    esac
+    log_info "Install plan applied from ${plan_file} (mode: ${plan_mode}, provider: ${plan_provider:-default}, packs: ${plan_packs:-none}, profile: ${plan_profile}, content: ${plan_content})"
 }
 
 # Mode exclusivity (#466): the early-exit modes are mutually exclusive, and
@@ -4727,8 +4753,6 @@ deploy_content() {
     local dry_arg=""
     [ "$DRY_RUN" = true ] && dry_arg="--dry-run"
 
-    local content_counts="Content on disk: $(count_agents "$AGENTS_DEST_DIR") agents / $(count_skills "$SKILLS_DIR") skills"
-
     if [ "$INSTALL_ALL" = true ]; then
         node "${INSTALLER_DIR}/init.mjs" add --all --yes $provider_arg $dry_arg
         local rc=$?
@@ -4754,7 +4778,7 @@ deploy_content() {
         elif [ "$prune_rc" -ne 0 ]; then
             log_warn "prune pass failed (exit ${prune_rc}) - registry-removed entries may linger until the next successful pass"
         fi
-        log_success "Content deployed (${content_counts}, manifest-tracked)"
+        log_success "Content deployed: $(count_agents "$AGENTS_DEST_DIR") agents / $(count_skills "$SKILLS_DIR") skills on disk (manifest-tracked)"
         return 0
     fi
 
@@ -4781,7 +4805,7 @@ deploy_content() {
     if printf '%s\n' "$upd_out" | grep -q '^  missing: '; then
         log_warn "Installed items are missing their files (deleted outside the installer). Restore: --select / --all, or clear the stale records: ./setup.sh --uninstall missing"
     fi
-    log_success "Content refreshed (${content_counts}, manifest-tracked)"
+    log_success "Content refreshed: $(count_agents "$AGENTS_DEST_DIR") agents / $(count_skills "$SKILLS_DIR") skills on disk (manifest-tracked)"
     return 0
 }
 
@@ -6447,11 +6471,12 @@ main() {
             echo "  5) Install PeonPing (sound notifications)            [add-on]"
             echo "  6) Select items to deploy (skills/agents/packs/plugins) [add-on]"
             echo "  7) Uninstall items (skills/agents/plugins)          [standalone]"
+            echo "  8) Install the full skill and subagent catalog      [add-on]"
             echo ""
             if [ "$NO_TUI" = true ]; then
-                echo "  Pick ONE base (1-3, or 4 or 7 on their own) plus any add-ons, e.g. 2,6 or 3,5,6"
+                echo "  Pick ONE base (1-3, or 4 or 7 on their own) plus any add-ons, e.g. 2,6 or 3,5,6 or 2,8"
             else
-                echo "  Pick ONE base (0-3, or 4 or 7 on their own) plus any add-ons, e.g. 2,6 or 3,5,6"
+                echo "  Pick ONE base (0-3, or 4 or 7 on their own) plus any add-ons, e.g. 2,6 or 3,5,6 or 2,8"
             fi
             echo ""
 
@@ -6512,6 +6537,11 @@ main() {
                 echo ""
                 log_info "Add-on: Select items to deploy (skills / agents / packs / plugins)"
                 SELECT_ITEMS=true
+            fi
+            if [ "$MENU_ADDON_ALL" = true ]; then
+                echo ""
+                log_info "Add-on: Install the full skill and subagent catalog"
+                INSTALL_ALL=true
             fi
             echo ""
         fi

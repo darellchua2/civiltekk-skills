@@ -55,10 +55,11 @@
     — **Done:** config echo now states catalog-available counts + the on-request note (hand list dropped); summary agents block and skills line count from disk with the add-items hint when zero; next-steps agents block likewise (usage line only when agents exist); `deploy_content` success lines count dest dirs; `agents_merge_write` no longer leaks the merge helper's raw JSON into the run log. `fresh_quick_run_installs_no_content` pins the output truth. files: deploy/setup.sh; fixes: none
 
 ### Phase 2: Menu, wizard and Windows
-- [ ] **2.1** Tests, then implementation, for menu add-on 8, the wizard `content` field and its mapping in `apply_install_plan` (including a plan with no `content` field and one with a bad value), and `-All` in `setup.ps1` with its parity pin
+- [x] **2.1** Tests, then implementation, for menu add-on 8, the wizard `content` field and its mapping in `apply_install_plan` (including a plan with no `content` field and one with a bad value), and `-All` in `setup.ps1` with its parity pin
     — **Why:** every entry point must agree on the default
     — **Done when:** new assertions fail first, then pass with `tests/test_menu_multipick.bats`, `tests/test_install_wizard.bats` and `tests/test_help_parity.bats`
     — **Consumers affected:** wizard, menu and Windows users
+    — **Done:** parse_menu_selection gains add-on 8 (6+8 rejected, 4/7 remain standalone, error text names it); menu renders option 8 and main maps `MENU_ADDON_ALL` → `INSTALL_ALL`; wizard gains the "Skills and subagents" step (none default, choose items, full catalog; skipped for update mode; plan field `content` omitted for update plans) and `apply_install_plan` validates/maps `content` (missing/none → nothing, select → `SELECT_ITEMS`, all → `INSTALL_ALL`, bad value → plan rejected); setup.ps1 gains `-All` with the same-line parity pin in test_help_parity. New PTY file `tests/test_install_on_request_pty.bats` drives the real wizard (both content choices) and a real menu run `2,8` that deploys the full catalog end to end. Red-first: the new menu/wizard/parity assertions failed on the Phase 1 tree (no addon 8, no content field, no -All). files: deploy/setup.sh, deploy/tui.mjs, deploy/setup.ps1, tests/test_menu_multipick.bats, tests/test_install_wizard.bats, tests/test_help_parity.bats, tests/test_install_on_request_pty.bats; fixes: PTY driver keys were eaten by python `splitlines()` (real CR bytes as line terminators) — PHASES now carries literal escape text; two more interactive prompts surfaced by the real menu run (v2 migration, laya-guard pre-pull) answered in the driver; `deploy_content`'s counts were computed before the install landed — now counted at log time
 
 ### Phase 3: Documentation
 - [ ] **3.1** Update `setup.sh --help` and header comments, the README install table, section 2, the redeploy contract and the flag table; every documented command meant to install the whole stack gains `--all`. Search the repo for other callers of the old behaviour
@@ -91,3 +92,5 @@ Follows #816, which edits the same menu and flag code.
 - Pre-flight: base c4d0d55f, 1009 tests green (orchestrator statement; worktree clean).
 - 1.1 red-run: `bats tests/test_install_on_request.bats` on unmodified tree → 3 of 13 ok; failures 1,2,3 (fresh runs install the catalog), 4 (`--all` unknown option), 5 (rerun's blanket `add --all` resurrects the deleted skill), 9, 10, 11, 12, 13. Required red recorded.
 - GATE c4d0d55f+staged tier=light lint=t typecheck=n.a build=- unit=t e2e=n.a
+- 2.1 red-run: new menu/wizard/parity assertions failed on the Phase 1 tree (no addon 8, no content field, no -All, no content step) — recorded as the required red.
+- GATE 9df3ab9a+staged tier=light lint=t typecheck=n.a build=- unit=t e2e=n.a

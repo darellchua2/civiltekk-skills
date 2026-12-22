@@ -35,6 +35,7 @@
 param(
     [switch]$Quick,
     [switch]$SkillsOnly,
+    [switch]$All,
     [switch]$DryRun,
     [switch]$Yes,
     [switch]$Verbose,
@@ -123,6 +124,7 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
 $forward = @()
 if ($Quick)            { $forward += "--quick" }
 if ($SkillsOnly)       { $forward += "--skills-only" }
+if ($All)              { $forward += "--all" }
 if ($DryRun)           { $forward += "--dry-run" }
 if ($Yes)              { $forward += "--yes" }
 if ($Verbose)          { $forward += "--verbose" }
