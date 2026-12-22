@@ -8,6 +8,10 @@
 # command is deleted outright — the
 # worktree-pipeline-skill's own trigger is the only invocation path, so the
 # phrase pins re-point from the deleted template to the skill body.
+# #808 (routerization): the skill body is now a hub-and-spoke router —
+# every-run contract pins stay on SKILL.md; per-phase pins re-point to the
+# references/phases/* side files (the per-phrase inventory is in the
+# routerize commit body).
 
 SETUP_ROOT="."
 PIPE_KEY="run-worktree-pipeline"
@@ -127,7 +131,8 @@ plan_template() {
 @test "pipeline: step authoring rules demand checks that can fail (#758)" {
   # §6c: a test/guard step's Done-when must fail before the edit; a derived
   # guard ships a committed negative fixture. §6d's self-check names both.
-  local wp=skills/worktree-pipeline-skill/SKILL.md
+  # #808: §6c/§6d live in the PLAN-authoring side file.
+  local wp=skills/worktree-pipeline-skill/references/phases/6-plan-authoring.md
   run grep -c "fails on the unmodified tree" "$wp"
   [ "$status" -eq 0 ] && [ "$output" -ge 2 ]
   run grep -c "committed negative fixture" "$wp"
@@ -143,7 +148,8 @@ plan_template() {
 # =============================================================================
 
 @test "pipeline: preflight searches open and closed duplicate tickets (#765)" {
-  local wp=skills/worktree-pipeline-skill/SKILL.md
+  # #808: Step 3 mechanics live in the ticket-setup side file.
+  local wp=skills/worktree-pipeline-skill/references/phases/2-5-ticket-setup.md
   run grep -c "Duplicate-target search" "$wp"
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
   run grep -c "open AND closed" "$wp"
@@ -151,7 +157,8 @@ plan_template() {
 }
 
 @test "pipeline: re-validation carries the fresh-base target-state re-check (#765)" {
-  local wp=skills/worktree-pipeline-skill/SKILL.md
+  # #808: Step 5 mechanics live in the ticket-setup side file.
+  local wp=skills/worktree-pipeline-skill/references/phases/2-5-ticket-setup.md
   run grep -c "target-state re-check" "$wp"
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
   run grep -c 'git cat-file -e "origin/<base>:<path>"' "$wp"
@@ -167,13 +174,15 @@ plan_template() {
 }
 
 @test "pipeline: PLAN references acceptance greps instead of quoting them (#765)" {
-  local wp=skills/worktree-pipeline-skill/SKILL.md
+  # #808: §6c authoring rules live in the PLAN-authoring side file.
+  local wp=skills/worktree-pipeline-skill/references/phases/6-plan-authoring.md
   run grep -c "Acceptance greps are referenced, not quoted" "$wp"
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
 }
 
 @test "pipeline: gate greps run on the staged tree (#765)" {
-  local wp=skills/worktree-pipeline-skill/SKILL.md
+  # #808: Step 8 staged-tree rules live in the review/execute side file.
+  local wp=skills/worktree-pipeline-skill/references/phases/7-9-review-execute.md
   # --cached after staging the intended files IS staged-tree evidence;
   # --untracked remains the working-tree form.
   run grep -c "git grep --cached" "$wp"
@@ -199,7 +208,8 @@ plan_template() {
 }
 
 @test "pipeline: zero-checks watcher classifies lanes before merging (#765)" {
-  local wp=skills/worktree-pipeline-skill/SKILL.md
+  # #808: 10b zero-checks classification lives in the PR-merge side file.
+  local wp=skills/worktree-pipeline-skill/references/phases/10-pr-merge.md
   run grep -c "trigger gap, not a pass" "$wp"
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
   run grep -c "stop and report, never merge" "$wp"
@@ -214,7 +224,11 @@ plan_template() {
 }
 
 @test "pipeline: commit-message gate is canonicalized and sits at every push (#765)" {
+  # #808 split: the summary phrases stay router-resident (SKILL.md); the
+  # 6e snippet phrases (commitlint_gate=0, set -e -o pipefail, awk order)
+  # live in the PLAN-authoring side file (p6).
   local wp=skills/worktree-pipeline-skill/SKILL.md
+  local p6=skills/worktree-pipeline-skill/references/phases/6-plan-authoring.md
   local gc=skills/civiltekk-git-commits-skill
   local pe=skills/plan-execution-skill/references/modes
   # Canonical contract exists and carries the deep rules.
@@ -246,9 +260,9 @@ plan_template() {
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
   # The 6e snippet arms the gate per pattern (one config alone is enough)
   # and runs pipefail so no failure is masked.
-  run grep -c "commitlint_gate=0" "$wp"
+  run grep -c "commitlint_gate=0" "$p6"
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
-  run grep -c "set -e -o pipefail" "$wp"
+  run grep -c "set -e -o pipefail" "$p6"
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
   # Both phase-mode push owners carry the operative gate (strict, real
   # config, fail closed) — with the check positioned before the push.
@@ -283,7 +297,7 @@ plan_template() {
   run grep -c "PRE_BASE" "$gc/references/commit-message-gate.md"
   [ "$status" -eq 0 ] && [ "$output" -ge 2 ]
   # The 6e runnable snippet runs the gate BETWEEN commit and push.
-  run awk '/^git commit -m "docs\(plan\)/{blk=1} blk && /commitlint --strict/{g=NR} blk && /^git push -u origin/{p=NR} blk && /^```/{exit} END{exit !(blk && g && p && g<p)}' "$wp"
+  run awk '/^git commit -m "docs\(plan\)/{blk=1} blk && /commitlint --strict/{g=NR} blk && /^git push -u origin/{p=NR} blk && /^```/{exit} END{exit !(blk && g && p && g<p)}' "$p6"
   [ "$status" -eq 0 ]
 }
 
@@ -442,7 +456,8 @@ plan_template() {
 # =============================================================================
 
 @test "pipeline: gate greps state the alternation and absence-probe rules (#782)" {
-  local wp=skills/worktree-pipeline-skill/SKILL.md
+  # #808: the probe rules live in the review/execute side file (Step 8).
+  local wp=skills/worktree-pipeline-skill/references/phases/7-9-review-execute.md
   run grep -c 'An alternation takes `-E`' "$wp"
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
   run grep -c 'run against the base tree first' "$wp"
@@ -465,7 +480,9 @@ plan_template() {
 
 @test "architecture-review: plan atomicity check points at the probe rules and keeps no copy (#782)" {
   local ar=skills/architecture-review-skill/SKILL.md
-  local wp=skills/worktree-pipeline-skill/SKILL.md
+  # #808: the probe rules' owner is the review/execute side file; the
+  # control greps read it (not the router) so the one-owner rule holds.
+  local wp=skills/worktree-pipeline-skill/references/phases/7-9-review-execute.md
   # §6 still rejects a Done-when with no pre-edit counterexample...
   run grep -c 'a check with no pre-edit counterexample' "$ar"
   [ "$status" -eq 0 ] && [ "$output" -ge 1 ]
@@ -530,8 +547,8 @@ plan_template() {
   # rollup counted only on a non-zero exit — merged
   # betekk/canvastekk-frontend-nextjs#5239 with its test run cancelled.
   # Fails on the pre-fix tree: both old sentences are present, the new ones
-  # absent.
-  local wp=skills/worktree-pipeline-skill/SKILL.md flat_file
+  # absent. #808: the rollup rules live in the PR-merge side file.
+  local wp=skills/worktree-pipeline-skill/references/phases/10-pr-merge.md flat_file
   # Newline+indent normalized: the phrases wrap across lines in the markdown.
   flat_file="$(mktemp)" || return 1
   tr '\n' ' ' < "$wp" | tr -s ' ' > "$flat_file"
@@ -550,13 +567,14 @@ plan_template() {
 }
 
 @test "pipeline: fixture - the documented rollup count reads a cancelled check as red and a skipped one as clear (#791)" {
-  # The documented 10b count, extracted from the skill so the test runs the
-  # shipped expression. It is read on EVERY watch exit, because gh's exit
+  # The documented 10b count, extracted from the side file so the test runs
+  # the shipped expression. It is read on EVERY watch exit, because gh's exit
   # status ignores CANCELLED. SKIPPED/NEUTRAL stay clear (#644: a docs-only
   # PR still merges); a pending run is not red — the watch exit status
   # covers it. Pins the expression: it passes before and after the #791 fix.
+  # #808: the expression lives in the PR-merge side file.
   local prog
-  prog="$(grep -o "jq '\[\.statusCheckRollup\[\] .*'" skills/worktree-pipeline-skill/SKILL.md | sed "s/^jq '//; s/'\$//")"
+  prog="$(grep -o "jq '\[\.statusCheckRollup\[\] .*'" skills/worktree-pipeline-skill/references/phases/10-pr-merge.md | sed "s/^jq '//; s/'\$//")"
   [ -n "$prog" ]
   rollup() { printf '%s' "$1" | jq "$prog"; }
   # The #5239 shape: one cancelled run beside passed and skipped ones.
@@ -574,8 +592,8 @@ plan_template() {
   # devops#2038) while a required check had failed or been cancelled; the
   # checks view also carries the previous attempt's conclusion until a
   # rerun reports. Fails on the pre-fix tree: the run-based sentences are
-  # absent.
-  local wp=skills/worktree-pipeline-skill/SKILL.md flat_file
+  # absent. #808: the run-based rules live in the PR-merge side file.
+  local wp=skills/worktree-pipeline-skill/references/phases/10-pr-merge.md flat_file
   flat_file="$(mktemp)" || return 1
   tr '\n' ' ' < "$wp" | tr -s ' ' > "$flat_file"
   run grep -qiF "merge on the run's own attempt" "$flat_file"
