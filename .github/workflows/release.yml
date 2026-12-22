@@ -51,7 +51,7 @@ jobs:
       - name: Lint .mjs + package.json + npx tarball guard
         run: |
           echo "Syntax-checking .mjs files..."
-          node --check installer/init.mjs installer/source.mjs installer/build-site.mjs
+          node --check installer/init.mjs installer/uninstall-items.mjs installer/source.mjs installer/build-site.mjs
           echo "Validating package.json..."
           jq . package.json
           echo "Checking npx tarball includes source tree..."

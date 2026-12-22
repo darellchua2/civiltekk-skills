@@ -48,14 +48,16 @@
 ## Implementation Phases
 
 ### Phase 1: Inventory and multi-name remove
-- [ ] **1.1** Tests in new `tests/test_uninstall.bats` (throwaway `HOME`): inventory lists only recorded items and never a hand-made skill dir; `requiredBy` names the remaining owner; two names remove both and nothing else; one unknown name among several removes nothing and exits non-zero; `missing` clears only records with no files left at any recorded target; a partly missing entry is not treated as gone; plugin removal takes a companion only when unshared; names containing `/` or `..` are rejected
+- [x] **1.1** Tests in new `tests/test_uninstall.bats` (throwaway `HOME`): inventory lists only recorded items and never a hand-made skill dir; `requiredBy` names the remaining owner; two names remove both and nothing else; one unknown name among several removes nothing and exits non-zero; `missing` clears only records with no files left at any recorded target; a partly missing entry is not treated as gone; plugin removal takes a companion only when unshared; names containing `/` or `..` are rejected
     — **Why:** this code deletes user files
     — **Done when:** they fail on the unmodified tree
     — **Consumers affected:** CI only
-- [ ] **1.2** Add `installer/uninstall-items.mjs`, extend `cmdRemove`, add `--list removable`, update `--help`
+    — **Done:** 14 tests in tests/test_uninstall.bats, all red on the unmodified tree (module absent, remove single-name only), then green; files: tests/test_uninstall.bats; fixes: none
+- [x] **1.2** Add `installer/uninstall-items.mjs`, extend `cmdRemove`, add `--list removable`, update `--help`
     — **Why:** one owner for what may be deleted
     — **Done when:** 1.1 passes and all existing remove tests pass unedited
     — **Consumers affected:** `remove`, `rm`
+    — **Done:** pure module (inventory, requiredBy via resolveSelection, companions, validation), cmdRemove takes several space/comma names, `missing` reserved name, user-config companions never deleted, backupOf/targetDirs map for setup.sh; files: installer/uninstall-items.mjs, installer/init.mjs, .github/workflows/release.yml; fixes: selected[kind] plural-key crash caught by 1.1 gate
 
 ### Phase 2: The picker
 - [ ] **2.1** Give `multiSelect` a scrolling window when the list is taller than the terminal; short lists render exactly as before. Put the window arithmetic in a small exported pure function and test that
@@ -95,3 +97,5 @@ blocked-by: #813 (recorded-target removal).
 - Skill allow rules for removed items stay in `opencode.json`. They are inert; leave them.
 
 ## Trace
+
+GATE eaab9cde tier=light lint=t typecheck=n.a build=- unit=t e2e=n.a (tests/test_uninstall.bats 14/14, tests/init.bats 56/56, test_help_parity+test_count_drift+test_select_items+test_setup_ps1_vars 40/40; node --check init.mjs uninstall-items.mjs; red proof: all 14 failed pre-implementation) +staged
