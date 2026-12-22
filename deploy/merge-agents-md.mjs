@@ -9,15 +9,17 @@
 //
 // Without --write nothing is written. Stdout is always one JSON object:
 //   { "state": "missing" | "current" | "stale" | "unmarked" | "invalid",
-//     "kept": [headings], "replaced": [headings] }
+//     "kept": [headings], "replaced": [headings], "keptOther": bool }
 // kept/replaced name section headings and are only filled for unmarked
-// migrations.
+// migrations; keptOther marks kept user text without a heading.
 //
-// Exit codes: 0 ok, 2 usage/IO error, 3 invalid markers (lone, duplicate or
-// reversed — refuses to write). Writes go through a temp file in the target
-// directory followed by a rename, preserving the existing file mode.
+// Exit codes: 0 ok, 2 usage/IO/encoding error (nothing is written — an
+// unreadable, non-UTF-8 or dangling-symlink installed file is never
+// replaced), 3 invalid markers (lone, duplicate or reversed — refuses to
+// write). Writes go through a temp file in the target directory followed by
+// a rename, preserving the existing file mode and writing through symlinks.
 
-import { mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
 const BEGIN = "<!-- civiltekk:begin -->";
@@ -58,6 +60,18 @@ const PREVIOUSLY_SHIPPED_HEADINGS = [
     "opencode-init (per-project subset)",
     "opencode-setup (full redeploy)",
 ];
+
+// The only `# ` heading history shows besides the shipped `# Working Rules`
+// (`git log -p -- deploy/.AGENTS.md | grep -E '^\+# '`). After the first
+// `## ` boundary an H1 also starts a section, and this one is previously
+// shipped; any other H1 belongs to the user.
+const PREVIOUSLY_SHIPPED_H1S = ["OpenCode Configuration"];
+
+// Hard IO/validation failure: nothing is written, exit 2.
+function fail(message) {
+    process.stderr.write(`merge-agents-md: ${message}\n`);
+    process.exit(2);
+}
 
 // One entry per line, keeping the terminator: text excludes it, start is the
 // line's byte offset in the source string, eol is "\n", "\r\n" or "" (EOF).
@@ -108,24 +122,55 @@ function findMarkers(text) {
     return { beginAt, beginEol, endAt, endAfter, begins, ends };
 }
 
-// Split at top-level `## ` headings (line start, exactly two #), ignoring
-// headings inside ``` / ~~~ code fences. head is everything before the first
-// boundary; each section spans its heading line up to (not including) the
-// next boundary, so kept sections carry their bytes verbatim.
+// A fence line: 3+ backticks or tildes, up to three spaces of indent
+// (CommonMark). rest is what follows the marker — empty/whitespace-only on a
+// closing fence, the info string on an opening one.
+function matchFence(text) {
+    const m = text.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    if (!m) return null;
+    return { char: m[1][0], length: m[1].length, rest: m[2] };
+}
+
+// Split at top-level section boundaries, ignoring everything inside ``` / ~~~
+// code fences. A fence closes only on the same character, at least as long,
+// with nothing but whitespace after it — so a ``` inside a ~~~ fence (or
+// inside a longer ```` fence) is content, not a toggle. Boundaries are
+// line-start `## ` headings, and — once the first `## ` boundary has been
+// seen — `# ` headings too, so a user's H1 is never swallowed as part of a
+// replaced shipped section. head is everything before the first boundary;
+// each section spans its heading line up to (not including) the next
+// boundary, so kept sections carry their bytes verbatim.
 function splitSections(text) {
     const boundaries = [];
     let inFence = false;
+    let fence = null;
+    let seenH2 = false;
     for (const line of scanLines(text)) {
-        if (/^(`{3,}|~{3,})/.test(line.text.trimStart())) {
-            inFence = !inFence;
-        } else if (!inFence && /^## /.test(line.text)) {
-            boundaries.push(line.start);
+        const spec = matchFence(line.text);
+        if (spec) {
+            if (inFence) {
+                if (spec.char === fence.char && spec.length >= fence.length && spec.rest.trim() === "") {
+                    inFence = false;
+                    fence = null;
+                }
+            } else {
+                inFence = true;
+                fence = { char: spec.char, length: spec.length };
+            }
+            continue;
+        }
+        if (inFence) continue;
+        if (/^## /.test(line.text)) {
+            seenH2 = true;
+            boundaries.push({ start: line.start, level: 2 });
+        } else if (seenH2 && /^# /.test(line.text)) {
+            boundaries.push({ start: line.start, level: 1 });
         }
     }
-    const head = boundaries.length ? text.slice(0, boundaries[0]) : text;
-    const sections = boundaries.map((start, i) => {
-        const stop = i + 1 < boundaries.length ? boundaries[i + 1] : text.length;
-        return { body: text.slice(start, stop) };
+    const head = boundaries.length ? text.slice(0, boundaries[0].start) : text;
+    const sections = boundaries.map((b, i) => {
+        const stop = i + 1 < boundaries.length ? boundaries[i + 1].start : text.length;
+        return { level: b.level, body: text.slice(b.start, stop) };
     });
     return { head, sections };
 }
@@ -151,12 +196,14 @@ function remainderAfterShippedPrefix(head, shipped) {
 
 // Classify an unmarked file: shipped sections (and a head that is the
 // shipped content) are replaced; unknown means the user's — when unsure,
-// keep. tail is the verbatim user text that follows the end marker.
+// keep. tail is the verbatim user text that follows the end marker;
+// keptOther marks kept text without a heading (head remainders).
 function migrateUnmarked(text, shipped) {
     const kept = [];
     const replaced = [];
+    let keptOther = false;
     let tail = "";
-    if (text === shipped) return { kept, replaced, tail };
+    if (text === shipped) return { kept, replaced, keptOther, tail };
     const { head, sections } = splitSections(text);
     if (head !== "") {
         let remainder = null;
@@ -172,19 +219,25 @@ function migrateUnmarked(text, shipped) {
                 remainder = remainderAfterShippedPrefix(head, shipped);
             }
         }
-        if (remainder === null) tail += head;
-        else tail += remainder;
+        if (remainder === null) {
+            tail += head;
+            keptOther = true;
+        } else if (remainder.length > 0) {
+            tail += remainder;
+            keptOther = true;
+        }
     }
     for (const section of sections) {
-        const heading = section.body.split("\n", 1)[0].replace(/^## +/, "").trim();
-        if (PREVIOUSLY_SHIPPED_HEADINGS.includes(heading)) {
+        const heading = section.body.split("\n", 1)[0].replace(/^#+ +/, "").trim();
+        const shippedList = section.level === 1 ? PREVIOUSLY_SHIPPED_H1S : PREVIOUSLY_SHIPPED_HEADINGS;
+        if (shippedList.includes(heading)) {
             replaced.push(heading);
         } else {
             kept.push(heading);
             tail += section.body;
         }
     }
-    return { kept, replaced, tail };
+    return { kept, replaced, keptOther, tail };
 }
 
 function usage() {
@@ -211,20 +264,28 @@ function parseArgs(argv) {
 }
 
 // Write through a temp file in the target directory + rename, preserving the
-// existing file mode (0o644 for a fresh install, umask permitting).
+// existing file mode (0o644 for a fresh install, umask permitting). The
+// target is resolved through symlinks first so a symlinked AGENTS.md
+// (dotfiles users) survives and the file it points at is updated.
 function writeInstalled(installedPath, content) {
-    const dir = dirname(installedPath);
+    let target = installedPath;
+    try {
+        target = realpathSync(installedPath);
+    } catch {
+        // Absent target (missing state) — nothing to resolve.
+    }
+    const dir = dirname(target);
     let mode = 0o644;
     try {
-        mode = statSync(installedPath).mode & 0o777;
+        mode = statSync(target).mode & 0o777;
     } catch {
         // Absent target — keep the default mode.
     }
     mkdirSync(dir, { recursive: true });
-    const tmp = join(dir, `.${basename(installedPath)}.merge-tmp-${process.pid}-${Date.now()}`);
+    const tmp = join(dir, `.${basename(target)}.merge-tmp-${process.pid}-${Date.now()}`);
     writeFileSync(tmp, content, { mode });
     try {
-        renameSync(tmp, installedPath);
+        renameSync(tmp, target);
     } catch (err) {
         try {
             unlinkSync(tmp);
@@ -241,20 +302,39 @@ let shipped;
 try {
     shipped = readFileSync(opts.shipped, "utf8");
 } catch (err) {
-    process.stderr.write(`cannot read shipped file: ${err.message}\n`);
-    process.exit(2);
+    fail(`cannot read shipped file: ${err.message}`);
+}
+
+// Only a genuinely absent file means "missing". A dangling symlink or any
+// other read error is an existing-but-unreadable file: refuse rather than
+// replace something through the rename.
+let installedStat = null;
+try {
+    installedStat = lstatSync(opts.installed);
+} catch (err) {
+    if (err.code !== "ENOENT") fail(`cannot inspect installed file: ${err.message}`);
 }
 
 let text = null;
-try {
-    text = readFileSync(opts.installed, "utf8");
-} catch {
-    text = null; // absent → missing
+if (installedStat !== null) {
+    let buf;
+    try {
+        buf = readFileSync(opts.installed);
+    } catch (err) {
+        fail(`cannot read installed file: ${err.message}`);
+    }
+    if (!Buffer.from(buf.toString("utf8"), "utf8").equals(buf)) {
+        // A decode/encode round-trip that does not reproduce the bytes would
+        // silently alter the file — refuse instead.
+        fail("installed file is not valid UTF-8 — refusing to rewrite it");
+    }
+    text = buf.toString("utf8");
 }
 
 let state;
 let kept = [];
 let replaced = [];
+let keptOther = false;
 let pending = null; // what --write would put on disk
 if (text === null) {
     state = "missing";
@@ -267,6 +347,7 @@ if (text === null) {
         pending = `${BEGIN}\n${shipped}${END}\n${migration.tail}`;
         kept = migration.kept;
         replaced = migration.replaced;
+        keptOther = migration.keptOther;
     } else if (markers.begins === 1 && markers.ends === 1 && markers.beginAt < markers.endAt) {
         const inner = text.slice(markers.beginAt + BEGIN.length + markers.beginEol.length, markers.endAt);
         if (inner === shipped) {
@@ -281,7 +362,7 @@ if (text === null) {
     }
 }
 
-process.stdout.write(`${JSON.stringify({ state, kept, replaced })}\n`);
+process.stdout.write(`${JSON.stringify({ state, kept, replaced, keptOther })}\n`);
 
 if (opts.write && pending !== null) {
     writeInstalled(opts.installed, pending);

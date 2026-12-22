@@ -494,12 +494,9 @@ subagent question protocol) stays in the skills that own it
 repo-root `AGENTS.md`.
 
 **Affected:** if you added rules of your own to your installed
-`~/.config/opencode/AGENTS.md`, save them before accepting the overwrite prompt
-on the next `./deploy/setup.sh` run — the shipped copy replaces it with the
-short version, and you will want to re-add yours afterwards. *(Correction,
-#794: this "save your own rules first" advice is obsolete — setup now keeps
-everything outside the civiltekk markers, so accepting the one-time migration
-prompt preserves your text.)*
+`~/.config/opencode/AGENTS.md`, they are safe: setup keeps everything outside
+the civiltekk markers (see the #794 entry below) and moves your text after
+the shipped section on the one-time migration.
 
 ---
 

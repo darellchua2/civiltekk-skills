@@ -426,3 +426,243 @@ installed_path() {
     assert_same_bytes "$installed" "$WORK_DIR/before.md"
     [[ "$setup_output" == *"left untouched"* ]]
 }
+
+# =============================================================================
+# Review #794 round 1 — hardening against data loss.
+# =============================================================================
+
+@test "helper_h1_after_h2_boundary_kept" {
+    # Item 1: an H1 after the first `## ` boundary starts a section of the
+    # user's own; before the fix it was swallowed with the shipped section.
+    cat > "$INSTALLED" <<'H1_EOF'
+## Memory
+
+old shipped content.
+
+# My rules
+
+keep me
+H1_EOF
+    run_merge --write
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'"kept":["My rules"]'* ]]
+    [[ "$output" == *'"replaced":["Memory"]'* ]]
+    local expected="$WORK_DIR/expected.md"
+    write_wrapped_shipped "$expected"
+    printf '# My rules\n\nkeep me\n' >> "$expected"
+    assert_same_bytes "$INSTALLED" "$expected"
+}
+
+@test "helper_h1_opencode_configuration_replaced" {
+    # Item 1: the one historical H1 besides the shipped head is still
+    # recognised as previously shipped and replaced.
+    cat > "$INSTALLED" <<'OC_EOF'
+## Mine only
+
+my very own section.
+
+# OpenCode Configuration
+
+previously shipped config block.
+OC_EOF
+    run_merge --write
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'"kept":["Mine only"]'* ]]
+    [[ "$output" == *'"replaced":["OpenCode Configuration"]'* ]]
+    local expected="$WORK_DIR/expected.md"
+    write_wrapped_shipped "$expected"
+    printf '## Mine only\n\nmy very own section.\n\n' >> "$expected"
+    assert_same_bytes "$INSTALLED" "$expected"
+}
+
+@test "helper_dangling_symlink_is_not_missing" {
+    # Item 2: a dangling symlink is an existing (broken) file, not a fresh
+    # install — refuse instead of replacing the link.
+    ln -s "$WORK_DIR/nowhere.md" "$INSTALLED"
+    run_merge --write
+    [ "$status" -eq 2 ]
+    run test -L "$INSTALLED"
+    [ "$status" -eq 0 ]
+    run test -e "$WORK_DIR/nowhere.md"
+    [ "$status" -eq 1 ]
+}
+
+@test "helper_unreadable_installed_refused" {
+    # Item 2: a read error (EISDIR here) must not be treated as missing.
+    mkdir "$INSTALLED"
+    run_merge --write
+    [ "$status" -eq 2 ]
+    run test -d "$INSTALLED"
+    [ "$status" -eq 0 ]
+}
+
+@test "helper_writes_through_symlink" {
+    # Item 3: dotfiles users symlink AGENTS.md; the old cp wrote through the
+    # link and the helper must too (link survives, target is updated).
+    local real="$WORK_DIR/real-agents.md"
+    { printf '<!-- civiltekk:begin -->\n'; cat "$INNER_OLD"; printf '<!-- civiltekk:end -->\n'; printf '\n## Mine\nmine\n'; } > "$real"
+    ln -s "$real" "$INSTALLED"
+    run_merge --write
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'"state":"stale"'* ]]
+    run test -L "$INSTALLED"
+    [ "$status" -eq 0 ]
+    local expected="$WORK_DIR/expected.md"
+    write_wrapped_shipped "$expected"
+    printf '\n## Mine\nmine\n' >> "$expected"
+    assert_same_bytes "$real" "$expected"
+}
+
+@test "helper_tilde_fence_swallows_backtick_fence" {
+    # Item 4: a ``` line inside a ~~~ fence is fence CONTENT, not a toggle —
+    # otherwise the `## Memory` prose inside it counts as a real heading.
+    cat > "$INSTALLED" <<'FENCE_EOF'
+## My Notes
+
+~~~md
+```
+## Memory
+
+Not a heading — inside the tilde fence.
+```
+~~~
+
+Still mine.
+FENCE_EOF
+    cp "$INSTALLED" "$WORK_DIR/before.md"
+    run_merge --write
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'"kept":["My Notes"]'* ]]
+    [[ "$output" == *'"replaced":[]'* ]]
+    local expected="$WORK_DIR/expected.md"
+    write_wrapped_shipped "$expected"
+    cat "$WORK_DIR/before.md" >> "$expected"
+    assert_same_bytes "$INSTALLED" "$expected"
+}
+
+@test "helper_longer_backtick_fence_swallows_shorter" {
+    # Item 4: a short ``` cannot close a ```` fence (same char, at least as
+    # long, nothing but whitespace after it).
+    cat > "$INSTALLED" <<'FENCE_EOF'
+## My Notes
+
+````md
+```
+## Memory
+
+Not a heading — the short fence cannot close a four-backtick fence.
+```
+````
+
+Still mine.
+FENCE_EOF
+    cp "$INSTALLED" "$WORK_DIR/before.md"
+    run_merge --write
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'"kept":["My Notes"]'* ]]
+    [[ "$output" == *'"replaced":[]'* ]]
+    local expected="$WORK_DIR/expected.md"
+    write_wrapped_shipped "$expected"
+    cat "$WORK_DIR/before.md" >> "$expected"
+    assert_same_bytes "$INSTALLED" "$expected"
+}
+
+@test "helper_invalid_utf8_refused" {
+    # Item 5: a file that is not valid UTF-8 must not be silently altered by
+    # decode/encode — refuse with exit 2 and write nothing.
+    { printf '<!-- civiltekk:begin -->\n'; printf '# Working Rules\n\n- stale \xff rule\n'; printf '<!-- civiltekk:end -->\n'; } > "$INSTALLED"
+    cp "$INSTALLED" "$WORK_DIR/before.md"
+    run_merge --write
+    [ "$status" -eq 2 ]
+    assert_same_bytes "$INSTALLED" "$WORK_DIR/before.md"
+}
+
+@test "helper_kept_other_text_flagged" {
+    # Item 7: kept user text without a heading is reported so setup can
+    # mention it in the migration prompt.
+    cp "$SHIPPED" "$INSTALLED"
+    printf '\nplain user notes, keep me\n' >> "$INSTALLED"
+    run_merge --write
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'"keptOther":true'* ]]
+    cp "$SHIPPED" "$INSTALLED"
+    run_merge
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'"keptOther":false'* ]]
+}
+
+@test "setup_dangling_symlink_warns_and_leaves_alone" {
+    # Item 2 at setup level: the broken link is not a fresh install; the
+    # deploy warns and moves on.
+    fresh_config_dir
+    local installed
+    installed="$(installed_path)"
+    ln -s "$WORK_DIR/nowhere.md" "$installed"
+    run_config_setup "AUTO_ACCEPT=true; DRY_RUN=false"
+    [ "$status" -eq 0 ]
+    # Snapshot before the run-based checks: they clobber $output.
+    local setup_output="$output"
+    run test -L "$installed"
+    [ "$status" -eq 0 ]
+    run test -e "$WORK_DIR/nowhere.md"
+    [ "$status" -eq 1 ]
+    [[ "$setup_output" == *"left untouched"* ]]
+}
+
+@test "setup_backup_failure_leaves_file_alone" {
+    # Item 6: without a real backup (outside dry run) nothing is written.
+    fresh_config_dir
+    local installed tail
+    installed="$(installed_path)"
+    tail="$WORK_DIR/tail.md"
+    printf '\n## My Local\n\nkeep me\n' > "$tail"
+    { printf '<!-- civiltekk:begin -->\n'; printf '# Working Rules\n\n- stale shipped rule\n'; printf '<!-- civiltekk:end -->\n'; cat "$tail"; } > "$installed"
+    cp "$installed" "$WORK_DIR/before.md"
+    run_config_setup "AUTO_ACCEPT=true; DRY_RUN=false; create_backup(){ :; }"
+    [ "$status" -eq 0 ]
+    local setup_output="$output"
+    assert_same_bytes "$installed" "$WORK_DIR/before.md"
+    [[ "$setup_output" == *"Backup of AGENTS.md failed"* ]]
+}
+
+@test "setup_write_failure_warns_and_continues_stale" {
+    # Item 6: a failing helper --write warns instead of logging success, and
+    # the deploy continues (no ERR-trap death).
+    fresh_config_dir
+    local installed tail
+    installed="$(installed_path)"
+    tail="$WORK_DIR/tail.md"
+    printf '\n## My Local\n\nkeep me\n' > "$tail"
+    { printf '<!-- civiltekk:begin -->\n'; printf '# Working Rules\n\n- stale shipped rule\n'; printf '<!-- civiltekk:end -->\n'; cat "$tail"; } > "$installed"
+    cp "$installed" "$WORK_DIR/before.md"
+    run_config_setup "AUTO_ACCEPT=true; DRY_RUN=false; node(){ local a; for a in \"\$@\"; do if [ \"\$a\" = --write ]; then return 1; fi; done; command node \"\$@\"; }"
+    [ "$status" -eq 0 ]
+    local setup_output="$output"
+    assert_same_bytes "$installed" "$WORK_DIR/before.md"
+    [[ "$setup_output" == *"left in its previous state"* ]]
+}
+
+@test "setup_write_failure_warns_and_continues_missing" {
+    # Item 6: same for the fresh-install branch.
+    fresh_config_dir
+    local installed
+    installed="$(installed_path)"
+    run_config_setup "AUTO_ACCEPT=true; DRY_RUN=false; node(){ local a; for a in \"\$@\"; do if [ \"\$a\" = --write ]; then return 1; fi; done; command node \"\$@\"; }"
+    [ "$status" -eq 0 ]
+    local setup_output="$output"
+    run test -e "$installed"
+    [ "$status" -eq 1 ]
+    [[ "$setup_output" == *"left untouched"* ]]
+}
+
+@test "setup_unmarked_keeps_other_text_message" {
+    # Item 7: the migration prompt mentions kept text without a heading.
+    fresh_config_dir
+    local installed
+    installed="$(installed_path)"
+    printf 'my plain preamble, no heading\n\n' > "$installed"
+    cat "$OLD_SHIPPED" >> "$installed"
+    run_config_setup "AUTO_ACCEPT=true; DRY_RUN=false"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Keeps your other text"* ]]
+}

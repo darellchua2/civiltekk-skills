@@ -2885,12 +2885,14 @@ parse_agents_merge_json() {
     AGENTS_MERGE_STATE=""
     AGENTS_MERGE_KEPT=""
     AGENTS_MERGE_REPLACED=""
+    AGENTS_MERGE_KEEP_OTHER=""
     local line
     while IFS= read -r line; do
         case "$line" in
             state=*) AGENTS_MERGE_STATE="${line#state=}" ;;
             kept=*) AGENTS_MERGE_KEPT="${AGENTS_MERGE_KEPT}${AGENTS_MERGE_KEPT:+; }${line#kept=}" ;;
             replaced=*) AGENTS_MERGE_REPLACED="${AGENTS_MERGE_REPLACED}${AGENTS_MERGE_REPLACED:+; }${line#replaced=}" ;;
+            keptOther=*) AGENTS_MERGE_KEEP_OTHER="${line#keptOther=}" ;;
         esac
     done
 }
@@ -2905,6 +2907,7 @@ agents_merge_state() {
     AGENTS_MERGE_STATE=""
     AGENTS_MERGE_KEPT=""
     AGENTS_MERGE_REPLACED=""
+    AGENTS_MERGE_KEEP_OTHER=""
     local merge_json parsed
     # The helper exits 3 on invalid markers but still prints its JSON on
     # stdout — judge by the output, not the exit code. The bare `|| true`
@@ -2917,6 +2920,7 @@ const o = JSON.parse(require("fs").readFileSync(0, "utf8"));
 const out = ["state=" + o.state];
 (o.kept || []).forEach((h) => out.push("kept=" + h));
 (o.replaced || []).forEach((h) => out.push("replaced=" + h));
+out.push("keptOther=" + (o.keptOther === true ? "true" : "false"));
 process.stdout.write(out.join("\n") + "\n");
 ')" || return 1
     parse_agents_merge_json <<<"$parsed"
@@ -2930,6 +2934,23 @@ process.stdout.write(out.join("\n") + "\n");
 # installed file may carry a user-owned local section outside the
 # <!-- civiltekk:begin/end --> markers; only the shipped region is rewritten,
 # and everything outside the markers survives byte-identical.
+# Run the merge helper's --write and report honestly: a failed write must
+# warn (and continue the deploy), never log success. Guarded so the ERR trap
+# does not kill the run on a helper failure.
+agents_merge_write() {
+    run_cmd node "$MERGE_AGENTS_MD_SCRIPT" --shipped "$1" --installed "$2" --write
+}
+
+# Verify the backup actually landed before overwriting (outside dry run the
+# copy is real, so the file must exist; under --dry-run create_backup only
+# prints). Returns 1 when it is unsafe to write.
+agents_backup_verified() {
+    if [ "$DRY_RUN" = true ]; then
+        return 0
+    fi
+    [ -f "${BACKUP_DIR}/$(basename "$1")" ]
+}
+
 deploy_user_agents_md() {
     local src="${SCRIPT_DIR}/.AGENTS.md"
     local dst="${CONFIG_DIR}/AGENTS.md"
@@ -2958,8 +2979,11 @@ deploy_user_agents_md() {
 
     case "$AGENTS_MERGE_STATE" in
         missing)
-            run_cmd node "$MERGE_AGENTS_MD_SCRIPT" --shipped "$src" --installed "$dst" --write
-            log_success "AGENTS.md copied successfully (renamed from .AGENTS.md)"
+            if agents_merge_write "$src" "$dst"; then
+                log_success "AGENTS.md copied successfully (renamed from .AGENTS.md)"
+            else
+                log_warn "AGENTS.md install failed — ${dst} left untouched."
+            fi
             ;;
         current)
             log_info "AGENTS.md already up to date at ${dst}"
@@ -2968,9 +2992,16 @@ deploy_user_agents_md() {
             log_warn "Shipped AGENTS.md section at ${dst} is STALE — it differs from the source ${src}"
             log_warn "Stale shipped instructions can cause incorrect agent behavior. Recommend updating."
             if prompt_yes_no "Update the shipped section (only the section between the civiltekk markers changes)?" "y"; then
-                create_backup "$dst"
-                run_cmd node "$MERGE_AGENTS_MD_SCRIPT" --shipped "$src" --installed "$dst" --write
-                log_success "AGENTS.md shipped section updated successfully (local text outside the markers kept)"
+                create_backup "$dst" || true
+                if ! agents_backup_verified "$dst"; then
+                    log_warn "Backup of AGENTS.md failed — ${dst} left untouched."
+                    return 0
+                fi
+                if agents_merge_write "$src" "$dst"; then
+                    log_success "AGENTS.md shipped section updated successfully (local text outside the markers kept)"
+                else
+                    log_warn "AGENTS.md update failed — ${dst} left in its previous state."
+                fi
             else
                 log_warn "Kept stale shipped section — shipped agent instructions may be out of date."
             fi
@@ -2983,10 +3014,20 @@ deploy_user_agents_md() {
             if [ -n "$AGENTS_MERGE_KEPT" ]; then
                 log_info "Keeps your sections: ${AGENTS_MERGE_KEPT}"
             fi
+            if [ "$AGENTS_MERGE_KEEP_OTHER" = true ]; then
+                log_info "Keeps your other text"
+            fi
             if prompt_yes_no "Wrap the shipped rules in markers and keep everything else?" "y"; then
-                create_backup "$dst"
-                run_cmd node "$MERGE_AGENTS_MD_SCRIPT" --shipped "$src" --installed "$dst" --write
-                log_success "AGENTS.md migrated successfully (shipped rules wrapped in markers, your text kept)"
+                create_backup "$dst" || true
+                if ! agents_backup_verified "$dst"; then
+                    log_warn "Backup of AGENTS.md failed — ${dst} left untouched."
+                    return 0
+                fi
+                if agents_merge_write "$src" "$dst"; then
+                    log_success "AGENTS.md migrated successfully (shipped rules wrapped in markers, your text kept)"
+                else
+                    log_warn "AGENTS.md update failed — ${dst} left in its previous state."
+                fi
             else
                 log_warn "AGENTS.md left untouched — it stays as you wrote it."
             fi
