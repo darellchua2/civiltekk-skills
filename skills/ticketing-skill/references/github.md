@@ -1,7 +1,7 @@
 # GitHub Issues — platform values for ticketing-skill
 
-> **Load rule:** read this file when the resolved platform is `github` (per
-> SKILL.md §Platform Detection). It carries the VALUES — commands, label
+> **Load when:** the resolved platform is `github` (per SKILL.md
+> §Platform Detection). **WHAT:** the VALUES — commands, label
 > vocabulary, key formats, endpoints. The METHOD (decision gates, lifecycle
 > routing, idempotency contracts) lives in SKILL.md and never here. Cite this
 > file's values in your output; anything marked *verify locally* must be

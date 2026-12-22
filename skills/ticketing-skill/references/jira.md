@@ -1,9 +1,9 @@
 # JIRA — platform values for ticketing-skill
 
-> **Load rule:** read only when the resolved platform is `jira` (per
-> SKILL.md §Platform Detection — the user explicitly says JIRA or gives a
+> **Load when:** the resolved platform is `jira` (per SKILL.md §Platform
+> Detection — the user explicitly says JIRA or gives a
 > `PROJ-123`-style key; the repo using Atlassian tools alone never selects
-> this file). It carries the VALUES — MCP tools, REST endpoints, taxonomy
+> this file). **WHAT:** the VALUES — MCP tools, REST endpoints, taxonomy
 > vocabulary, key formats. The METHOD (guards, lifecycle routing,
 > idempotency contracts) lives in SKILL.md and never here. The MCP
 > availability policy is SKILL.md §MCP Availability Guard (canonical

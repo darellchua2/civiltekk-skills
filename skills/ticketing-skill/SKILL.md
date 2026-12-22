@@ -31,11 +31,11 @@ JIRA is opt-in**:
 
 | Read | When | Use |
 |------|------|-----|
-| `references/github.md` | resolved tracker is `github` | gh commands, 3-tier tooling fallback, label vocabulary + LABELS array, semver rule, `#N` key format, epic/parent linking, attribution rules, templates contract |
-| `references/jira.md` | resolved tracker is `jira` | MCP discovery workflow, REST endpoints, type/priority vocabulary, transitions, `PROJ-123` key format, epic/parent linking, attribution rules, description templates |
-| `references/phases/create.md` | lifecycle op is **create** | five-stage intake mechanics, epic/sequence handoff, `blocked-by:` convention |
-| `references/phases/update.md` | lifecycle op is **update** | ref-to-artifact mechanics, progress-comment template, idempotency check |
-| `references/phases/close.md` | lifecycle op is **close** | post-merge transition mechanics, merge-comment template, failure isolation |
+| `references/github.md` | WHEN: resolved tracker is `github` | WHAT: gh commands, 3-tier tooling fallback, label vocabulary + LABELS array, semver rule, `#N` key format, epic/parent linking, attribution rules, templates contract |
+| `references/jira.md` | WHEN: resolved tracker is `jira` | WHAT: MCP discovery workflow, REST endpoints, type/priority vocabulary, transitions, `PROJ-123` key format, epic/parent linking, attribution rules, description templates |
+| `references/phases/create.md` | WHEN: lifecycle op is **create** | WHAT: five-stage intake mechanics, epic/sequence handoff, `blocked-by:` convention |
+| `references/phases/update.md` | WHEN: lifecycle op is **update** | WHAT: ref-to-artifact mechanics, progress-comment template, idempotency check |
+| `references/phases/close.md` | WHEN: lifecycle op is **close** | WHAT: post-merge transition mechanics, merge-comment template, failure isolation |
 
 Side files carry VALUES and OP MECHANICS; this file carries the METHOD —
 decision gates, contracts, vocab routing. An unknown platform (Linear, Azure

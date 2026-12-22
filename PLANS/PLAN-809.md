@@ -5,11 +5,11 @@
 **Base**: dev
 
 ## Acceptance Criteria
-- [ ] uiux-review-skill: router ≤ 8192 chars; `## §N.` heading text preserved verbatim in phase files; subagent §2/§4 anchors resolve; weight line in PR body
-- [ ] frontend-design-skill: router ≤ 8192 chars; all 6 existing phrase pins pass UNCHANGED (Iteration Protocol section whole + exactly-once preamble + frontmatter metadata untouched); topic files carry WHEN+WHAT; weight line in PR body
-- [ ] ticketing-skill: body ≤ 12000 chars; every `^##`/`^###` heading byte-identical to pre-edit (frozen §-anchor interface); LABELS array + templates contract intact; weight line in PR body
-- [ ] Per-skill load-rule guard copies (test_load_rules pattern) green for all three skills; no preload instruction in any router
-- [ ] Full bats suite green; `build-registry.mjs --check` no drift; descriptions ≤50 words, triggers preserved, frontmatter otherwise unchanged; no roster change
+- [x] uiux-review-skill: router ≤ 8192 chars; `## §N.` heading text preserved verbatim in phase files; subagent §2/§4 anchors resolve; weight line in PR body
+- [x] frontend-design-skill: router ≤ 8192 chars; all 6 existing phrase pins pass UNCHANGED (Iteration Protocol section whole + exactly-once preamble + frontmatter metadata untouched); topic files carry WHEN+WHAT; weight line in PR body
+- [x] ticketing-skill: body ≤ 12000 chars; every `^##`/`^###` heading byte-identical to pre-edit (frozen §-anchor interface); LABELS array + templates contract intact; weight line in PR body
+- [x] Per-skill load-rule guard copies (test_load_rules pattern) green for all three skills; no preload instruction in any router
+- [x] Full bats suite green; `build-registry.mjs --check` no drift; descriptions ≤50 words, triggers preserved, frontmatter otherwise unchanged; no roster change
 
 ## Dependency & Consumer Map
 
@@ -62,14 +62,22 @@ Pointer-only consumer class (NO re-point; § headings and step numbers frozen �
     — **Done:** commit touches only `skills/ticketing-skill/**` (+ this PLAN); scoped suites green (0 not-ok); files: `PLANS/PLAN-809.md` rides; fixes: none
 
 ### Phase 4: Guards + verification
-- [ ] **4.1** Add per-skill load-rule guard copies (`test_load_rules_<skill>.bats` pattern from the pilot's `tests/test_load_rules.bats`): every `references/` file named by the skill's router table row, WHEN+WHAT present, no preload instruction, committed orphan-file negative fixture — for uiux-review-skill, frontend-design-skill, and ticketing-skill (ticketing's 5 pre-existing refs must be table-named; they are, and the guard makes it mechanical)
+- [x] **4.1** Add per-skill load-rule guard copies (`test_load_rules_<skill>.bats` pattern from the pilot's `tests/test_load_rules.bats`): every `references/` file named by the skill's router table row, WHEN+WHAT present, no preload instruction, committed orphan-file negative fixture — for uiux-review-skill, frontend-design-skill, and ticketing-skill (ticketing's 5 pre-existing refs must be table-named; they are, and the guard makes it mechanical)
     — **Why:** the pilot's guard is per-skill by design (review NOTE); each routerization inherits the mechanical enforcement of generalize.md's orphan/preload anti-patterns.
     — **Done when:** the 3 new guard files pass on the post-split tree; each guard's orphan fixture demonstrated red pre-fix (fails on a tree lacking the router rows — pre-Phase-1/2 state).
     — **Consumers affected:** CI; future routerizations of these skills.
-- [ ] **4.2** Verify: full bats suite green; `node installer/build-registry.mjs --check` no drift; derive the three weight lines (before → after chars/tokens + description word counts) for the PR body sections
+    — **Done:** `tests/test_load_rules_{uiux_review_skill,frontend_design_skill,ticketing_skill}.bats` added — vendored pilot function (byte-identical body, per-skill copies per the house model), 3 tests each: rowed-with-WHEN+WHAT, load-table-not-preload-monolith (row-table grep + `pre-?load` negative), mktemp orphan/clause/header fixture proof; 9/9 green on the post-split tree; RED demonstrated pre-fix: old uiux/frontend routers report `orphan side file (no load-table row)` per new side file, old ticketing router reports `row missing WHAT/WHEN clause` per ref; ticketing conformance riding this commit — SKILL.md table rows gain WHEN:/WHAT: clauses (11905 chars, still ≤ 12000) and the 5 side-file headers convert `Load rule:` → `Load when:` + `WHAT:` (contract-conformant, prose preserved); files: `tests/test_load_rules_*.bats` ×3, `skills/ticketing-skill/SKILL.md`, `skills/ticketing-skill/references/{github,jira}.md`, `skills/ticketing-skill/references/phases/{create,update,close}.md`; fixes: none
+- [x] **4.2** Verify: full bats suite green; `node installer/build-registry.mjs --check` no drift; derive the three weight lines (before → after chars/tokens + description word counts) for the PR body sections
     — **Why:** the exit gate (full) plus the ticket's per-skill AC evidence.
     — **Done when:** suite exits 0; registry check passes; weight lines recorded for uiux (21140→), frontend (12746→), ticketing (12238→) in the PR body draft.
     — **Consumers affected:** PR reviewers; the generalize.md promotion candidate (second-repo evidence rule).
+    — **Done:** full `bats tests/` exit=0 (895 ok / 0 not-ok; baseline was 886 — the 9 new guard tests account for the delta); `build-registry.mjs --check` green (agents=34, skills=79, no drift); Technical-Notes sweep `grep -rn "SKILL.md" tests/` result for Step-9 triage: 253 refs repo-wide; ticketing SKILL.md read by 3 test files only (byte-identity — green untouched; the new guard; installer-versions — operates on released TAG copies, no prose pins); weight lines recorded below; files: none (verification + this PLAN); fixes: none
+
+## PR body weight lines (Step 10a assembles into the PR body sections)
+
+- uiux-review-skill: 21140 → 3745 router chars (~936 tokens) + 6 phase files (20201 chars, ~5050 tokens); description 17 words (unchanged, ≤50)
+- frontend-design-skill: 12746 → 3762 router chars (~940 tokens) + 6 topic files (12181 chars, ~3045 tokens); description 19 words (unchanged, ≤50)
+- ticketing-skill: 12238 → 11905 chars (~2976 tokens), trim-only, no side files added; description 37 words (unchanged, ≤50)
 
 ## Technical Notes
 - Pipeline model holds: one ticket → one PR (#809). Per-skill separation lives in the three per-skill commits + PR body sections; the ticket's "Guards green per PR" AC maps to "per-skill commit + the PR's single CI run".
@@ -98,3 +106,4 @@ return (a commit cannot name itself; Step 9's commit finalizes the line).
 GATE (phase-1 tree) tier=light lint=n.a typecheck=n.a build=n.a unit=t e2e=n.a — uiux routerize: heading-set diff empty + exactly-once + `pre-?load` grep 0 + `wc -c` 3745 ≤ 8192 + scoped suites 0 not-ok (isolation, profiles, load-rules pilot, count-drift, portability, default-behavior, autoresearch-protocol)
 GATE (phase-2 tree) tier=light lint=n.a typecheck=n.a build=n.a unit=t e2e=n.a — frontend routerize: 6 pins green zero-edit + preamble exactly-once + IP section byte-identical + frontmatter byte-identical + `wc -c` 3762 ≤ 8192 + scoped suites 0 not-ok
 GATE (phase-3 tree) tier=light lint=n.a typecheck=n.a build=n.a unit=t e2e=n.a — ticketing trim: `wc -c` 11845 ≤ 12000 + heading-set diff EMPTY + 10/10 labels + 3 anchor greps + never-block normalized count 1 + template byte-identity suite green untouched + scoped suites 0 not-ok
+GATE (final tree, this commit) tier=full lint=n.a typecheck=n.a build=t unit=t e2e=n.a — ticket exit gate: `node installer/build-registry.mjs --check` green (agents=34, skills=79, no drift) + full `bats tests/` exit=0, 895 ok / 0 not-ok (baseline 886 + 9 new guard tests); red pre-fix demonstration for each guard recorded in 4.1's Done line. The concrete short-SHA of this final implementation commit is relayed in the Step-8 return (a commit cannot name itself); Step 9's commit finalizes the memo line.

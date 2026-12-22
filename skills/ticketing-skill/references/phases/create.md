@@ -1,7 +1,7 @@
 # Phase: Create — intake mechanics for ticketing-skill
 
-> **Load rule:** read when the lifecycle op is **create** (SKILL.md
-> §Lifecycle). This file carries the stage mechanics and the multi-ticket
+> **Load when:** the lifecycle op is **create** (SKILL.md §Lifecycle).
+> **WHAT:** the stage mechanics and the multi-ticket
 > handoff. The field spec, rendering schema, and epic rule are SKILL.md
 > §Create — the contract, pinned to the shipped templates; platform values
 > are `references/github.md` / `references/jira.md`.

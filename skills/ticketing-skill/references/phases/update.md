@@ -1,7 +1,7 @@
 # Phase: Update — progress-comment mechanics for ticketing-skill
 
-> **Load rule:** read when the lifecycle op is **update** (SKILL.md
-> §Lifecycle). This file carries the ref-to-artifact mechanics, the
+> **Load when:** the lifecycle op is **update** (SKILL.md §Lifecycle).
+> **WHAT:** the ref-to-artifact mechanics, the
 > idempotency check, and the house comment template. The ref-detection
 > order is SKILL.md §Update (contract); the never-block rule is SKILL.md
 > §MCP Availability Guard (canonical); platform
