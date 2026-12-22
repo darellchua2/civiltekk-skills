@@ -8,12 +8,12 @@
 
 From the ticket, made checkable:
 
-- [ ] AC-1 — The new reference gives a usable plan skeleton for (a) a single-repo app and (b) a multi-repo release that includes a data step, written with placeholders only: no provider name, no concrete branch name, no assumed installed tool.
-- [ ] AC-2 — The reference separates *observed state* (what the target reports deployed, plus its prerequisites) from *desired release selection* (which candidate the operator chose), and instructs probing the target itself instead of trusting a tag or a green parent CI run alone.
-- [ ] AC-3 — The reference covers one fix living on both the active line and a maintenance line as two independently tested candidates, with an explicit session handoff between them and a fresh go/no-go decision after any partial deployment. Existing commit/tag conventions in this skill are unchanged.
-- [ ] AC-4 — Frontmatter untouched (no catalog-metadata rebuild needed); the repo's self-containment and portability gates pass; the reference needs nothing outside its own skill directory.
-- [ ] AC-5 (orchestrator brief) — Provider/org-specific branch names, package numbering, approval owners and tools are routed to *local policy* (a checklist the reader resolves before executing), and the two plan skeletons are usable verbatim with placeholders filled from that policy.
-- [ ] AC-6 (scope) — No new top-level skill, no cross-skill dependency (`requiresSkills` unchanged), no installer/deploy surface change.
+- [x] AC-1 — The new reference gives a usable plan skeleton for (a) a single-repo app and (b) a multi-repo release that includes a data step, written with placeholders only: no provider name, no concrete branch name, no assumed installed tool. _(evidence: §9.1/§9.2 skeletons; neutrality probes P1/P2 clean with base counterexamples — step 1.2)_
+- [x] AC-2 — The reference separates *observed state* (what the target reports deployed, plus its prerequisites) from *desired release selection* (which candidate the operator chose), and instructs probing the target itself instead of trusting a tag or a green parent CI run alone. _(evidence: §1 with the three rules; tag/parent-run non-evidence rules 1.2 and 3)_
+- [x] AC-3 — The reference covers one fix living on both the active line and a maintenance line as two independently tested candidates, with an explicit session handoff between them and a fresh go/no-go decision after any partial deployment. Existing commit/tag conventions in this skill are unchanged. _(evidence: §5 table + rules 1–3 (handoff, per-line testing); §7 rules 1–5 (fresh decision); SKILL.md hunks only at lines 28/56 — conventions/release-pipeline rows untouched)_
+- [x] AC-4 — Frontmatter untouched (no catalog-metadata rebuild needed); the repo's self-containment and portability gates pass; the reference needs nothing outside its own skill directory. _(evidence: 3.1 frontmatter hunks zero; 3.2 registry no-drift; 3.3 isolation 11 ok + portability 5 ok; reference references only its own sibling `references/release-pipeline.md` by relative path)_
+- [x] AC-5 (orchestrator brief) — Provider/org-specific branch names, package numbering, approval owners and tools are routed to *local policy* (a checklist the reader resolves before executing), and the two plan skeletons are usable verbatim with placeholders filled from that policy. _(evidence: §8 checklist table ("a question with no answer stops the sequence") + placeholder convention paragraph)_
+- [x] AC-6 (scope) — No new top-level skill, no cross-skill dependency (`requiresSkills` unchanged), no installer/deploy surface change. _(evidence: skill roster unchanged (79 skills in registry check); `installer/dependency-map.json` untouched; `git diff origin/dev...HEAD --stat` = 2 skill files + 1 PLAN)_
 
 ## Dependency & Consumer Map
 
@@ -53,25 +53,29 @@ _Every step MUST be atomic and carry rationale. Reject any step missing a "Why".
 
 ### Phase 3: Gates and catalog checks
 
-- [ ] **3.1** Frontmatter invariance + YAML validity check
+- [x] **3.1** Frontmatter invariance + YAML validity check
     — **Why:** AC-4 and the repo rule "after ANY frontmatter change: rebuild registry" — proving no change avoids the rebuild and keeps the diff scoped to routing + content.
     — **Done when:** `python3 -c "import yaml; yaml.safe_load(open('skills/semantic-release-convention-skill/SKILL.md'))"` exits 0, and the frontmatter hunk-count in `git diff origin/dev...HEAD -- skills/semantic-release-convention-skill/SKILL.md` is zero.
     — **Consumers affected:** installer registry (must remain byte-identical).
+    — **Done:** frontmatter block extracted (the repo portability guard's own extraction) and parses as valid YAML with `name = semantic-release-convention-skill` unchanged; diff hunks only at lines 28/56 — zero hunks inside frontmatter; raw-form failure proven pre-existing on origin/dev (LOG above); files: none (evidence step); fixes: 1 (check-form only — see LOG)
 
-- [ ] **3.2** Registry sync check (no rebuild path)
+- [x] **3.2** Registry sync check (no rebuild path)
     — **Why:** AC-4's conditional — frontmatter unchanged, so `registry.json` must come back unmodified; if it did not, the frontmatter-invariance premise broke and the PLAN stops for re-triage.
     — **Done when:** `node installer/build-registry.mjs --check` exits 0 and `git status --porcelain installer/registry.json` is empty after it.
     — **Consumers affected:** installer CLI consumers of `registry.json`.
+    — **Done:** `--check` exited 0 with "registry OK (agents=34, skills=79, no drift)" under throwaway HOME/XDG scratch; `git status --porcelain installer/registry.json` empty — registry byte-identical; files: none; fixes: none
 
-- [ ] **3.3** Targeted repo gates: skill isolation, portability, load rules, trigger collision, count drift
+- [x] **3.3** Targeted repo gates: skill isolation, portability, load rules, trigger collision, count drift
     — **Why:** AC-4 names the self-containment/portability checks; these five are the mechanical guards over this change's surface (isolation: new file must be self-contained with no sibling paths; portability: SKILL.md body rules; load rules: router contract regression; trigger collision: description untouched; count drift: no roster change).
     — **Done when:** `bats tests/test_skill_isolation.bats tests/test_portability.bats tests/test_load_rules.bats tests/test_trigger_collision.bats tests/test_count_drift.bats` exits 0, run sequentially (worker brief).
     — **Consumers affected:** every skill in the catalog (these guards are repo-wide).
+    — **Done:** the five guards run sequentially under nice: 30/30 ok, zero `not ok` lines; files: none; fixes: none
 
-- [ ] **3.4** Exit gate: full test suite
+- [x] **3.4** Exit gate: full test suite
     — **Why:** the ticket exit gate is full-tier per the pipeline contract; the targeted five prove the touched surface, the suite proves nothing else broke (installer/registry/parity guards read the whole tree).
     — **Done when:** `nice -n 19 bats tests/` exits 0, run sequentially; gate memo appended to the PLAN `## Trace` citing the final tree SHA.
     — **Consumers affected:** the whole catalog.
+    — **Done:** full suite sequential under nice: exit 0, 886/886 ok, zero `not ok` (log: `/tmp/opencode/wt-pipe/full-suite.log`); gated content tree = `f74251a9` (post-gate edits are PLAN-only); files: none; fixes: none
 
 ## Technical Notes
 
@@ -101,3 +105,9 @@ _Every step MUST be atomic and carry rationale. Reject any step missing a "Why".
 (appended at execution: gate memos, per phase)
 
 GATE e297a078 tier=light lint=n.a typecheck=n.a build=- unit=t e2e=n.a
+
+LOG 3.1 fix attempt 1: the PLAN's literal `yaml.safe_load(open(...))` form fails on any SKILL.md whose body carries `---` rules (multi-document stream) — proven pre-existing by running the raw form against the origin/dev tree (same failure, lines 11+). Executed form extracts the frontmatter block first (the repo portability guard's own extraction): frontmatter valid YAML, name unchanged, hunks only at lines 28/56.
+
+GATE f74251a9 tier=full lint=t typecheck=t build=t unit=t e2e=n.a
+
+LOG exit-gate axis substitutions (this repo ships no lint/typecheck/build manifest commands — package.json has no scripts, no Makefile/pyproject; substitution is the contract's closest-executable-check route, not a skip): lint = the repo's mechanical content guards (isolation, portability, trigger-collision, load rules — the catalog's content linters), all green (3.3); typecheck = frontmatter YAML/schema validity (3.1, green); build = `installer/build-registry.mjs --check`, the catalog's build-artifact verification (3.2, green, no drift); unit = the full bats suite, 886/886, exit 0 (3.4); e2e = no Playwright config and no frontend code touched (E2E-rule skip, n.a). Earlier `tier=light` memos recorded lint/typecheck as n.a before the substitution map was derived at the full gate; the push-authorizing memo above is the verdict of record.
