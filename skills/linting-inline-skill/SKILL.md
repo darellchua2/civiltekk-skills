@@ -9,16 +9,20 @@ description: >-
 license: Apache-2.0
 compatibility: opencode
 metadata:
-  mirrors: linting-subagent
+  mirrors: linting-workflow-skill
   opencode/autoinvoke: false
 category: Code Quality
 ---
 
 # Linting (inline)
 
-You are executing the linting delegate's workflow **in this session**. The
-subagent's isolation (fresh context, sandbox, tier model) is replaced by the
-discipline below — advisory, but the gate's verdict depends on it.
+You are executing the lint workflow **in this session** — the inline twin of
+`linting-workflow-skill`, the skill whose delegating flavor hands the task to
+`civiltekk-worker-subagent`. When there is no subagent tool, or the worker or
+that skill isn't installed, this file is the whole contract — follow it as
+written. What a spawned worker would have (fresh context, sandbox) is
+replaced by the discipline below — advisory, but the gate's verdict depends
+on it.
 
 ## Decision tree
 
@@ -42,9 +46,9 @@ discipline below — advisory, but the gate's verdict depends on it.
 - Fixes touch only the linted files and only the flagged findings.
 - No config changes (adding plugins, disabling rules) — that is a finding.
 
-## Enforcement deltas (vs linting-subagent)
+## Enforcement deltas (no worker isolation)
 
-| Subagent enforcement | Inline discipline (you) |
+| What a spawned worker would have | Inline discipline (you) |
 |---|---|
 | Fresh context window | State the touched-file list before linting so scope drift is visible |
 | Isolated fix sandbox | Fixes land in the working tree directly — list every file you changed in Output |
