@@ -615,12 +615,12 @@ copy); they are inert — each names a skill that is no longer installed.
 
 **What's gone.** `linting-subagent` is removed from the catalog. It repeated
 rules that `linting-workflow-skill` and `language-linting-skill` already
-carry, and the worker loaded with the workflow skill gave the same lint
-results with fewer tokens (measured on #824). The rules that existed only in
-the agent file moved into `linting-workflow-skill`: Java and C# detection,
-several languages in one repo, no global tool installs, no auto-fix over
-uncommitted changes without approval, and the report format. The skill now
-also commits only when asked.
+carry; in live runs the worker loaded with the workflow skill gave the same
+lint results, and the rules now live in one place. The rules that existed
+only in the agent file moved into `linting-workflow-skill`: Java and C#
+detection, several languages in one repo, no global tool installs, no
+auto-fix over uncommitted changes without approval, and the report format.
+The skill now also commits only when asked.
 
 | Removed | Use instead |
 |---|---|

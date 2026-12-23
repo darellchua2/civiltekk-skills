@@ -122,3 +122,12 @@ Affected suites (fast + guards): 203 ok / 0 not ok. Exit-gate pre-checks:
 drift)`; `bash -n deploy/setup.sh` OK; `git diff --check` clean.
 
 GATE f568d12a+staged tier=full lint=t typecheck=n.a build=- unit=t e2e=n.a
+
+Round 2 review notes: live re-check passed for the 6589-byte skill (kept
+byte-identical), but the #824 token saving did not repeat — cost is about
+the same as the retired subagent. MIGRATION.md's claim replaced with what
+holds (same lint results in live runs; the rules now live in one place); no
+cost claim anywhere on the branch. Rebased onto origin/dev 075141da (#834,
+clean). Affected suites re-run inside the gate.
+
+GATE 8fa203cd+staged tier=full lint=t typecheck=n.a build=- unit=t e2e=n.a
