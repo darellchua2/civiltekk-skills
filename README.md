@@ -2,7 +2,7 @@
 
 A personal software-development skills collection — the agents, skills, and pipeline tooling I use daily — shared so you can take **a single skill** or adopt **the whole stack**.
 
-- **77 ready-to-load skills + 33 specialist subagents**, natively targeting **OpenCode v2**
+- **77 ready-to-load skills + 34 specialist subagents**, natively targeting **OpenCode v2**
 - **Same skills install to other harnesses**: Claude Code, Kimi Code, Kilo Code, and the cross-tool `~/.agents/` standard (Agent Skills open format)
 - A **robust application-development pipeline**: ticket → PLAN → gated execution → review → merged PR, driven by a handful of slash commands
 
@@ -107,7 +107,7 @@ Provider swap (Z.AI default): `./deploy/setup.sh --provider anthropic|openai|ope
 
 ### 3. Per-project subset — presets
 
-Not every project needs 33 agents + 77 skills. `civiltekk-init` installs a curated preset into `./.opencode/` (clean-slate isolation: deny-all-first on an empty repo; in a repo with its own `opencode.json` or skills the generated rules are allow-only, so the repo's own allows survive, #800; additive over a global deploy — it warns):
+Not every project needs 34 agents + 77 skills. `civiltekk-init` installs a curated preset into `./.opencode/` (clean-slate isolation: deny-all-first on an empty repo; in a repo with its own `opencode.json` or skills the generated rules are allow-only, so the repo's own allows survive, #800; additive over a global deploy — it warns):
 
 ```bash
 civiltekk-init --list categories                              # introspect (JSON)
@@ -134,7 +134,7 @@ npx github:darellchua2/civiltekk-opencode-claude-skills --project . --preset rev
 ```
 civiltekk-opencode-claude-skills/
 ├── skills/                      # 77 skill directories (source of truth)
-├── agents/                      # 33 subagent .md files (source of truth)
+├── agents/                      # 34 subagent .md files (source of truth)
 ├── plugins/                     # Local OpenCode plugins (vibeguard, ponytail, learnings, auto-continue, question-repair, location-keepalive, laya-guard)
 │   └── vibeguard.config.json    # Secret-masking regex patterns
 ├── deploy/                      # User-space deployment (setup.sh = bins: civiltekk-setup (+opencode-setup compat); opencode.json = config source of truth)
@@ -344,9 +344,9 @@ Browse live: the [GitHub Pages catalog](https://darellchua2.github.io/civiltekk-
 </details>
 
 <details>
-<summary><strong>Agents — 33 subagents + 4 config-builtins</strong></summary>
+<summary><strong>Agents — 34 subagents + 4 config-builtins</strong></summary>
 
-33 agent `.md` files (plus 4 config-builtin agents defined in `opencode.json`: `build`, `plan`, `explore`, `general`). Highlights:
+34 agent `.md` files (plus 4 config-builtin agents defined in `opencode.json`: `build`, `plan`, `explore`, `general`). Highlights:
 
 | Subagent | Purpose |
 |----------|---------|
@@ -364,6 +364,9 @@ Browse live: the [GitHub Pages catalog](https://darellchua2.github.io/civiltekk-
 | **loop-operator-subagent** | Autonomous loop execution with self-correction |
 | **opencode-tooling subagent** | Skills/agents/rules creation + doc sync |
 | **startup-founder / startup-ceo / office-document routers** | Business operations routing hubs |
+| **civiltekk-worker-subagent** | Generic worker — loads whichever skill the caller names and follows it |
+
+**Worker or named subagent?** Spawn `civiltekk-worker-subagent` with a named skill for routine work the lean profile blocks for the main session. Use a named specialist subagent when its enforced limits must hold (reviewers, which get no write access) or when a different model tier is required — the worker always runs on the `fast` tier and cannot launch other subagents.
 
 Some subagents recognize natural-language triggers (e.g. "create pr", "pitch deck", "design review", "PowerPoint") — the trigger surface is each agent's `description` frontmatter in `agents/*.md`; per-class model assignments and delegation guidance: `AGENTS.md` § Subagent Model Tiering.
 
