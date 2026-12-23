@@ -37,6 +37,7 @@ import { readFile, writeFile, readdir, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join, dirname, basename } from "node:path";
 import { composeAgentBody } from "./overlay.mjs";
+import { stripJsonc, parseJsonc, modelSlots } from "./jsonc.mjs";
 
 // ─────────────────────────── arg parsing ────────────────────────────────
 const camel = (s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
@@ -73,17 +74,15 @@ async function readJsonMaybe(p) {
   if (!p) return null;
   try {
     const txt = await readFile(p, "utf8");
-    return JSON.parse(stripJsonComments(txt));
+    // Tolerant reader (#823 round 1): user-owned files (models.json, agent
+    // overrides, the kept opencode.json) may carry JSONC comments and
+    // trailing commas. The parser lives in installer/jsonc.mjs, shared with
+    // setup.sh's capture runner.
+    return parseJsonc(txt);
   } catch (e) {
     if (e.code === "ENOENT") return null;
     throw new Error(`Failed to parse JSON ${p}: ${e.message}`);
   }
-}
-
-// tolerate $comment keys + trailing commas minimally (our own files use $comment)
-function stripJsonComments(txt) {
-  // Remove `"$comment": "...",` lines (with optional trailing comma) - our data files use these.
-  return txt.replace(/^[ \t]*"\$comment"[ \t]*:.*$(\r?\n)?/gm, "");
 }
 
 function readFrontmatterModel(content) {
@@ -312,48 +311,60 @@ async function main() {
     if (fallback !== null && fallback !== undefined) return { action: "default", model: fallback };
     return { action: "none", model: null };
   }
-  // The model slots of a pre-run config, raw values (string or object form).
-  function oldSlotModels(cfg) {
-    const out = {};
-    if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) return out;
-    if (cfg.model !== undefined && cfg.model !== null && cfg.model !== "") out.model = cfg.model;
-    const agents = (cfg.agents && typeof cfg.agents === "object") ? cfg.agents : {};
-    for (const slot of ["explore", "general"]) {
-      const a = agents[slot];
-      if (a && typeof a === "object" && !Array.isArray(a) && a.model !== undefined && a.model !== null && a.model !== "")
-        out[slot] = a.model;
-    }
-    return out;
-  }
   let configPatched = false;
   let configObj = null;
   let configSlots = null;
+  let configIsJsonc = false;
   if (O.configDest) {
+    // Read the raw text once: the parse must tolerate JSONC (no crash on
+    // comments), and the write decision must know whether the source file
+    // carries comments — rewriting it through JSON.stringify would silently
+    // strip them (#823 round 1).
+    let configRawPath = null;
     if (O.configSrc && existsSync(O.configSrc)) {
-      configObj = await readJsonMaybe(O.configSrc);
+      configRawPath = O.configSrc;
     } else if (existsSync(O.configDest)) {
-      configObj = await readJsonMaybe(O.configDest);
+      configRawPath = O.configDest;
+    }
+    if (configRawPath) {
+      try {
+        const raw = await readFile(configRawPath, "utf8");
+        configIsJsonc = stripJsonc(raw) !== raw;
+        configObj = parseJsonc(raw);
+      } catch (e) {
+        // Unparsable kept config: warn and write nothing — never guess, and
+        // never replace a file the resolver could not read.
+        console.error(`warning: could not parse ${configRawPath} (${e.message}) — no config written`);
+        configObj = null;
+      }
     }
     if (configObj) {
       const usedSrc = !!(O.configSrc && existsSync(O.configSrc));
       // An empty capture object is a real "nothing was set" result for a
       // replaced config — not a reason to re-read the stock base.
-      const oldSlots = keepModels || (usedSrc ? {} : oldSlotModels(configObj));
+      const oldSlots = keepModels || (usedSrc ? {} : modelSlots(configObj));
       configSlots = {
         primary: resolveSlot(primary, oldSlots.model, null),
         explore: resolveSlot(exploreChoice, oldSlots.explore, defaultTiers.fast ?? null),
         general: resolveSlot(generalChoice, oldSlots.general, defaultTiers.reasoning ?? null),
       };
-      configObj.agents = configObj.agents || {};
-      for (const slot of ["explore", "general"]) {
-        const s = configSlots[slot];
-        if (s.action === "none") continue;
-        const cur = configObj.agents[slot];
-        configObj.agents[slot] = (cur && typeof cur === "object" && !Array.isArray(cur)) ? cur : {};
-        configObj.agents[slot].model = s.model;
+      if (configIsJsonc) {
+        // The source file carries JSONC comments. Applying the slots would
+        // mean rewriting it comment-free — the user's models stay untouched
+        // instead, and explicit model choices are reported but not applied.
+        console.error("warning: config carries JSONC comments — left byte-identical (models kept; explicit model choices were NOT applied). Rewrite it without comments to let setup apply them.");
+      } else {
+        configObj.agents = configObj.agents || {};
+        for (const slot of ["explore", "general"]) {
+          const s = configSlots[slot];
+          if (s.action === "none") continue;
+          const cur = configObj.agents[slot];
+          configObj.agents[slot] = (cur && typeof cur === "object" && !Array.isArray(cur)) ? cur : {};
+          configObj.agents[slot].model = s.model;
+        }
+        if (configSlots.primary.action !== "none") configObj.model = configSlots.primary.model;
+        configPatched = true;
       }
-      if (configSlots.primary.action !== "none") configObj.model = configSlots.primary.model;
-      configPatched = true;
     }
   }
 
@@ -393,7 +404,7 @@ async function main() {
     if (configSlots) {
       const label = (v) => (typeof v === "string" ? v : JSON.stringify(v));
       const fmtSlot = (s) => (s.action === "none" ? "-" : `${s.action} ${label(s.model)}`);
-      console.error(`Config models: primary ${fmtSlot(configSlots.primary)} | explore ${fmtSlot(configSlots.explore)} | general ${fmtSlot(configSlots.general)}`);
+      console.error(`Config models: primary ${fmtSlot(configSlots.primary)} | explore ${fmtSlot(configSlots.explore)} | general ${fmtSlot(configSlots.general)}${configIsJsonc ? "  (JSONC comments — not rewritten)" : ""}`);
     } else {
       console.error("Config models: none (no config written)");
     }

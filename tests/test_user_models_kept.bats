@@ -420,3 +420,195 @@ JSON
     [ "$status" -ne 0 ]
     [[ "$output" == *"Unknown option"* ]]
 }
+
+# ── round 1 review (#823): the wizard default keeps models; JSONC configs ───
+
+# PTY driver for the wizard: waits for prompt TEXT, sends keys, under a hard
+# timeout (same pattern as test_install_on_request_pty.bats). PHASES lines are
+# "marker\tkeys" with LITERAL escape text.
+mk_wizard_driver() {
+    cat > "${BATS_TEST_TMPDIR}/pty-drive-823.py" <<'PYEOF'
+import pty, os, sys, time, select, struct, fcntl, termios
+
+final = sys.argv[1]
+cmd = sys.argv[2:]
+phases = []
+for line in os.environ.get("PHASES", "").split("\n"):
+    if not line.strip():
+        continue
+    marker, _, keys = line.partition("\\t")
+    phases.append((marker, keys.encode().decode("unicode_escape").encode("latin-1")))
+
+pid, fd = pty.fork()
+if pid == 0:
+    os.environ["HOME"] = os.environ["TEST_HOME"]
+    os.chdir(os.environ["TEST_HOME"])
+    os.execvp(cmd[0], cmd)
+
+fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 30, 200, 0, 0))
+buf = b""
+done_phases = set()
+start = time.time()
+HARD = 150
+final_seen = False
+while time.time() - start < HARD:
+    r, _, _ = select.select([fd], [], [], 0.5)
+    if r:
+        try:
+            d = os.read(fd, 65536)
+        except OSError:
+            break
+        if not d:
+            break
+        buf += d
+    for i, (marker, keys) in enumerate(phases):
+        if i in done_phases:
+            continue
+        if marker.encode() in buf:
+            if keys:
+                os.write(fd, keys)
+            done_phases.add(i)
+            break
+    if final.encode() in buf:
+        final_seen = True
+        break
+
+deadline = time.time() + 10
+nudged = 0
+while time.time() < deadline:
+    r, _, _ = select.select([fd], [], [], 0.5)
+    if r:
+        try:
+            d = os.read(fd, 65536)
+        except OSError:
+            break
+        if not d:
+            break
+    if nudged < 3:
+        try:
+            os.write(fd, b"\n")
+            nudged += 1
+        except OSError:
+            break
+    try:
+        wpid, _ = os.waitpid(pid, os.WNOHANG)
+        if wpid == pid:
+            break
+    except ChildProcessError:
+        break
+
+try:
+    wpid, _ = os.waitpid(pid, os.WNOHANG)
+    if wpid != pid:
+        os.kill(pid, 9)
+        os.waitpid(pid, 0)
+except ChildProcessError:
+    pass
+
+if not final_seen:
+    sys.stderr.write(buf.decode(errors="replace")[-4000:])
+    sys.exit(2 if time.time() - start >= HARD else 1)
+print(buf.decode(errors="replace"))
+PYEOF
+}
+
+@test "wizard_defaults_accepted_leave_invented_models_untouched" {
+    # The round-1 decision: accepting every wizard default must not change
+    # models. The wizard runs in a real PTY (it needs a TTY), the plan is
+    # consumed headless by --from-plan, and the kept config's three slots
+    # must come out unchanged.
+    mk_wizard_driver
+    local plan="$TEST_HOME/plan.json"
+    PHASES='deploy mode\t\r
+Model provider\t\r
+MCP provider packs\t\r
+Skills and subagents\t\r
+Skill profile\t\r
+Install with this plan\t\n' \
+    TEST_HOME="$TEST_HOME" \
+    run python3 "$BATS_TEST_TMPDIR/pty-drive-823.py" "plan-written-823" bash -c "cd '${REPO}' && node '${REPO}/deploy/tui.mjs' install-wizard --out '${plan}' && echo plan-written-823"
+    [ "$status" -eq 0 ]
+    [ -f "$plan" ]
+    grep -q '"provider": ""' "$plan"
+
+    seed_config <<'JSON'
+{
+  "model": "acme/rocket-1",
+  "agents": { "explore": { "model": "acme/rocket-2" }, "general": { "model": "acme/rocket-3" } }
+}
+JSON
+    run run_setup "$TEST_HOME" --from-plan "$plan" --yes
+    [ "$status" -eq 0 ]
+    local cfg="$TEST_HOME/${OC_REL}/opencode.json"
+    [ "$(json_get "$cfg" 'c.model')" = "acme/rocket-1" ]
+    [ "$(json_get "$cfg" 'c.agents.explore.model')" = "acme/rocket-2" ]
+    [ "$(json_get "$cfg" 'c.agents.general.model')" = "acme/rocket-3" ]
+}
+
+@test "setup_jsonc_only_home_with_comments_keeps_its_models" {
+    # A .jsonc normally carries comments and trailing commas; a URL inside a
+    # string must survive the reader. The capture must read it tolerantly —
+    # a naive JSON.parse loses every model in the file.
+    mkdir -p "$TEST_HOME/${OC_REL}"
+    cat > "$TEST_HOME/${OC_REL}/opencode.jsonc" <<'JSONC'
+{
+  // the model I picked for everything
+  "model": "acme/rocket-1",
+  "docs": "https://example.com/setup#models",
+  "agents": {
+    /* explore runs cheap */
+    "explore": { "model": "acme/rocket-2", },
+    "general": { "model": "acme/rocket-3" },
+  },
+}
+JSONC
+    cp "$TEST_HOME/${OC_REL}/opencode.jsonc" "$TEST_HOME/jsonc-before"
+    run run_setup "$TEST_HOME" --skills-only --yes
+    [ "$status" -eq 0 ]
+    local cfg="$TEST_HOME/${OC_REL}/opencode.json"
+    [ "$(json_get "$cfg" 'c.model')" = "acme/rocket-1" ]
+    [ "$(json_get "$cfg" 'c.agents.explore.model')" = "acme/rocket-2" ]
+    [ "$(json_get "$cfg" 'c.agents.general.model')" = "acme/rocket-3" ]
+    # The sibling is parked untouched (comments and URL intact).
+    cmp -s "$TEST_HOME/jsonc-before" "$TEST_HOME/${OC_REL}/opencode.jsonc.legacy-ignored"
+}
+
+@test "resolver_leaves_a_commented_kept_config_byte_identical" {
+    # The resolver must neither crash on nor rewrite (and so comment-strip) a
+    # kept config that carries comments. Byte-identity pins both.
+    mkdir -p "$TEST_HOME/${OC_REL}"
+    cat > "$TEST_HOME/${OC_REL}/opencode.json" <<'JSON'
+{
+  // my pick
+  "model": "acme/rocket-1",
+  "agents": {
+    "explore": { "model": "acme/rocket-2", },
+    "general": { "model": "acme/rocket-3" },
+  },
+}
+JSON
+    cp "$TEST_HOME/${OC_REL}/opencode.json" "$TEST_HOME/before.json"
+    run resolve_onto "$TEST_HOME/${OC_REL}/opencode.json"
+    [ "$status" -eq 0 ]
+    cmp -s "$TEST_HOME/before.json" "$TEST_HOME/${OC_REL}/opencode.json"
+}
+
+@test "setup_models_only_leaves_a_commented_kept_config_byte_identical" {
+    # Real entry point, resolver-only mode (models-only runs no other config
+    # writer): the commented kept config must survive untouched.
+    mkdir -p "$TEST_HOME/${OC_REL}"
+    cat > "$TEST_HOME/${OC_REL}/opencode.json" <<'JSON'
+{
+  // my pick
+  "model": "acme/rocket-1",
+  "agents": {
+    "explore": { "model": "acme/rocket-2", },
+    "general": { "model": "acme/rocket-3" },
+  },
+}
+JSON
+    cp "$TEST_HOME/${OC_REL}/opencode.json" "$TEST_HOME/before.json"
+    run run_setup "$TEST_HOME" --models-only --yes
+    [ "$status" -eq 0 ]
+    cmp -s "$TEST_HOME/before.json" "$TEST_HOME/${OC_REL}/opencode.json"
+}

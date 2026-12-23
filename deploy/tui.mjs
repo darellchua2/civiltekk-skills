@@ -67,7 +67,11 @@ function loadWizardCatalog(opts) {
   let profiles = ["lean", "full"];
   const profFile = readJsonSyncMaybe(opts.profiles || join(WIZ_DIR(), "skill-profiles.json"));
   if (profFile && typeof profFile === "object") {
-    const keys = Object.keys(profFile).filter((k) => !k.startsWith("$"));
+    // skill-profiles.json documents itself with an "_comment" key (underscore,
+    // unlike the "$comment" the packs use) — it must never surface as a
+    // selectable profile: an accepted-default wizard run would otherwise emit
+    // a plan apply_install_plan rejects.
+    const keys = Object.keys(profFile).filter((k) => !k.startsWith("$") && !k.startsWith("_"));
     if (keys.length) profiles = keys;
   }
   let providers = ["zai", "anthropic", "openai", "openrouter", "vllm", "ollama"];
@@ -104,7 +108,10 @@ export async function flowInstallWizard(_parsed) {
 
   const state = {
     mode: "skills-only",
-    provider: "zai",
+    // #823 round 1: the default KEEPS the user's current models — an accepted
+    // default is not a choice. The plan carries provider "" (no --provider,
+    // no models.json write); a preset pick is explicit.
+    provider: "",
     packs: [],
     skillProfile: catalog.profiles.includes("lean") ? "lean" : catalog.profiles[0],
     // #815: nothing installs by default — the step below collects the choice
@@ -126,13 +133,15 @@ export async function flowInstallWizard(_parsed) {
   if (mode.aborted) { console.error("cancelled"); process.exit(1); }
   state.mode = mode.value;
 
-  // Step: provider
-  const prov = await singleSelect("Model provider", [...catalog.providers, "skip"].map((p, i) => ({
-    label: i === 0 ? `${p} (recommended default)` : p,
-    value: p,
-  })), 0);
+  // Step: provider — first and default row keeps the current models (#823
+  // round 1); the separate "skip" row was the same thing and is gone. A
+  // preset pick changes models, and the label says so.
+  const prov = await singleSelect("Model provider", [
+    { label: "Keep my current models (recommended)", value: "" },
+    ...catalog.providers.map((p) => ({ label: `${p} (changes your models)`, value: p })),
+  ], 0);
   if (prov.aborted) { console.error("cancelled"); process.exit(1); }
-  state.provider = prov.value === "skip" ? "" : prov.value;
+  state.provider = prov.value;
 
   // Step: MCP packs (off by default — mirrors the main deploy default)
   if (catalog.packs.length) {
@@ -167,7 +176,9 @@ export async function flowInstallWizard(_parsed) {
   // Review — the OpenCode-style confirm before anything runs
   const actions = [];
   actions.push(`Deploy mode: ${state.mode}`);
-  if (state.provider) actions.push(`Provider: ${state.provider} (writes models.json)`);
+  actions.push(state.provider
+    ? `Provider: ${state.provider} (writes models.json)`
+    : "Models: keep current (defaults on a fresh install)");
   if (state.packs.length) {
     actions.push(`Enable packs: ${state.packs.join(", ")}`);
     for (const name of state.packs) {

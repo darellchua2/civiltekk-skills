@@ -119,6 +119,7 @@ UPDATE_LOG="${CONFIG_DIR}/update.log"
 DEPLOY_DIR="${REPO_DIR}/deploy"
 INSTALLER_DIR="${REPO_DIR}/installer"
 RESOLVER_SCRIPT="${INSTALLER_DIR}/resolve-models.mjs"
+EXTRACT_MODELS_SCRIPT="${INSTALLER_DIR}/extract-models.mjs"
 MERGE_PACKS_SCRIPT="${DEPLOY_DIR}/merge-packs.mjs"
 PACKS_DIR="${DEPLOY_DIR}/packs"
 APPLY_SKILL_PROFILE_SCRIPT="${DEPLOY_DIR}/apply-skill-profile.mjs"
@@ -3623,8 +3624,10 @@ deploy_user_agents_md() {
 
 # #823: extract the model slots of a config about to be replaced into a temp
 # capture, so run_resolver can hand them to the resolver (--keep-models-from)
-# and the user's choices survive the stock copy. The source must parse (same
-# $comment tolerance as the resolver); anything else is a warning and an empty
+# and the user's choices survive the stock copy. The extraction runs in
+# installer/extract-models.mjs so setup.sh and the resolver share ONE
+# string-aware JSONC reader (comments and trailing commas are the normal shape
+# of a user's opencode.jsonc). Anything unparseable is a warning and an empty
 # capture — the models are never guessed at. Values keep their raw form
 # (string or {providerID, model, variant} object).
 capture_old_models() {
@@ -3633,25 +3636,7 @@ capture_old_models() {
     [ -f "$src" ] || return 0
     local cap
     cap=$(mktemp "${TMPDIR:-/tmp}/keep-models.XXXXXX") || return 0
-    if node -e '
-const fs = require("fs");
-let cfg = null;
-try {
-  const txt = fs.readFileSync(process.argv[1], "utf8");
-  cfg = JSON.parse(txt.replace(/^[ \t]*"\$comment"[ \t]*:.*$(\r?\n)?/gm, ""));
-} catch (e) { process.exit(1); }
-const out = {};
-if (cfg && typeof cfg === "object" && !Array.isArray(cfg)) {
-  if (cfg.model !== undefined && cfg.model !== null && cfg.model !== "") out.model = cfg.model;
-  const agents = (cfg.agents && typeof cfg.agents === "object") ? cfg.agents : {};
-  for (const slot of ["explore", "general"]) {
-    const a = agents[slot];
-    if (a && typeof a === "object" && !Array.isArray(a) && a.model !== undefined && a.model !== null && a.model !== "")
-      out[slot] = a.model;
-  }
-}
-fs.writeFileSync(process.argv[2], JSON.stringify(out, null, 2) + "\n");
-' "$src" "$cap" >/dev/null 2>&1; then
+    if node "$EXTRACT_MODELS_SCRIPT" "$src" "$cap" >/dev/null 2>&1; then
         KEEP_MODELS_FROM="$cap"
         log_info "Captured the models of the config being replaced (kept unless --provider/--mix/models.json/project maps choose new ones)"
     else
