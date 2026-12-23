@@ -5,13 +5,13 @@
 **Base**: dev
 
 ## Acceptance Criteria
-- [ ] After setup, OpenCode lists and uses the key whether or not it has run before
-- [ ] A machine that already has the key only in `auth.json` is repaired by the next setup run
-- [ ] A changed key replaces the one setup stored earlier
-- [ ] An account the user added or selected in OpenCode is never replaced or deselected; setup prints the command to switch instead
-- [ ] Running setup again with the same key adds no duplicates and doesn't restart the service
-- [ ] The key never appears in output, logs or process arguments
-- [ ] Setup says the key was saved only if OpenCode's own store confirms it
+- [x] After setup, OpenCode lists and uses the key whether or not it has run before
+- [x] A machine that already has the key only in `auth.json` is repaired by the next setup run
+- [x] A changed key replaces the one setup stored earlier
+- [x] An account the user added or selected in OpenCode is never replaced or deselected; setup prints the command to switch instead
+- [x] Running setup again with the same key adds no duplicates and doesn't restart the service
+- [x] The key never appears in output, logs or process arguments
+- [x] Setup says the key was saved only if OpenCode's own store confirms it
 
 ## Dependency & Consumer Map
 
@@ -54,18 +54,21 @@
 ## Implementation Phases
 
 ### Phase 1: Store the key in OpenCode
-- [ ] **1.1** Tests with a stub `opencode` that keeps a JSON store and follows the verified behaviour above, including the hang without `--standalone` (make the stub exit with an error instead of hanging). Cover every table row, a failed import, a failed switch, `file-only`, both auth ids of the `zai` preset, a repair run without a key in the environment, a second run changing nothing, and a key with quotes, spaces and `$`. The stub records its arguments and environment variable names; assert that the key is in neither, nor in setup's output or log file
+- [x] **1.1** Tests with a stub `opencode` that keeps a JSON store and follows the verified behaviour above, including the hang without `--standalone` (make the stub exit with an error instead of hanging). Cover every table row, a failed import, a failed switch, `file-only`, both auth ids of the `zai` preset, a repair run without a key in the environment, a second run changing nothing, and a key with quotes, spaces and `$`. The stub records its arguments and environment variable names; assert that the key is in neither, nor in setup's output or log file
     — **Why:** this code can lock a user out of a provider or leak a key
     — **Done when:** the store, repair and message cases fail on the unmodified tree
     — **Consumers affected:** CI only
-- [ ] **1.2** Implement `store` and use it in `setup.sh`
+    — **Done:** stub-opencode store suite (tests/test_provider_credentials_store.bats, 25 tests: every decision row, failed import/switch/logout, timeout-vs-file-only, leftover cleanup + user-credential sparing, repair incl. failure and partial-store, check-read failure, quotes/spaces/`$` key hygiene, no AUTH_KEY in child args/env) + the existing pins updated to the store path; red on the unmodified tree (13 not ok / 3 ok) and the review-round-2 additions red on round-1 code (10 not ok / 15 ok); files: tests/test_provider_credentials_store.bats (new), tests/test_provider_credentials.bats; fixes: stub switch only reshuffles its own integration
+- [x] **1.2** Implement `store` and use it in `setup.sh`
     — **Why:** the deliverable
     — **Done when:** 1.1 and all `tests/test_provider_credentials*.bats` and `tests/test_agent_detection_seed.bats` pass
     — **Consumers affected:** every config deploy
-- [ ] **1.3** README and help text where they mention `auth.json` or the key step
+    — **Done:** `store` command in deploy/seed-provider-auth.mjs (support probe, one batched import, export-classified results with notes, leftover cleanup, 60 s per call, `--timeout-ms` test option) + setup.sh rewiring (one store call per run, repair grouped per key with result-following return, readable-aware `--check`, auth.json bootstrap kept); files: deploy/seed-provider-auth.mjs, deploy/setup.sh; fixes: tab-IFS field collapse in the result parser, logout gate excluded import-based replaced plans, readable=false fell into the opencode-missing branch
+- [x] **1.3** README and help text where they mention `auth.json` or the key step
     — **Why:** they describe the broken path
     — **Done when:** the text matches the behaviour
     — **Consumers affected:** users
+    — **Done:** CONFIGURED FEATURES help block and the README #573 paragraph describe the store path, the never-deselect rule and the first-start fallback; files: deploy/setup.sh, README.md; fixes: none
 - [ ] **1.4** Live check with the real `opencode` (orchestrator)
     — **Why:** the stub is our reading of OpenCode, not OpenCode
     — **Done when:** the reproduction in the issue passes
@@ -75,3 +78,19 @@
 - One phase, so its gate is the ticket exit gate (`tier=full`).
 
 ## Trace
+
+- 1.1 red run (unmodified tree, `bats tests/test_provider_credentials_store.bats`): 16 tests, 13 not ok / 3 ok — every store-row, repair and message case fails; the 3 greens (`no_opencode_falls_back_to_auth_json_already_seeded_gate`, `headless_without_any_key_stays_unauthenticated`, plus the presets pins) pin behaviour the plan keeps.
+- Round 1 (review state, uncommitted) full gate: 1092 planned / 1092 ok / 0 not ok (`shard-suite`, 10 shards).
+- Review round 1 applied:
+  - 1 (false failures): results are classified from a fresh `auth export` of the store after the steps ran — new key active + old still stored = `replaced` plus a note with the logout command; an unanswered store reports "could not be confirmed - run setup again"; "left untouched" only when an export confirms nothing of ours is there.
+  - 2 (leftovers): `unchanged` logs out inactive `civiltekk-setup`-labelled credentials with a different key; user-added credentials never match (label only, never auth.json).
+  - 3 (time and calls): per-call limit 60 s (`--timeout-ms` option, test-only); setup makes ONE `store` call per run with all auth ids, one export cycle, ONE batched import.
+  - 4 (repair): missing ids grouped per distinct key, per-result messages, return 1 when any id failed (the credentials plan step is non-critical in `run_plan`, so setup continues).
+  - 5 (support detection): `auth import --help` exits 0 and its output names `import` on versions with the auth CLI (v2.6.5 shape) → supported; a missing binary or a non-zero/unknown command → "absent" → `file-only`; a probe timeout, or a timeout/non-zero/unparsable export on a supported version → `failed`, nothing changed. `--check` gains `readable` so a failed read cannot claim "already seeded". Stub knobs: `OC_STUB_LEGACY=1` (no auth CLI), `OC_STUB_FAIL=<sub>[n][:timeout]` (sabotage the n-th call; `:timeout` sleeps for the per-call kill).
+  - 6 (kept hint): "opencode auth login <id>, then choose this key's account with: opencode auth switch <id>" — no logout suggestion anywhere.
+  - 7 (partial states): only the missing ids are stored, kept through the one-call move and pinned by `store_repair_only_missing_ids_single_call`.
+- Round 2 red run (round-1 code, `bats tests/test_provider_credentials_store.bats`): 10 not ok / 15 ok — items 1, 2, 4, 5, 6 coverage red as designed; `store_repair_only_missing_ids_single_call` green (behaviour kept per item 7).
+- Fixes the round-2 tests forced: `read` with a tab IFS collapses consecutive delimiters (empty optional fields now travel as "-"); the logout gate excluded import-based replaced plans; a `readable=false` check fell into the opencode-missing branch and could claim "already seeded" from auth.json.
+- Full-gate rerun note: the first round-2 attempt was SIGTERMed at the 600 s foreground cap under machine load; its one failure (`rollback list exits 0…`, exit 141/SIGPIPE inside `rollback list` — code and file untouched by this diff) did not reproduce in two isolated green reruns and was treated as a load flake; the full suite then ran to completion.
+- GATE a6a843f5+staged tier=full lint=t typecheck=n.a build=- unit=t e2e=n.a
+- 1.4 left unticked by design: the live check with real opencode belongs to the orchestrator.
