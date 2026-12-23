@@ -585,8 +585,27 @@ error_handler() {
     exit 1
 }
 
+# Remove the dry-run preview staging dir and drop an unconsumed models
+# capture (#825 review). Every exit path — normal completion in main, the
+# error handler, and Ctrl-C's INT trap — calls this so a preview leaves no
+# trace; it never changes the exit code.
+cleanup_run_traces() {
+    # The path is the fixed constant set at the top of the script — never a
+    # computed value — and only a dry run ever creates it.
+    if [ "${DRY_RUN:-false}" = true ] && [ -d "${CONFIG_DIR}/.dry-run-preview" ]; then
+        rm -rf "${CONFIG_DIR}/.dry-run-preview"
+    fi
+    # #823: the models capture is a TMPDIR temp consumed by run_resolver — a
+    # run that never reaches it drops it here.
+    if [ -n "${KEEP_MODELS_FROM:-}" ]; then
+        rm -f "${KEEP_MODELS_FROM}"
+        KEEP_MODELS_FROM=""
+    fi
+}
+
 # Cleanup on error
 cleanup_on_error() {
+    cleanup_run_traces
     log_warn "Performing cleanup..."
 
     # Remove partial installations
@@ -600,7 +619,7 @@ cleanup_on_error() {
 trap 'error_handler "${BASH_LINENO[0]:-0}" "$?"' ERR
 
 # Trap interruption
-trap 'echo ""; log_warn "Setup interrupted by user"; exit 130' INT
+trap 'echo ""; log_warn "Setup interrupted by user"; cleanup_run_traces; exit 130' INT
 
 ################################################################################
 # UTILITY FUNCTIONS
@@ -1574,17 +1593,19 @@ prompt_yes_no() {
     [[ "$result" =~ ^[Yy]$ ]]
 }
 
-# Create backup of existing files
+# Create backup of existing files. The backup directory is created through
+# run_cmd and only once there is something to back up (#825): a dry run used
+# to mkdir a real, empty ~/.opencode-backup-<ts>/ that retention then counted,
+# pushing real backups out of the keep window on the next run.
 create_backup() {
     local file_to_backup="$1"
     local backup_path="${BACKUP_DIR}/$(basename "$file_to_backup")"
 
-    if [ ! -d "$BACKUP_DIR" ]; then
-        mkdir -p "$BACKUP_DIR"
-        log_info "Created backup directory: ${BACKUP_DIR}"
-    fi
-
     if [ -f "$file_to_backup" ]; then
+        if [ ! -d "$BACKUP_DIR" ]; then
+            run_cmd mkdir -p "$BACKUP_DIR"
+            [ "$DRY_RUN" = true ] || log_info "Created backup directory: ${BACKUP_DIR}"
+        fi
         run_cmd cp "$file_to_backup" "$backup_path"
         log_info "Backed up: ${file_to_backup} -> ${backup_path}"
     fi
@@ -1600,45 +1621,137 @@ cleanup_old_backups() {
 
     local all_backups
     # Use find -type d to avoid matching sibling .zip files (which the glob
-    # would otherwise count as separate backups, inflating the keep total).
-    all_backups=$(find "${HOME}" -maxdepth 1 -type d \( -name ".opencode-backup-*" -o -name ".opencode-update-backup-*" \) 2>/dev/null | sort -r)
+    # would otherwise count as separate backups, inflating the keep total);
+    # -type d also never matches symlinks, so a link named like a backup can
+    # never route a delete, and the search never leaves $HOME.
+    all_backups=$(find "${HOME}" -maxdepth 1 -type d \( -name ".opencode-backup-*" -o -name ".opencode-update-backup-*" \) 2>/dev/null)
 
     if [ -z "$all_backups" ]; then
         log_debug "No old backups found"
         return 0
     fi
 
-    local total_count
-    total_count=$(echo "$all_backups" | grep -c . 2>/dev/null || echo 0)
+    # Only managed backup names may be counted or deleted (#825 review):
+    # <prefix>-YYYYMMDD_HHMMSS plus an optional -N same-second collision
+    # suffix (create_uninstall_backup). Anything else inside the glob — a
+    # user's own folder — is left alone and never counted. Rows are
+    # "TS<TAB>N<TAB>name" so retention orders by the timestamp IN THE NAME
+    # across both prefixes: a plain path sort -r ranked every
+    # .opencode-update-backup-* ahead of every .opencode-backup-* whatever
+    # its date, and a real run then deleted its own fresh backups.
+    local name_re='^(\.opencode-backup|\.opencode-update-backup)-([0-9]{8}_[0-9]{6})(-([0-9]+))?$'
+    local nl=$'\n' tab=$'\t'
+    local rows="" dir name
+    while IFS= read -r dir; do
+        [ -n "$dir" ] || continue
+        name="${dir##*/}"
+        if [[ ! "$name" =~ $name_re ]]; then
+            log_debug "Leaving non-standard backup folder alone: ${dir}"
+            continue
+        fi
+        # No -N suffix sorts oldest among same-second twins (N=0 < any N).
+        rows="${rows:+${rows}${nl}}${BASH_REMATCH[2]}${tab}${BASH_REMATCH[4]:-0}${tab}${name}"
+    done <<< "$all_backups"
+    rows=$(printf '%s' "$rows" | LC_ALL=C sort -t "$tab" -k1,1r -k2,2nr)
+
+    # Partition newest-first order into folders that hold a backup and empty
+    # ones (#825): dry runs used to leave an empty ~/.opencode-backup-<ts>/
+    # per preview, and counting those pushed the next real run into deleting
+    # good backups.
+    local filled="" empty="" row p
+    while IFS= read -r row; do
+        [ -n "$row" ] || continue
+        name="${row##*"$tab"}"
+        if [ -n "$(ls -A "${HOME}/${name}" 2>/dev/null)" ]; then
+            filled="${filled:+${filled}${nl}}${name}"
+        else
+            empty="${empty:+${empty}${nl}}${name}"
+        fi
+    done <<< "$rows"
+
+    # Empty folders carry no data — remove them so they don't pile up, under
+    # the same managed-name rule as the deletions above, only with rmdir (it
+    # fails on a non-empty dir, so a concurrent run that is filling one can
+    # never lose data), and never in a dry run — the preview reports what a
+    # real run would remove instead.
+    if [ -n "$empty" ]; then
+        while IFS= read -r name; do
+            [ -n "$name" ] || continue
+            p="${HOME}/${name}"
+            if [ "$p" = "${BACKUP_DIR:-}" ]; then
+                log_debug "Keeping this run's own backup folder: ${p}"
+            elif [ "$DRY_RUN" = true ]; then
+                echo "[DRY-RUN] Would remove empty backup folder: ${p}"
+            elif rmdir "$p" 2>/dev/null; then
+                log_info "Removed empty backup folder: ${p}"
+            else
+                log_debug "Empty backup folder kept (not removable): ${p}"
+            fi
+        done <<< "$empty"
+    fi
+
+    local total_count=0
+    while IFS= read -r name; do
+        [ -n "$name" ] || continue
+        total_count=$((total_count + 1))
+    done <<< "$filled"
 
     if [ "$total_count" -le "$keep_count" ]; then
-        log_debug "Found $total_count backup(s) (within retention limit of $keep_count)"
+        log_debug "Found $total_count backup(s) holding data (within retention limit of $keep_count)"
         return 0
     fi
 
-    local to_delete
-    to_delete=$(echo "$all_backups" | tail -n +"$((keep_count + 1))")
-    local delete_count
-    delete_count=$(echo "$to_delete" | grep -c . 2>/dev/null || echo 0)
+    # Deletion candidates beyond the keep window. This run's own backup
+    # folder is never one of them — even if a skewed clock made its timestamp
+    # sort oldest.
+    local to_delete=""
+    while IFS= read -r name; do
+        [ -n "$name" ] || continue
+        if [ "${HOME}/${name}" = "${BACKUP_DIR:-}" ]; then
+            log_debug "Keeping this run's own backup folder: ${BACKUP_DIR:-}"
+            continue
+        fi
+        to_delete="${to_delete:+${to_delete}${nl}}${name}"
+    done <<< "$(printf '%s\n' "$filled" | tail -n +"$((keep_count + 1))")"
+
+    local delete_count=0
+    while IFS= read -r name; do
+        [ -n "$name" ] || continue
+        delete_count=$((delete_count + 1))
+    done <<< "$to_delete"
+
+    if [ "$delete_count" -eq 0 ]; then
+        log_debug "Nothing left to delete after keeping this run's own backup folder"
+        return 0
+    fi
+
+    if [ "$DRY_RUN" = true ]; then
+        while IFS= read -r name; do
+            [ -n "$name" ] || continue
+            p="${HOME}/${name}"
+            echo "[DRY-RUN] Would remove old backup: ${p}"
+            if [ -f "${p}.zip" ]; then
+                echo "[DRY-RUN] Would remove old backup zip: ${p}.zip"
+            fi
+        done <<< "$to_delete"
+        echo "[DRY-RUN] Would remove $delete_count old backup(s)"
+        return 0
+    fi
 
     log_info "Cleaning up old backups (keeping $keep_count of $total_count)..."
-
-    echo "$to_delete" | while read -r dir; do
-        if [ -n "$dir" ] && [ -d "$dir" ]; then
-            if [ "$DRY_RUN" = true ]; then
-                echo "[DRY-RUN] Would remove old backup: ${dir}"
-                [ -f "${dir}.zip" ] && echo "[DRY-RUN] Would remove old backup zip: ${dir}.zip"
-            else
-                rm -rf "${dir}"
-                log_info "Removed old backup: ${dir}"
-                # Also remove associated zip archive (sibling file)
-                if [ -f "${dir}.zip" ]; then
-                    rm -f "${dir}.zip"
-                    log_info "Removed old backup zip: ${dir}.zip"
-                fi
+    while IFS= read -r name; do
+        [ -n "$name" ] || continue
+        p="${HOME}/${name}"
+        if [ -d "$p" ]; then
+            rm -rf "${p}"
+            log_info "Removed old backup: ${p}"
+            # Also remove associated zip archive (sibling file)
+            if [ -f "${p}.zip" ]; then
+                rm -f "${p}.zip"
+                log_info "Removed old backup zip: ${p}.zip"
             fi
         fi
-    done
+    done <<< "$to_delete"
 
     log_success "Cleaned up $delete_count old backup(s)"
 }
@@ -4162,7 +4275,8 @@ run_pack_merger() {
 
     # NOTE: we intentionally do NOT pass --dry-run to merge-packs.mjs here.
     # setup.sh's dry-run contract (matching run_resolver) is "stage real files
-    # into $DRY_RUN_PREVIEW_DIR so the user can inspect them". The resolver
+    # into $DRY_RUN_PREVIEW_DIR so the run's own consumers can patch it (the
+    # dir is removed when a dry run ends — #825)". The resolver
     # writes to the preview for real; merge-packs must do the same so the
     # preview reflects the would-be-merged result. merge-packs's own --dry-run
     # flag is for standalone CLI use only.
@@ -6614,6 +6728,9 @@ main() {
 
     # ── Execute the plan (#470) — failure state lands in PLAN_FAILED_CRITICAL ──
     run_plan || true
+    # Leave no trace (#825): drop the dry-run preview staging dir and any
+    # unconsumed models capture on the normal exit path too.
+    cleanup_run_traces
     # Mode completion lines (truthful: only when no critical step failed)
     if [ -z "$PLAN_FAILED_CRITICAL" ]; then
         case "$PLAN_MODE" in

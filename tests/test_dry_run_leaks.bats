@@ -172,3 +172,323 @@ SH
   [ -f "$HOME/.cache/laya-guard/sidecar.mjs" ]
   [ -f "$HOME/npm-called" ]
 }
+
+# ── #825: a preview must leave no trace. Every dry-run mode runs against the
+# same fixture home — existing config, outdated AGENTS.md, installed content,
+# five full backups + three newer empty ones + one empty folder whose name
+# does not match the exact backup timestamp pattern — and the listing +
+# checksum comparison before/after must be identical apart from the log file.
+# Historical leaks: create_backup mkdir'd BACKUP_DIR for real (an empty folder
+# retention then counted, so a few previews could push a real run into
+# deleting good backups), run_resolver staged its preview config inside the
+# home, and the cleanup preview claimed "Cleaned up N old backup(s)".
+
+LEAK_REPO="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
+
+teardown() {
+  # leak_build_home leaves its fixture behind; other tests in this file never
+  # set LEAK_HOME, so this is a no-op for them.
+  if [ -n "${LEAK_HOME:-}" ] && [ -d "$LEAK_HOME" ]; then
+    chmod -R u+rwX "$LEAK_HOME" 2>/dev/null || true
+    rm -rf "$LEAK_HOME"
+  fi
+}
+
+leak_setup_env() {
+  unset ZAI_API_KEY ANTHROPIC_API_KEY OPENAI_API_KEY OPENROUTER_API_KEY
+  unset GITHUB_TOKEN GH_TOKEN PAT BASH_ENV ENV DRY_RUN AUTO_ACCEPT REPO_DIR
+  # npm is not stubbed suite-wide and the real-run control reaches laya-guard's
+  # provision hook, which would run a real `npm install` (network) otherwise.
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\nexit 0\n' > "$BATS_TEST_TMPDIR/bin/npm"
+  chmod +x "$BATS_TEST_TMPDIR/bin/npm"
+  export PATH="$BATS_TEST_TMPDIR/bin:$PATH"
+}
+
+leak_build_home() {
+  LEAK_HOME="$BATS_TEST_TMPDIR/home"
+  rm -rf "$LEAK_HOME"
+  mkdir -p "$LEAK_HOME/.config/opencode"
+  cp "$LEAK_REPO/deploy/opencode.json" "$LEAK_HOME/.config/opencode/opencode.json"
+  # markers present, inner text differs from the shipped section -> state=stale,
+  # so deploy_user_agents_md reaches create_backup (with --yes it updates)
+  cat > "$LEAK_HOME/.config/opencode/AGENTS.md" <<'MD'
+<!-- civiltekk:begin -->
+# Working Rules (outdated copy)
+
+- an old rule that no longer matches the shipped section
+<!-- civiltekk:end -->
+
+Local user notes that must survive.
+MD
+  # a real one-item install gives the home a manifest + files (#816), so
+  # --uninstall owns the item and reaches its dry-run return
+  (cd "$LEAK_REPO" && HOME="$LEAK_HOME" node installer/init.mjs add tdd-workflow-skill --yes >/dev/null 2>&1)
+  [ -d "$LEAK_HOME/.config/opencode/skills/tdd-workflow-skill" ]
+  # five full backups (old) + three newer empty ones + one empty folder with
+  # a valid -N collision suffix + one empty folder whose name is not a
+  # managed backup name at all
+  local i b
+  for i in 1 2 3 4 5; do
+    b="$LEAK_HOME/.opencode-backup-2025010${i}_01010${i}"
+    mkdir -p "$b"
+    printf 'data-%s\n' "$i" > "$b/file.txt"
+  done
+  for b in 20250106_060606 20250107_070707 20250108_080808; do
+    mkdir -p "$LEAK_HOME/.opencode-backup-$b"
+  done
+  mkdir -p "$LEAK_HOME/.opencode-backup-20250108_080808-2"
+  mkdir -p "$LEAK_HOME/.opencode-backup-not-a-backup"
+}
+
+leak_snapshot() { # listing + checksums of the fixture home, log file excluded
+  (
+    cd "$LEAK_HOME" || exit 1
+    find . -mindepth 1 -name '.opencode-setup.log' -prune -o -print
+    find . -mindepth 1 -name '.opencode-setup.log' -prune -o -type f -print0 \
+      | LC_ALL=C sort -z | xargs -0 md5sum 2>/dev/null
+    exit 0
+  )
+}
+
+leak_run_setup() { # args...: the real entry point in the fixture home
+  local cmd="cd '$LEAK_REPO' && HOME='$LEAK_HOME' bash deploy/setup.sh"
+  local a
+  for a in "$@"; do
+    cmd="$cmd $(printf '%q' "$a")"
+  done
+  run bash -c "$cmd </dev/null"
+}
+
+leak_assert_no_delete_preview() { # content modes: cleanup runs and must preview truthfully
+  [[ "$output" != *"Cleaned up"* ]]
+  # the three preview-empty folders would go in a real run; the five full
+  # backups must NOT be named as removals (empty folders don't count)
+  [[ "$output" == *"[DRY-RUN] Would remove empty backup folder:"* ]]
+  [[ "$output" != *"Would remove old backup:"* ]]
+}
+
+@test "dry_run_skills_only_leaves_no_trace" {
+  leak_setup_env
+  leak_build_home
+  local before
+  before="$(leak_snapshot)"
+  leak_run_setup --skills-only --dry-run --yes
+  [ "$status" -eq 0 ]
+  [ "$(leak_snapshot)" = "$before" ]
+  leak_assert_no_delete_preview
+}
+
+@test "dry_run_quick_leaves_no_trace" {
+  leak_setup_env
+  leak_build_home
+  local before
+  before="$(leak_snapshot)"
+  leak_run_setup --quick --dry-run --yes
+  [ "$status" -eq 0 ]
+  [ "$(leak_snapshot)" = "$before" ]
+  leak_assert_no_delete_preview
+}
+
+@test "dry_run_skills_only_all_leaves_no_trace" {
+  leak_setup_env
+  leak_build_home
+  local before
+  before="$(leak_snapshot)"
+  leak_run_setup --skills-only --all --dry-run --yes
+  [ "$status" -eq 0 ]
+  [ "$(leak_snapshot)" = "$before" ]
+  leak_assert_no_delete_preview
+}
+
+@test "dry_run_models_only_leaves_no_trace" {
+  leak_setup_env
+  leak_build_home
+  local before
+  before="$(leak_snapshot)"
+  leak_run_setup --models-only --dry-run --yes
+  [ "$status" -eq 0 ]
+  [ "$(leak_snapshot)" = "$before" ]
+  [[ "$output" != *"Cleaned up"* ]]
+}
+
+@test "dry_run_rollback_latest_leaves_no_trace" {
+  leak_setup_env
+  leak_build_home
+  local before
+  before="$(leak_snapshot)"
+  leak_run_setup --rollback latest --dry-run --yes
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"[DRY-RUN] Rollback plan:"* ]]
+  [ "$(leak_snapshot)" = "$before" ]
+  [[ "$output" != *"Cleaned up"* ]]
+}
+
+@test "dry_run_uninstall_leaves_no_trace" {
+  leak_setup_env
+  leak_build_home
+  local before
+  before="$(leak_snapshot)"
+  leak_run_setup --uninstall tdd-workflow-skill --dry-run --yes
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Would remove the items above"* ]]
+  [ "$(leak_snapshot)" = "$before" ]
+  [[ "$output" != *"Cleaned up"* ]]
+}
+
+@test "real_cleanup_keeps_full_backups_and_rmdirs_only_exact_pattern_empties" {
+  # Retention counts only folders holding a backup (#825): five full backups
+  # plus any number of newer empty folders must delete no full backup. Empty
+  # folders go only when the name matches the exact flat-file backup pattern,
+  # only via rmdir, never via rm -rf. A symlink named like a backup must
+  # never route a delete — its target lives outside HOME and must survive.
+  leak_setup_env
+  leak_build_home
+  local outside
+  outside="$BATS_TEST_TMPDIR/outside-target"
+  mkdir -p "$outside"
+  printf 'precious\n' > "$outside/precious.txt"
+  ln -s "$outside" "$LEAK_HOME/.opencode-backup-20250109_090909"
+
+  HOME="$LEAK_HOME"
+  LOG_FILE="$LEAK_HOME/.opencode-setup.log"
+  KEEP_BACKUPS=5
+  DRY_RUN=false
+  # shellcheck disable=SC1090
+  source "$LEAK_REPO/deploy/setup.sh" >/dev/null 2>&1
+  run cleanup_old_backups
+  [ "$status" -eq 0 ]
+
+  # every full backup survived, contents intact
+  local i
+  for i in 1 2 3 4 5; do
+    [ "$(cat "$LEAK_HOME/.opencode-backup-2025010${i}_01010${i}/file.txt")" = "data-$i" ]
+  done
+  # empty folders with managed names (timestamp pattern, optional -N) are
+  # gone; the non-matching name stays
+  [ ! -e "$LEAK_HOME/.opencode-backup-20250106_060606" ]
+  [ ! -e "$LEAK_HOME/.opencode-backup-20250107_070707" ]
+  [ ! -e "$LEAK_HOME/.opencode-backup-20250108_080808" ]
+  [ ! -e "$LEAK_HOME/.opencode-backup-20250108_080808-2" ]
+  [[ "$output" == *"Removed empty backup folder:"* ]]
+  [ -d "$LEAK_HOME/.opencode-backup-not-a-backup" ]
+  # the symlink stays, target intact
+  [ -L "$LEAK_HOME/.opencode-backup-20250109_090909" ]
+  [ "$(cat "$outside/precious.txt")" = "precious" ]
+}
+
+@test "real_run_creates_backup_and_removes_the_oldest_positive_control" {
+  # Proves the leak tests CAN detect writes: the same skills-only run without
+  # --dry-run really backs up the outdated AGENTS.md, prunes the oldest full
+  # backup (six full folders now exceed KEEP_BACKUPS=5) and rmdirs the empty
+  # exact-pattern ones.
+  leak_setup_env
+  leak_build_home
+  leak_run_setup --skills-only --yes
+  [ "$status" -eq 0 ]
+
+  local year newb
+  year="$(date +%Y)"
+  newb="$(find "$LEAK_HOME" -maxdepth 1 -type d -name ".opencode-backup-${year}*" | head -1)"
+  [ -n "$newb" ]
+  grep -q "Working Rules (outdated copy)" "$newb/AGENTS.md"
+
+  # retention removed exactly the oldest full backup; the rest survive
+  [ ! -e "$LEAK_HOME/.opencode-backup-20250101_010101" ]
+  local i
+  for i in 2 3 4 5; do
+    [ "$(cat "$LEAK_HOME/.opencode-backup-2025010${i}_01010${i}/file.txt")" = "data-$i" ]
+  done
+  [[ "$output" == *"Cleaned up 1 old backup(s)"* ]]
+
+  # the empty managed-name folders were rmdir'd; the non-matching one stays
+  [ ! -e "$LEAK_HOME/.opencode-backup-20250106_060606" ]
+  [ ! -e "$LEAK_HOME/.opencode-backup-20250107_070707" ]
+  [ ! -e "$LEAK_HOME/.opencode-backup-20250108_080808" ]
+  [ ! -e "$LEAK_HOME/.opencode-backup-20250108_080808-2" ]
+  [ -d "$LEAK_HOME/.opencode-backup-not-a-backup" ]
+}
+
+@test "interrupted_dry_run_leaves_no_preview_folder" {
+  # The INT trap exits 130 — it must still remove the preview staging dir
+  # (#825 review): a Ctrl-C mid-run may not leave a trace either. Driven via a
+  # pty (the shared pattern, cf. test_uninstall_pty.bats): a background child
+  # would ignore SIGINT entirely, so the signal only bites in a real terminal.
+  # The run is SIGINT'd as its own process group so in-flight node children
+  # die with it and cannot re-create the folder after the trap's cleanup.
+  command -v python3 >/dev/null 2>&1 || skip "python3 not available"
+  leak_setup_env
+  leak_build_home
+  cat > "${BATS_TEST_TMPDIR}/pty-interrupt-825.py" <<'PYEOF'
+import pty, os, sys, time, select, signal, struct, fcntl, termios
+
+home, repo = sys.argv[1], sys.argv[2]
+preview = home + '/.config/opencode/.dry-run-preview'
+pid, fd = pty.fork()
+if pid == 0:
+    os.environ['HOME'] = home
+    os.chdir(repo)
+    for k in ('ZAI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY',
+              'OPENROUTER_API_KEY', 'GITHUB_TOKEN', 'GH_TOKEN', 'PAT'):
+        os.environ.pop(k, None)
+    os.execvp('bash', ['bash', repo + '/deploy/setup.sh',
+                       '--skills-only', '--dry-run', '--yes'])
+
+fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack('HHHH', 24, 200, 0, 0))
+
+# wait for the resolver to stage the preview dir, then interrupt the group
+deadline = time.time() + 120
+staged = False
+while time.time() < deadline:
+    if os.path.isdir(preview):
+        staged = True
+        break
+    r, _, _ = select.select([fd], [], [], 0.1)
+    if r:
+        try:
+            d = os.read(fd, 65536)
+        except OSError:
+            break
+        if not d:
+            break
+if not staged:
+    print('NEVER-STAGED')
+    sys.exit(1)
+
+os.killpg(pid, signal.SIGINT)
+
+# drain the pty until the child exits (EOF) or a hard cap, and reap it
+status = None
+deadline = time.time() + 30
+while time.time() < deadline:
+    try:
+        wpid, wstatus = os.waitpid(pid, os.WNOHANG)
+    except ChildProcessError:
+        break
+    if wpid == pid:
+        status = wstatus
+        r, _, _ = select.select([fd], [], [], 0.1)
+        try:
+            d = os.read(fd, 65536)
+        except OSError:
+            d = b''
+        if not d:
+            break
+        continue
+    r, _, _ = select.select([fd], [], [], 0.2)
+    if r:
+        try:
+            d = os.read(fd, 65536)
+        except OSError:
+            d = b''
+        if not d:
+            continue
+rc = os.WEXITSTATUS(status) if status is not None and os.WIFEXITED(status) else -1
+print('RC=%d' % rc)
+print('PREVIEW-%s' % ('GONE' if not os.path.isdir(preview) else 'REMAINS'))
+PYEOF
+  run python3 "${BATS_TEST_TMPDIR}/pty-interrupt-825.py" "$LEAK_HOME" "$LEAK_REPO"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"RC=130"* ]]
+  [[ "$output" == *"PREVIEW-GONE"* ]]
+}
