@@ -50,10 +50,13 @@ Pick an exact ID from the [skill catalog](#skill-catalog). No clone needed; `npx
 
 ```bash
 npx github:darellchua2/civiltekk-opencode-claude-skills add <skill-id> --project .  # one project skill
+npx github:darellchua2/civiltekk-opencode-claude-skills add <a>,<b>                 # several names at once
 npx github:darellchua2/civiltekk-opencode-claude-skills add tdd-subagent             # agent + its required skills
 npx github:darellchua2/civiltekk-opencode-claude-skills                              # bare = interactive TUI catalog
 npx github:darellchua2/civiltekk-opencode-claude-skills remove code-principles-skill
 ```
+
+`add` takes several names — space or comma separated (`add a b c`, `add a,b,c`) — and installs them all in one pass with their dependencies and one manifest update. All-or-nothing: if any name is unknown, nothing is installed and every unknown name is listed. (#831)
 
 **Versioning & rollback** — `add` installs from the **latest release tag** by default, never an untagged moving tree: it clones that tag unless the running tree is a clean checkout of the tag commit, so a skill that exists only on `dev` needs `--ref dev`. Every installed skill dir carries a `.skill-source.json` provenance stamp (`source`, `ref`, `version`, `installedAt`, `files`), and `list installed` shows what you have vs. the latest release:
 
