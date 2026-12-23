@@ -36,6 +36,18 @@ emit_default_plan() {
   '
 }
 
+@test "wizard_defaults_plan_carries_no_provider" {
+  # #823 round 1: an accepted wizard default is not a choice. The defaults
+  # plan carries provider "" so nothing resets the user's models; picking a
+  # preset stays explicit.
+  local plan
+  plan="$(emit_default_plan)"
+  echo "$plan" | node -e '
+    const p = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    if (p.provider !== "") throw new Error(`expected provider "", got ${JSON.stringify(p.provider)}`);
+  '
+}
+
 @test "wizard_defaults_install_no_content (#815)" {
   local content
   content="$(emit_default_plan | node -e 'console.log(JSON.parse(require("fs").readFileSync(0,"utf8")).content)')"

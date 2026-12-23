@@ -5,8 +5,10 @@
 // lives in installer/agent-tiers.json. This resolver reads the tier registry, the
 // default tier->model map, optional user/project tier maps and per-agent
 // overrides, then injects a concrete `model:` into each deployed agent .md
-// frontmatter and patches the deployed opencode.json (explore/general always;
-// local deploys ship no baked-in primary so the end user picks at runtime).
+// frontmatter and patches the deployed opencode.json. Config model slots follow
+// per-slot precedence (#823): explicit choice > the user's pre-run value >
+// repo default — the user's choices are never overwritten, and no model is
+// validated against a repo-side list (OpenCode and the provider decide).
 //
 // Zero external dependencies - Node built-ins only (fs, path, process).
 //
@@ -26,14 +28,16 @@
 //     [--overrides <~/.config/opencode/agent-overrides.json>] \
 //     [--project-overrides <./.opencode/agent-overrides.json>] \
 //     [--config-src <opencode.json>] [--config-dest <deployed opencode.json>] \
+//     [--keep-models-from <captured models of a config setup replaced>] \
 //     [--state <.resolved-models.json sidecar>] \
 //     [--provider <name> --presets <provider-presets.json>] \
-//     [--force] [--dry-run] [--preview-dir <path>] [--provider-models <file>] [--verbose] [--json]
+//     [--force] [--dry-run] [--preview-dir <path>] [--verbose] [--json]
 
 import { readFile, writeFile, readdir, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join, dirname, basename } from "node:path";
 import { composeAgentBody } from "./overlay.mjs";
+import { stripJsonc, parseJsonc, modelSlots } from "./jsonc.mjs";
 
 // ─────────────────────────── arg parsing ────────────────────────────────
 const camel = (s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
@@ -45,7 +49,8 @@ function parseArgsCamel(argv) {
     userMap: null, projectMap: null,
     overrides: null, projectOverrides: null,
     configSrc: null, configDest: null,
-    state: null, provider: null, presets: null, providerModels: null,
+    keepModelsFrom: null,
+    state: null, provider: null, presets: null,
     force: false, dryRun: false, verbose: false, json: false,
   };
   const boolKeys = new Set(["force", "dryRun", "verbose", "json", "liftOnly"]);
@@ -69,17 +74,15 @@ async function readJsonMaybe(p) {
   if (!p) return null;
   try {
     const txt = await readFile(p, "utf8");
-    return JSON.parse(stripJsonComments(txt));
+    // Tolerant reader (#823 round 1): user-owned files (models.json, agent
+    // overrides, the kept opencode.json) may carry JSONC comments and
+    // trailing commas. The parser lives in installer/jsonc.mjs, shared with
+    // setup.sh's capture runner.
+    return parseJsonc(txt);
   } catch (e) {
     if (e.code === "ENOENT") return null;
     throw new Error(`Failed to parse JSON ${p}: ${e.message}`);
   }
-}
-
-// tolerate $comment keys + trailing commas minimally (our own files use $comment)
-function stripJsonComments(txt) {
-  // Remove `"$comment": "...",` lines (with optional trailing comma) - our data files use these.
-  return txt.replace(/^[ \t]*"\$comment"[ \t]*:.*$(\r?\n)?/gm, "");
 }
 
 function readFrontmatterModel(content) {
@@ -135,7 +138,17 @@ async function main() {
   const overrides = (await readJsonMaybe(O.overrides)) || {};
   const projectOverrides = (await readJsonMaybe(O.projectOverrides)) || {};
   const state = (await readJsonMaybe(O.state)) || {};
-  const providerModelsMap = await readJsonMaybe(O.providerModels);
+  // #823: model slots captured from a config setup.sh is replacing (setup
+  // verifies the file parses and warns otherwise — never a guess).
+  let keepModels = null;
+  if (O.keepModelsFrom) {
+    try {
+      keepModels = await readJsonMaybe(O.keepModelsFrom);
+    } catch (e) {
+      console.error(`warning: --keep-models-from ${O.keepModelsFrom} is unreadable (${e.message}) — resolving without kept models`);
+      keepModels = null;
+    }
+  }
 
   // Provider shortcut: presets[provider] acts as a (global) tier map override.
   let providerMap = null;
@@ -189,6 +202,13 @@ async function main() {
   // Effective tier model: project > provider > user > default
   function tierModel(tier) {
     return projectTiers[tier] ?? providerTiers[tier] ?? userTiers[tier] ?? defaultTiers[tier] ?? null;
+  }
+  // Explicit tier choice only (project > provider > user); null = none. The
+  // repo default is deliberately NOT folded in here (#823): a config slot with
+  // no explicit choice keeps the user's pre-run value before falling back to
+  // the default.
+  function tierChoice(tier) {
+    return projectTiers[tier] ?? providerTiers[tier] ?? userTiers[tier] ?? null;
   }
   function effectivePrimary() {
     // Explicit choices (project/provider/user override) always win. The bare
@@ -269,39 +289,82 @@ async function main() {
     rows.push({ stem, tier, model: preserved ? "(preserved)" : model, reason, action });
   }
 
-  // ── resolve config (explore/general always; primary only on explicit override) ──
+  // ── resolve config — per-slot precedence (#823), highest wins:
+  //   1. explicit choice for the slot: project map, --provider preset, models.json
+  //   2. the value in the user's config from before this run
+  //   3. the repo default (models.default.json; the primary has none — a fresh
+  //      install still ships without a top-level `model`)
+  // "Before this run" is the live config on kept paths (config-dest read) and
+  // the capture setup.sh passes when it replaced the config (--keep-models-from);
+  // a stock source config is never treated as a user's pre-run value. Models may
+  // be a string or an object ({providerID, model, variant}) — either form passes
+  // through untouched.
   const primary = effectivePrimary();
-  const exploreModel = tierModel("fast");
-  const generalModel = tierModel("reasoning");
+  const exploreChoice = tierChoice("fast");
+  const generalChoice = tierChoice("reasoning");
+  const exploreResolved = exploreChoice ?? defaultTiers.fast ?? null;
+  const generalResolved = generalChoice ?? defaultTiers.reasoning ?? null;
+  // One slot's outcome: explicit choice > pre-run value > repo default.
+  function resolveSlot(choice, previous, fallback) {
+    if (choice !== null && choice !== undefined) return { action: "set", model: choice };
+    if (previous !== undefined && previous !== null && previous !== "") return { action: "kept", model: previous };
+    if (fallback !== null && fallback !== undefined) return { action: "default", model: fallback };
+    return { action: "none", model: null };
+  }
   let configPatched = false;
   let configObj = null;
-  let sourceConfigPins = null;
-  if (O.configDest && (primary || exploreModel || generalModel)) {
+  let configSlots = null;
+  let configIsJsonc = false;
+  if (O.configDest) {
+    // Read the raw text once: the parse must tolerate JSONC (no crash on
+    // comments), and the write decision must know whether the source file
+    // carries comments — rewriting it through JSON.stringify would silently
+    // strip them (#823 round 1).
+    let configRawPath = null;
     if (O.configSrc && existsSync(O.configSrc)) {
-      configObj = await readJsonMaybe(O.configSrc);
+      configRawPath = O.configSrc;
     } else if (existsSync(O.configDest)) {
-      configObj = await readJsonMaybe(O.configDest);
+      configRawPath = O.configDest;
+    }
+    if (configRawPath) {
+      try {
+        const raw = await readFile(configRawPath, "utf8");
+        configIsJsonc = stripJsonc(raw) !== raw;
+        configObj = parseJsonc(raw);
+      } catch (e) {
+        // Unparsable kept config: warn and write nothing — never guess, and
+        // never replace a file the resolver could not read.
+        console.error(`warning: could not parse ${configRawPath} (${e.message}) — no config written`);
+        configObj = null;
+      }
     }
     if (configObj) {
-      // Snapshot raw source-config pins BEFORE patching, for the exposed-model guard.
-      sourceConfigPins = {
-        "source opencode.json model": configObj.model,
-        "source opencode.json agents.explore": configObj.agents && configObj.agents.explore && configObj.agents.explore.model,
-        "source opencode.json agents.general": configObj.agents && configObj.agents.general && configObj.agents.general.model,
+      const usedSrc = !!(O.configSrc && existsSync(O.configSrc));
+      // An empty capture object is a real "nothing was set" result for a
+      // replaced config — not a reason to re-read the stock base.
+      const oldSlots = keepModels || (usedSrc ? {} : modelSlots(configObj));
+      configSlots = {
+        primary: resolveSlot(primary, oldSlots.model, null),
+        explore: resolveSlot(exploreChoice, oldSlots.explore, defaultTiers.fast ?? null),
+        general: resolveSlot(generalChoice, oldSlots.general, defaultTiers.reasoning ?? null),
       };
-      if (primary) configObj.model = primary;
-      // ponytail: clear stale explicit primary (e.g. removed models.json override)
-      else delete configObj.model;
-      configObj.agents = configObj.agents || {};
-      if (exploreModel) {
-        configObj.agents.explore = configObj.agents.explore || {};
-        configObj.agents.explore.model = exploreModel;
+      if (configIsJsonc) {
+        // The source file carries JSONC comments. Applying the slots would
+        // mean rewriting it comment-free — the user's models stay untouched
+        // instead, and explicit model choices are reported but not applied.
+        console.error("warning: config carries JSONC comments — left byte-identical (models kept; explicit model choices were NOT applied). Rewrite it without comments to let setup apply them.");
+      } else {
+        configObj.agents = configObj.agents || {};
+        for (const slot of ["explore", "general"]) {
+          const s = configSlots[slot];
+          if (s.action === "none") continue;
+          const cur = configObj.agents[slot];
+          configObj.agents[slot] = (cur && typeof cur === "object" && !Array.isArray(cur)) ? cur : {};
+          configObj.agents[slot].model = s.model;
+        }
+        if (configSlots.primary.action !== "none") configObj.model = configSlots.primary.model;
+        configPatched = true;
       }
-      if (generalModel) {
-        configObj.agents.general = configObj.agents.general || {};
-        configObj.agents.general.model = generalModel;
-      }
-      configPatched = true;
     }
   }
 
@@ -334,60 +397,20 @@ async function main() {
       }
       console.error(bar);
     }
-    console.error(`Primary: ${primary || "-"}  |  explore: ${exploreModel || "-"}  |  general: ${generalModel || "-"}${configPatched ? "  (config patched)" : ""}`);
     console.error(`Summary: ${written} written, ${preserved} preserved, ${skipped} skipped.`);
+    // Per-slot outcome (#823): set (explicit choice), kept (the user's pre-run
+    // config) or default (repo default) — the resolved tier values above can
+    // differ from what the config actually got.
+    if (configSlots) {
+      const label = (v) => (typeof v === "string" ? v : JSON.stringify(v));
+      const fmtSlot = (s) => (s.action === "none" ? "-" : `${s.action} ${label(s.model)}`);
+      console.error(`Config models: primary ${fmtSlot(configSlots.primary)} | explore ${fmtSlot(configSlots.explore)} | general ${fmtSlot(configSlots.general)}${configIsJsonc ? "  (JSONC comments — not rewritten)" : ""}`);
+    } else {
+      console.error("Config models: none (no config written)");
+    }
     if (visionStems.length && O.verbose) {
       console.error(`Note: vision-tier agents [${visionStems.join(", ")}] require a multimodal model.`);
     }
-  }
-
-  // ── exposed-model guard (deploy-time fail-fast) ──
-  // Validates every resolved model (per-agent + primary/explore/general + raw
-  // source-config pins) against provider-models.json, so a tier pinned to a model
-  // its provider doesn't serve is caught at deploy — not at first subagent spawn.
-  // Skipped when --provider-models is absent (back-compat) or --force is set.
-  let guardOffenders = [];
-  const guardWarns = [];
-  if (providerModelsMap && !O.force) {
-    const checkModel = (label, modelStr) => {
-      if (!modelStr || modelStr === "(preserved)") return;
-      const s = String(modelStr);
-      const slash = s.indexOf("/");
-      if (slash === -1) {
-        guardWarns.push(`guard: ${label} model "${s}" has no provider/ prefix — skipped`);
-        return;
-      }
-      const prov = s.slice(0, slash);
-      const mdl = s.slice(slash + 1);
-      const list = providerModelsMap[prov];
-      if (!list) {
-        guardWarns.push(`guard: ${label} provider "${prov}" not in provider-models map — skipped (cannot validate)`);
-        return;
-      }
-      const exposed = new Set(list.map((m) => (typeof m === "string" && m.includes("/") ? m.slice(m.indexOf("/") + 1) : m)));
-      if (!exposed.has(mdl)) {
-        guardOffenders.push(`${label} pins "${s}" — "${mdl}" NOT exposed by provider "${prov}"`);
-      }
-    };
-    for (const stem of Object.keys(newState)) {
-      checkModel(`agent ${stem} (${tierOf[stem] || "?"})`, newState[stem] && newState[stem].model);
-    }
-    if (primary) checkModel("primary", primary);
-    if (exploreModel) checkModel("explore (fast tier)", exploreModel);
-    if (generalModel) checkModel("general (reasoning tier)", generalModel);
-    if (sourceConfigPins) {
-      for (const [label, val] of Object.entries(sourceConfigPins)) checkModel(label, val);
-    }
-  }
-  if (providerModelsMap && guardWarns.length && !O.json) {
-    for (const w of guardWarns) console.error(w);
-  }
-  if (guardOffenders.length) {
-    console.error(`\nerror: ${guardOffenders.length} resolved model(s) pinned to a model its provider does not expose:`);
-    for (const o of guardOffenders) console.error(`  - ${o}`);
-    console.error("Fix the tier map (installer/models.default.json / installer/provider-presets.json) or the source opencode.json pin,");
-    console.error("or update installer/provider-models.json. Bypass with --force (not recommended).");
-    process.exit(1);
   }
 
   // Determine where resolved files go and whether to write at all.
@@ -483,7 +506,8 @@ async function main() {
     console.log(JSON.stringify({
       mode: O.dryRun ? "dry-run" : "apply",
       provider: O.provider || null,
-      primary, exploreModel, generalModel, configPatched,
+      primary, exploreModel: exploreResolved, generalModel: generalResolved, configPatched,
+      configModels: configSlots,
       written, preserved, skipped,
       agents: rows,
     }, null, 2));

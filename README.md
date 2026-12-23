@@ -97,7 +97,7 @@ civiltekk-setup --from-plan plan.json   # execute a wizard-emitted install plan 
 # No clone? npx -p github:darellchua2/civiltekk-opencode-claude-skills civiltekk-setup --quick --yes --all
 ```
 
-The **guided TUI wizard** (menu option 0, or `deploy/tui.mjs install-wizard`) walks mode → provider → MCP packs → skills-and-subagents (none · choose items · full catalog — none is the default) → skill profile with an OpenCode-style review screen showing the exact actions before anything runs (including each pack's runtime install command); it emits an `install-plan.json` that `--from-plan` executes — the wizard only collects decisions, setup.sh's plan executor is the single execution owner. The classic multi-pick menu stays as the `--no-tui` fallback (#673): one base mode (1 quick / 2 config only / 3 full) plus any add-ons (5 PeonPing, 6 per-item picker, 8 full catalog) — `2,6` or `2,8` or `3,5,6`; `4` (CLI update) runs standalone; 6 and 8 together are rejected. The same combos are first-class flags: `--skills-only --select`, `--quick --all`, `--quick --peonping`. Pack installs need a working Python (`python3`/`python`/`py` — the Windows Store `python3` alias stub is detected and skipped over); setup prints a runtime-context banner (OS, invocation route, node/python versions) before it acts.
+The **guided TUI wizard** (menu option 0, or `deploy/tui.mjs install-wizard`) walks mode → provider → MCP packs → skills-and-subagents (none · choose items · full catalog — none is the default) → skill profile with an OpenCode-style review screen showing the exact actions before anything runs (including each pack's runtime install command); it emits an `install-plan.json` that `--from-plan` executes — the wizard only collects decisions, setup.sh's plan executor is the single execution owner. The provider step defaults to **Keep my current models** (a fresh install gets the defaults): accepting it changes no model, and picking a preset is an explicit choice that does — #823. The classic multi-pick menu stays as the `--no-tui` fallback (#673): one base mode (1 quick / 2 config only / 3 full) plus any add-ons (5 PeonPing, 6 per-item picker, 8 full catalog) — `2,6` or `2,8` or `3,5,6`; `4` (CLI update) runs standalone; 6 and 8 together are rejected. The same combos are first-class flags: `--skills-only --select`, `--quick --all`, `--quick --peonping`. Pack installs need a working Python (`python3`/`python`/`py` — the Windows Store `python3` alias stub is detected and skipped over); setup prints a runtime-context banner (OS, invocation route, node/python versions) before it acts.
 
 **Install policy (#729):** setup never fights an existing opencode — it classifies the binary (`standalone | npm | brew | other`) and reports the owning update path. Fresh machines get the official installer (`curl -fsSL https://opencode.ai/v2/install | bash`), which is node-version-independent and immune to nvm churn; npm stays as a fallback. `--install-desktop` adds OpenCode Desktop with an OS-gated command (Linux `.deb`/`.rpm` — no AppImage; macOS `.dmg`; Windows `.exe` download + instruction; WSL prints the Windows URL), and `--doctor` prints a print-only inventory of every opencode on the machine (nvm trees included) with exact cleanup commands.
 
@@ -194,6 +194,8 @@ Override precedence (highest first):
 | `<project>/.opencode/models.json` | tier map, project-local |
 | `~/.config/opencode/models.json` | tier map, global (written by `--provider`) |
 | `installer/models.default.json` | Z.AI defaults |
+
+**Any model works — yours are kept (#823).** Setup validates no models and keeps no list: OpenCode and the provider decide what is valid, and a mistyped or retired model fails when the agent is first used instead of during setup. Each config slot (top-level `model`, `agents.explore.model`, `agents.general.model`) resolves as: an explicit choice for that slot (project map, `--provider`/`--mix` preset, your `models.json`) > the value already in your `opencode.json` > the repo default. A re-run without model options changes no model; a fresh install gets the defaults and no top-level `model`. Models may be a string or an object (`{providerID, model, variant}`) — either passes through untouched.
 
 > **Vision tier (Z.AI):** `image-analyzer-subagent` + `error-resolver-subagent` + `uiux-reviewer-subagent` + `zai-media-subagent` run on `zai-coding-plan/glm-5.3-flash` (native multimodal — image/video/pdf input, 1M ctx). When native perception is unavailable, they fall back to the inline recipe embedded in `image-analyzer-subagent`, calling the same model via direct API. Requires `opencode auth login` (Z.AI) or `ZAI_API_KEY`.
 
@@ -464,7 +466,6 @@ Two setup scripts: `setup.sh` (macOS/Linux/WSL/Git Bash — full feature set) an
 | `--skills-only` | `-SkillsOnly` | Config-only deploy (requires @opencode/cli installed); formerly "skills-only" — skills now install on request |
 | `--all` | `-All` | Install the full skill and subagent catalog (config-deploy modes; default installs none — re-runs refresh installed items, never restore deleted ones) |
 | `--update` | `-Update` | Update OpenCode CLI to latest |
-| `--check-catalog` | `-CheckCatalog` | Warn if `installer/provider-models.json` drifted from models.dev; regenerate: `node deploy/regen-provider-models.mjs` |
 | `--dry-run` | `-DryRun` | Preview all actions without changes |
 | `--yes` | `-Yes` | Auto-accept all prompts |
 | `-v, --verbose` | `-Verbose` | Enable detailed debug logging |
@@ -494,7 +495,7 @@ Two setup scripts: `setup.sh` (macOS/Linux/WSL/Git Bash — full feature set) an
 | `--skill-profile <p>` | `-SkillProfile <p>` | lean (default) \| full |
 | `--help` | `-Help` | Detailed help + examples |
 
-Subcommands (aliases over the flags): `install \| update \| rollback \| uninstall \| peonping \| plan \| check-catalog`
+Subcommands (aliases over the flags): `install \| update \| rollback \| uninstall \| peonping \| plan`
 
 **What setup does:** copies `deploy/.AGENTS.md` → `~/.config/opencode/AGENTS.md`; with `--all` copies the full `skills/` + `agents/` catalog (default: none — `--select` for picks, `npx … add <name>` for one); copies `deploy/opencode.json` → `~/.config/opencode/opencode.json` (single source of truth — v2 reads only `opencode.json`/`opencode.jsonc`; a coexisting `opencode.jsonc` is parked as `.legacy-ignored`, never deleted); backs up before overwriting. Installed `civiltekk-setup` (+`opencode-setup` compat) symlinks back to the clone it deployed from — edit files there, re-run here.
 

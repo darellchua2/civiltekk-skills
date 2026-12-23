@@ -60,7 +60,6 @@ const PRESETS_DIR = join(INSTALLER, "presets");
 const DEPMAP_FILE = join(INSTALLER, "dependency-map.json");
 const TIERS_FILE = join(INSTALLER, "agent-tiers.json");
 const MODELS_DEFAULT = join(INSTALLER, "models.default.json");
-const PROVIDER_MODELS = join(INSTALLER, "provider-models.json");
 const RESOLVER = join(INSTALLER, "resolve-models.mjs");
 const SOURCE_OC = join(REPO, "deploy/opencode.json");
 const VERSION_FILE = join(REPO, "VERSION");
@@ -526,9 +525,7 @@ async function cmdDescribe(name, reg) {
   const a = reg.agents.find((x) => x.stem === name);
   if (a) {
     const tierModel = await tierToModel(a.tier);
-    const modelAvailable = await isModelAvailable(tierModel);
-    const out = { ...a, kind: "agent", resolvedModel: tierModel, modelAvailable };
-    if (!modelAvailable) out.modelAvailabilityNote = `tier '${a.tier}' resolves to '${tierModel}' which is not in ${relative(INSTALLER, PROVIDER_MODELS)} — may be unselectable.`;
+    const out = { ...a, kind: "agent", resolvedModel: tierModel };
     process.stdout.write(JSON.stringify(out, null, 2) + "\n");
     return;
   }
@@ -569,22 +566,6 @@ async function agentModel(stem, tier, provider, projectOverrides = null) {
   const ov = await readJsonMaybe(join(USER_OC, "agent-overrides.json"));
   if (ov && ov[stem] && ov[stem].model) return ov[stem].model;
   return tierToModel(tier, provider);
-}
-async function isModelAvailable(modelId) {
-  if (!modelId) return false;
-  const pm = await readJsonMaybe(PROVIDER_MODELS);
-  if (!pm) return true; // can't check — assume ok
-  // modelId is "provider/model-id" (e.g. "zai-coding-plan/glm-5.3"); provider-models.json
-  // maps provider key -> [bare model ids]. Also tolerate a bare id match across providers.
-  const slash = modelId.indexOf("/");
-  const provider = slash >= 0 ? modelId.slice(0, slash) : null;
-  const bare = slash >= 0 ? modelId.slice(slash + 1) : modelId;
-  if (provider && Array.isArray(pm[provider]) && pm[provider].includes(bare)) return true;
-  for (const k of Object.keys(pm)) {
-    if (k.startsWith("$")) continue;
-    if (Array.isArray(pm[k]) && pm[k].includes(bare)) return true;
-  }
-  return false;
 }
 
 // ─────────────────────────── clean-slate detection (Phase 0.2) ──────────
