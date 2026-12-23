@@ -2,6 +2,53 @@
 
 All notable changes to this project will be documented in this file.
 
+## [23.0.0](https://github.com/darellchua2/civiltekk-skills/compare/v22.4.0...v23.0.0) (2026-12-23)
+
+### ⚠ BREAKING CHANGES
+
+* **agents:** the add name linting-subagent is removed. Delegate lint work to civiltekk-worker-subagent with linting-workflow-skill - install both first (npx github:darellchua2/civiltekk-opencode-claude-skills add linting-workflow-skill, then add civiltekk-worker-subagent) and name the skill in the delegation; on harnesses without subagents, lint inline with linting-inline-skill or the project's own lint command. Remove an installed copy with ./deploy/setup.sh --uninstall linting-subagent or npx github:darellchua2/civiltekk-opencode-claude-skills remove linting-subagent.
+* **skills:** the add names opencode-repo-setup-skill,
+opencode-v2-migration-skill and opencode-v2-migration-subagent are
+removed. OpenCode's built-in opencode skill replaces them (other
+harnesses: https://opencode.ai/docs/); per-project MCP enable is a full
+server entry in the project opencode.json or the mcp route of
+civiltekk-skills-assistant.
+* **deploy:** --check-catalog and its check-catalog subcommand are removed
+(an unknown option now), as is the resolver's --provider-models flag and the
+modelAvailable field in init.mjs --describe. Anyone who relied on setup
+rejecting unknown models should validate models at first use instead.
+
+Plan: PLANS/PLAN-823.md. Gate: tier=full green (1048/1048).
+Trace: per-step Done lines + fail-first record.
+* **deploy:** setup runs no longer install the skill and subagent
+catalog by default. A default, --quick or --skills-only deploy writes the
+config, AGENTS.md and plugins only; it refreshes previously installed
+content in place and never restores items deleted outside the installer.
+Scripts that expect the full catalog must pass --all; --select keeps
+installing picked items.
+
+### Features
+
+* **agents:** add civiltekk-worker-subagent ([#829](https://github.com/darellchua2/civiltekk-skills/issues/829)) ([c937b53](https://github.com/darellchua2/civiltekk-skills/commit/c937b534dbdd6ad6e1047a256f83b4d330f27dde)), closes [#824](https://github.com/darellchua2/civiltekk-skills/issues/824)
+* **agents:** replace linting-subagent with the worker ([#835](https://github.com/darellchua2/civiltekk-skills/issues/835)) ([4cb1084](https://github.com/darellchua2/civiltekk-skills/commit/4cb10840a822d896a080436e0d5de42f4c74b0f7)), closes [#832](https://github.com/darellchua2/civiltekk-skills/issues/832) [#833](https://github.com/darellchua2/civiltekk-skills/issues/833) [#824](https://github.com/darellchua2/civiltekk-skills/issues/824)
+* **deploy:** add an uninstall picker for skills, subagents and plugins ([#820](https://github.com/darellchua2/civiltekk-skills/issues/820)) ([fb9a8a8](https://github.com/darellchua2/civiltekk-skills/commit/fb9a8a8834df8ffa3f64dad05d3fb83a2f7bbce9)), closes [#816](https://github.com/darellchua2/civiltekk-skills/issues/816)
+* **deploy:** install skills and subagents only on request ([#821](https://github.com/darellchua2/civiltekk-skills/issues/821)) ([11678c6](https://github.com/darellchua2/civiltekk-skills/commit/11678c6d27b05a7b890dfc69f590a0a437cfdb6d)), closes [#815](https://github.com/darellchua2/civiltekk-skills/issues/815)
+* **deploy:** keep the user's models and remove the model list ([#826](https://github.com/darellchua2/civiltekk-skills/issues/826)) ([7eaca58](https://github.com/darellchua2/civiltekk-skills/commit/7eaca581b9f338830d1c4e29f31e799c4fac6c5c)), closes [#823](https://github.com/darellchua2/civiltekk-skills/issues/823)
+* **deploy:** keep user-owned AGENTS.md text across deploys ([#819](https://github.com/darellchua2/civiltekk-skills/issues/819)) ([27f588c](https://github.com/darellchua2/civiltekk-skills/commit/27f588c621a314f25e0ed59f882c1e2300103d93)), closes [#794](https://github.com/darellchua2/civiltekk-skills/issues/794)
+* **skills:** retire the opencode setup and migration skills ([#828](https://github.com/darellchua2/civiltekk-skills/issues/828)) ([030d185](https://github.com/darellchua2/civiltekk-skills/commit/030d185ff1afbd579d53f51d093e4cf2791aecc5)), closes [#822](https://github.com/darellchua2/civiltekk-skills/issues/822)
+
+### Bug Fixes
+
+* **deploy:** leave no trace in setup previews ([#827](https://github.com/darellchua2/civiltekk-skills/issues/827)) ([24392b3](https://github.com/darellchua2/civiltekk-skills/commit/24392b3f4f0c47def9a131d145bbf37f57ec4456)), closes [#825](https://github.com/darellchua2/civiltekk-skills/issues/825)
+* **deploy:** store the provider key where opencode reads it ([#834](https://github.com/darellchua2/civiltekk-skills/issues/834)) ([075141d](https://github.com/darellchua2/civiltekk-skills/commit/075141da508480d7effd80a70c650315f70b96f0)), closes [#830](https://github.com/darellchua2/civiltekk-skills/issues/830)
+* **installer:** install every name given to add ([#833](https://github.com/darellchua2/civiltekk-skills/issues/833)) ([1288599](https://github.com/darellchua2/civiltekk-skills/commit/1288599e842118fb86b22ebcade2bf71877e596a)), closes [#831](https://github.com/darellchua2/civiltekk-skills/issues/831)
+* **installer:** remove only copies the installer recorded ([#818](https://github.com/darellchua2/civiltekk-skills/issues/818)) ([b1bdb34](https://github.com/darellchua2/civiltekk-skills/commit/b1bdb34845e97e509c1eab55a71afc3975fa62f1)), closes [#813](https://github.com/darellchua2/civiltekk-skills/issues/813)
+
+### Documentation
+
+* **deploy:** slim the shipped AGENTS.md to one-line rules ([#817](https://github.com/darellchua2/civiltekk-skills/issues/817)) ([a8d89fa](https://github.com/darellchua2/civiltekk-skills/commit/a8d89fa595059be0d664d3b3f4ab15019cc2c303)), closes [#814](https://github.com/darellchua2/civiltekk-skills/issues/814)
+* **skills:** describe portable deployment sequencing ([#812](https://github.com/darellchua2/civiltekk-skills/issues/812)) ([bc23f6b](https://github.com/darellchua2/civiltekk-skills/commit/bc23f6bfd21bd0f81b8d0b977d026762732f453d)), closes [#807](https://github.com/darellchua2/civiltekk-skills/issues/807)
+
 ## [22.4.0](https://github.com/darellchua2/civiltekk-skills/compare/v22.3.0...v22.4.0) (2026-12-22)
 
 ### Features
