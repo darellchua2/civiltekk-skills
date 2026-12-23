@@ -93,3 +93,32 @@ Residuals (classified, not references): `deploy/setup.sh` CONFIGURED-FEATURES hi
 Affected suites before the exit gate: `test_linting_retire` + `test_default_behavior` + `test_autoresearch_protocol` + `test_autoinvoke_hidden` + `test_count_drift` 167 ok / 0 not ok; `test_skill_isolation` + `test_portability` + `test_plan_executor` 35 ok / 0 not ok; `test_install_on_request` 16 ok / 0 not ok. Exit-gate pre-checks: `bash -n deploy/setup.sh` OK; `node --check` n.a (no changed .mjs); `node installer/build-registry.mjs --check` → `registry OK (agents=33, skills=77, no drift)`; `git diff --check` clean.
 
 GATE eef7f558+staged tier=full lint=t typecheck=n.a build=- unit=t e2e=n.a
+
+Round 1 review fixes (rebased onto origin/dev 1288599e first — clean):
+- Scope guard reworded: caller-requested files are approved even with
+  uncommitted changes; other dirty files are reported, not auto-fixed, unless
+  the caller approves — the gate lints before the phase commit, so the old
+  absolute guard blocked its main caller. gate.md's lint row now names the
+  phase's changed files (`git diff --name-only --diff-filter=AM`) as in scope.
+- "Who runs me" removed from linting-workflow-skill: the worker reads this
+  file and cannot spawn subagents; routing stays in the description, gate.md
+  and MIGRATION.md. The missing-linter-or-skill-is-reported rule kept as a
+  Guardrails line.
+- Size: 8997 → 6589 bytes (report template compacted to one block, "When to
+  use me" dropped, Best Practices/Common Issues folded into the steps; no
+  moved rule dropped, Iteration Protocol untouched). Test pins moved to
+  rule-level wording.
+- Config-file creation made caller-gated ("Create or change linter config
+  only when asked"), mirroring the install rule.
+- MIGRATION.md install commands merged into one
+  `add civiltekk-worker-subagent linting-workflow-skill --dry-run` (#833
+  multi-name add); README notice points at the single `add`.
+- Test pin fixes during this round: two pins hit markdown line-wraps
+  ('manual fixes needed', 'A missing linter…') — reworded to the on-line
+  rule text.
+
+Affected suites (fast + guards): 203 ok / 0 not ok. Exit-gate pre-checks:
+`build-registry.mjs --check` → `registry OK (agents=33, skills=77, no
+drift)`; `bash -n deploy/setup.sh` OK; `git diff --check` clean.
+
+GATE f568d12a+staged tier=full lint=t typecheck=n.a build=- unit=t e2e=n.a

@@ -626,12 +626,14 @@ also commits only when asked.
 |---|---|
 | `linting-subagent` | `civiltekk-worker-subagent` told to load `linting-workflow-skill` (install both — the worker pulls no skills); inline sessions: `linting-inline-skill`, or the project's own lint command |
 
-**Install the replacement** (dry-run first, then again without `--dry-run`):
+**Install the replacement** (one `add` takes both names; dry-run first, then again without `--dry-run`):
 
 ```bash
-npx github:darellchua2/civiltekk-opencode-claude-skills add linting-workflow-skill --dry-run
-npx github:darellchua2/civiltekk-opencode-claude-skills add civiltekk-worker-subagent --dry-run
+npx github:darellchua2/civiltekk-opencode-claude-skills add civiltekk-worker-subagent linting-workflow-skill --dry-run
 ```
+
+The worker installs no skills by itself (it allows every skill by wildcard),
+so the skill must ride the same request — or be added separately.
 
 **Example request:** "Spawn `civiltekk-worker-subagent` with
 `linting-workflow-skill`: lint the changed files, auto-fix what is safe, and

@@ -4,10 +4,10 @@
 # The subagent is replaced by civiltekk-worker-subagent told to load
 # linting-workflow-skill (install both — the worker pulls no skills). The
 # rules that existed only in the agent file live in the workflow skill now,
-# which also commits only when asked. Pins: the moved rules, the
-# commit-on-request rule, the harness-neutral worker binding, and the
-# reference sweep (history, the migration note, tests and the generated
-# registry excepted).
+# which also commits only when asked. Pins: the moved rules (not the exact
+# wording), commit-on-request, caller-gated config changes, the gate.md
+# routing row, and the reference sweep (history, the migration note, tests
+# and the generated registry excepted).
 
 SKILL_MD="skills/linting-workflow-skill/SKILL.md"
 
@@ -27,20 +27,23 @@ SKILL_MD="skills/linting-workflow-skill/SKILL.md"
 
 @test "lint_retire: workflow skill carries the no-global-installs rule" {
     grep -q 'Do not install global tooling' "$SKILL_MD"
-    grep -q 'If a linter binary is missing, report it' "$SKILL_MD"
+    grep -q 'missing linter or skill is reported, not worked around' "$SKILL_MD"
 }
 
 @test "lint_retire: workflow skill carries the uncommitted-changes auto-fix guard" {
-    grep -qi 'never auto-fix files with' "$SKILL_MD"
-    grep -qi 'uncommitted changes without explicit approval' "$SKILL_MD"
+    # Caller-approved files are in scope even when dirty; other dirty files
+    # are reported, not auto-fixed (gate mode lints before the phase commit).
+    grep -q 'files the caller asked you to lint and fix are approved' "$SKILL_MD"
+    grep -q 'reported, not auto-fixed, unless the caller approves' "$SKILL_MD"
 }
 
 @test "lint_retire: workflow skill carries the severity classification and report format" {
     grep -q '| ERROR |' "$SKILL_MD"
     grep -q 'Must fix before merge' "$SKILL_MD"
-    grep -q '## Linting Results' "$SKILL_MD"
-    grep -q '### Auto-Fixes Applied' "$SKILL_MD"
-    grep -q 'Manual fixes needed' "$SKILL_MD"
+    grep -q 'Files Analyzed' "$SKILL_MD"
+    grep -q 'Auto-Fixes Applied' "$SKILL_MD"
+    grep -q 'Remaining Issues by severity' "$SKILL_MD"
+    grep -q 'Summary totals' "$SKILL_MD"
 }
 
 @test "lint_retire: workflow skill carries the lint-only bash scope" {
@@ -50,13 +53,23 @@ SKILL_MD="skills/linting-workflow-skill/SKILL.md"
 @test "lint_retire: workflow skill commits only when asked" {
     # The unconditional commit block is gone; committing is caller-gated.
     ! grep -q 'git add \.' "$SKILL_MD"
-    grep -qi 'only when asked' "$SKILL_MD"
+    grep -qi 'Commit only when asked' "$SKILL_MD"
 }
 
-@test "lint_retire: workflow skill binds the worker as a capability with a fallback" {
+@test "lint_retire: config changes are caller-gated too" {
+    grep -q 'Create or change linter config only when asked' "$SKILL_MD"
+}
+
+@test "lint_retire: executor named in the skill, routing with fallback in gate.md" {
+    # The skill only names its executor (frontmatter description); the
+    # routing — worker + skill, changed-files scope, inline fallback, and
+    # the worker-pulls-no-skills caveat — lives in the gate delegate table.
     grep -q 'civiltekk-worker-subagent' "$SKILL_MD"
-    grep -q 'installs no skills' "$SKILL_MD"
-    grep -q 'Other/none' "$SKILL_MD"
+    GATE_MD="skills/plan-execution-skill/references/modes/gate.md"
+    grep -q 'civiltekk-worker-subagent.*linting-workflow-skill' "$GATE_MD"
+    grep -q "the phase's changed files" "$GATE_MD"
+    grep -q 'linting-inline-skill' "$GATE_MD"
+    grep -q 'pulls no skills' "$GATE_MD"
 }
 
 @test "lint_retire: no live file names linting-subagent" {
