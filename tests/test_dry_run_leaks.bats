@@ -244,11 +244,15 @@ MD
 leak_snapshot() { # listing + checksums of the fixture home, log file excluded
   (
     cd "$LEAK_HOME" || exit 1
-    find . -mindepth 1 -name '.opencode-setup.log' -prune -o -print
+    find . -mindepth 1 -name '.opencode-setup.log' -prune -o -print | LC_ALL=C sort
     find . -mindepth 1 -name '.opencode-setup.log' -prune -o -type f -print0 \
       | LC_ALL=C sort -z | xargs -0 md5sum 2>/dev/null
     exit 0
   )
+}
+
+leak_assert_unchanged() { # before: a failure names the paths that changed
+  diff <(printf '%s\n' "$1") <(leak_snapshot)
 }
 
 leak_run_setup() { # args...: the real entry point in the fixture home
@@ -275,7 +279,7 @@ leak_assert_no_delete_preview() { # content modes: cleanup runs and must preview
   before="$(leak_snapshot)"
   leak_run_setup --skills-only --dry-run --yes
   [ "$status" -eq 0 ]
-  [ "$(leak_snapshot)" = "$before" ]
+  leak_assert_unchanged "$before"
   leak_assert_no_delete_preview
 }
 
@@ -286,7 +290,7 @@ leak_assert_no_delete_preview() { # content modes: cleanup runs and must preview
   before="$(leak_snapshot)"
   leak_run_setup --quick --dry-run --yes
   [ "$status" -eq 0 ]
-  [ "$(leak_snapshot)" = "$before" ]
+  leak_assert_unchanged "$before"
   leak_assert_no_delete_preview
 }
 
@@ -297,7 +301,7 @@ leak_assert_no_delete_preview() { # content modes: cleanup runs and must preview
   before="$(leak_snapshot)"
   leak_run_setup --skills-only --all --dry-run --yes
   [ "$status" -eq 0 ]
-  [ "$(leak_snapshot)" = "$before" ]
+  leak_assert_unchanged "$before"
   leak_assert_no_delete_preview
 }
 
@@ -308,7 +312,7 @@ leak_assert_no_delete_preview() { # content modes: cleanup runs and must preview
   before="$(leak_snapshot)"
   leak_run_setup --models-only --dry-run --yes
   [ "$status" -eq 0 ]
-  [ "$(leak_snapshot)" = "$before" ]
+  leak_assert_unchanged "$before"
   [[ "$output" != *"Cleaned up"* ]]
 }
 
@@ -320,7 +324,7 @@ leak_assert_no_delete_preview() { # content modes: cleanup runs and must preview
   leak_run_setup --rollback latest --dry-run --yes
   [ "$status" -eq 0 ]
   [[ "$output" == *"[DRY-RUN] Rollback plan:"* ]]
-  [ "$(leak_snapshot)" = "$before" ]
+  leak_assert_unchanged "$before"
   [[ "$output" != *"Cleaned up"* ]]
 }
 
@@ -332,7 +336,7 @@ leak_assert_no_delete_preview() { # content modes: cleanup runs and must preview
   leak_run_setup --uninstall tdd-workflow-skill --dry-run --yes
   [ "$status" -eq 0 ]
   [[ "$output" == *"Would remove the items above"* ]]
-  [ "$(leak_snapshot)" = "$before" ]
+  leak_assert_unchanged "$before"
   [[ "$output" != *"Cleaned up"* ]]
 }
 
