@@ -33,7 +33,6 @@
     "error-resolver-subagent": "vision",
     "image-analyzer-subagent": "vision",
     "uiux-reviewer-subagent": "vision",
-    "zai-media-subagent": "vision",
-    "opencode-v2-migration-subagent": "reasoning"
+    "zai-media-subagent": "vision"
   }
 }

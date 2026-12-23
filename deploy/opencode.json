@@ -182,17 +182,7 @@
     },
     {
       "action": "skill",
-      "resource": "opencode-repo-setup-skill",
-      "effect": "allow"
-    },
-    {
-      "action": "skill",
       "resource": "civiltekk-coding-harness-setup-skill",
-      "effect": "allow"
-    },
-    {
-      "action": "skill",
-      "resource": "opencode-v2-migration-skill",
       "effect": "allow"
     },
     {

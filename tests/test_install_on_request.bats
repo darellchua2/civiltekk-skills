@@ -156,6 +156,59 @@ EOF
     [ -d "${oc}/skills/unslop-skill" ]
 }
 
+# ── retired catalog entries (#822): a pre-retirement install converges ─────
+
+@test "rerun_prunes_retired_names_reports_them_and_keeps_a_snapshot" {
+    # Install state left by a pre-#822 version: the manifest still lists the
+    # two retired skills and the retired subagent, with their files on disk.
+    # A re-run must converge without error, NAME what it removed (never a
+    # silent delete), and keep the pre-prune snapshot deploy_content makes.
+    $INIT add unslop-skill --no-deps --yes >/dev/null 2>&1
+    local oc="$TEST_HOME/${OC_REL}"
+    mkdir -p "${oc}/skills/opencode-repo-setup-skill"
+    printf -- '---\nname: opencode-repo-setup-skill\n---\nold copy\n' > "${oc}/skills/opencode-repo-setup-skill/SKILL.md"
+    printf -- '---\ndescription: old copy\n---\n' > "${oc}/agents/opencode-v2-migration-subagent.md"
+    python3 - "${oc}/.skill-manifest.json" <<'EOF'
+import json, sys, hashlib
+p = sys.argv[1]
+m = json.load(open(p))
+h = "sha256:" + hashlib.sha256(b"old copy").hexdigest()
+for name, t in [("opencode-repo-setup-skill", "skill"), ("opencode-v2-migration-subagent", "agent")]:
+    m["entries"][name] = {"type": t, "targets": {"opencode": h}}
+    m.setdefault("skills" if t == "skill" else "agents", []).append(name)
+json.dump(m, open(p, "w"))
+EOF
+    run run_setup "$TEST_HOME" --skills-only --yes
+    [ "$status" -eq 0 ]
+    # reported, not silent: the update pass names the registry-removed entries
+    [[ "$output" == *'registry-removed (present locally): opencode-repo-setup-skill, opencode-v2-migration-subagent'* ]]
+    [[ "$output" == *'pruned: opencode-repo-setup-skill, opencode-v2-migration-subagent'* ]]
+    # converged: installed files and manifest rows are gone
+    [ ! -e "${oc}/skills/opencode-repo-setup-skill" ]
+    [ ! -e "${oc}/agents/opencode-v2-migration-subagent.md" ]
+    run grep -q 'opencode-repo-setup-skill\|opencode-v2-migration-subagent' "${oc}/.skill-manifest.json"
+    [ "$status" -eq 1 ]
+    # the live entry added above survives untouched
+    [ -d "${oc}/skills/unslop-skill" ]
+    # recoverable: deploy_content snapshotted the copies before pruning
+    local snap
+    snap="$(find "$TEST_HOME" -maxdepth 3 -type d -name content-backup | head -1)"
+    [ -n "$snap" ]
+    [ -f "${snap}/skills/opencode-repo-setup-skill/SKILL.md" ]
+    [ -f "${snap}/agents/opencode-v2-migration-subagent.md" ]
+}
+
+@test "freshly_deployed_config_carries_no_retired_allow_rules" {
+    # The config (re)write is where a stale skill allow rule is dropped: the
+    # shipped source must not name the retired skills, so every fresh copy
+    # and accepted overwrite deploys without them.
+    run run_setup "$TEST_HOME" --skills-only --yes
+    [ "$status" -eq 0 ]
+    [ -f "$TEST_HOME/${OC_REL}/opencode.json" ]
+    run grep -qE 'opencode-repo-setup-skill|opencode-v2-migration-skill' "$TEST_HOME/${OC_REL}/opencode.json"
+    [ "$status" -eq 1 ]
+}
+
 # ── dry-run writes nothing ──────────────────────────────────────────────────
 
 @test "dry_run_on_fresh_home_writes_nothing" {
