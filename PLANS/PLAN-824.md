@@ -29,14 +29,16 @@
 ## Implementation Phases
 
 ### Phase 1: The subagent
-- [ ] **1.1** Tests in new `tests/test_worker_subagent.bats`: the permission rules and their order; tier; body size limit; `init.mjs add` installs it with the `fast` model; it is not installed by a default setup run
+- [x] **1.1** Tests in new `tests/test_worker_subagent.bats`: the permission rules and their order; tier; body size limit; `init.mjs add` installs it with the `fast` model; it is not installed by a default setup run
     — **Why:** the skill rule is what makes it useful, and order decides which rule wins
     — **Done when:** they fail on the unmodified tree
     — **Consumers affected:** CI only
-- [ ] **1.2** Add the agent, tier entry, registry, counts, and a short README passage: use the worker with a named skill for routine work; use a named subagent when the limits must be enforced (reviewers) or the model differs
+    — **Done:** wrote 6 tests (rules+order via the repo's own parser, tier, body/4 < 400 tokens, `init.mjs add` + injected fast model, default deploy installs nothing); 5 fail on the unmodified tree, 1 passes vacuously (no agents install by default yet); files: tests/test_worker_subagent.bats; fixes: none
+- [x] **1.2** Add the agent, tier entry, registry, counts, and a short README passage: use the worker with a named skill for routine work; use a named subagent when the limits must be enforced (reviewers) or the model differs
     — **Why:** the deliverable
     — **Done when:** 1.1 and the count tests pass
     — **Consumers affected:** catalog users
+    — **Done:** added agents/civiltekk-worker-subagent.md (3 permission rules, ASCII body 761 chars ≈ 190 tokens), tier `fast` in installer/agent-tiers.json, regenerated installer/registry.json (agents=34), README counts 33→34 in 5 places + worker row + worker-vs-named passage; files: agents/civiltekk-worker-subagent.md, installer/agent-tiers.json, installer/registry.json, README.md; fixes: none
 - [ ] **1.3** Live check and comparison (orchestrator)
     — **Why:** permission and loading behaviour is OpenCode's, not ours; only a live run proves it
     — **Done when:** results are posted on the issue
@@ -46,3 +48,8 @@
 - One phase, so its gate is the ticket exit gate (`tier=full`).
 
 ## Trace
+
+- TDD: `tests/test_worker_subagent.bats` written first; on the unmodified tree 5 of 6 fail (no agent file, no tier entry, no registry row) and "not installed by a default setup run" passes vacuously — it guards the regression once the agent exists.
+- 1.3 (live check + comparison) is the orchestrator's step: left unticked here, no opencode sessions were started by this run.
+- Body kept free of prompt-defence lines: no existing test requires them for this agent (the only such test, `test_autoresearch_skills.bats :: all_3_subagents_have_prompt_defense_baseline`, scopes the autoresearch trio).
+- GATE 6de67bfa+staged tier=full lint=t typecheck=n.a build=- unit=t e2e=n.a

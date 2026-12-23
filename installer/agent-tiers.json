@@ -17,6 +17,7 @@
     "autoresearch-ml-subagent": "long-context",
     "autoresearch-research-subagent": "long-context",
     "cad-specialist-subagent": "fast",
+    "civiltekk-worker-subagent": "fast",
     "docx-creation-subagent": "fast",
     "explorer-subagent": "fast",
     "nextjs-specialist-subagent": "fast",
