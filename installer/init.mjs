@@ -22,6 +22,7 @@
 //   civiltekk-init --help
 //
 // Install (writes <project>/.opencode/{agents,opencode.json} + <project>/.agents/skills/):
+//   civiltekk-init add <name...> --yes  # install several, space/comma separated (#831)
 //   civiltekk-init --project ./myapp --preset review --yes
 //   civiltekk-init --project . --agents code-review-subagent --mcps codegraph --yes
 //   civiltekk-init ... --dry-run        # print manifest, write nothing
@@ -42,7 +43,7 @@ import { createHash } from "node:crypto";
 import os from "node:os";
 import { singleSelect, multiSelect, textInput, confirm } from "./tui-primitives.mjs";
 import {
-  MISSING_NAME, invalidRemovalName, splitRemovalArgs, buildRemovableInventory,
+  MISSING_NAME, invalidRemovalName, splitNameArgs, buildRemovableInventory,
   requiredByFor, artifactStillNeeded, isUserConfigArtifact,
   probeRecordedTargets, pathPresent, scanPluginNames,
 } from "./uninstall-items.mjs";
@@ -1072,25 +1073,42 @@ async function cmdAdd(args, opts, reg, depMap) {
     return;
   }
 
-  const name = args[0];
-  if (!name) die("add: specify a skill or agent name (e.g. 'code-principles-skill'). Use --list agents|skills to browse.", 2);
+  const names = splitNameArgs(args);
+  if (!names.length) die("add: specify a skill or agent name (e.g. 'code-principles-skill'). Use --list agents|skills to browse.", 2);
 
-  const isAgent = reg.agents.some((a) => a.stem === name);
-  const isSkill = reg.skills.some((s) => s.name === name);
-  if (!isAgent && !isSkill) die(`'${name}' not found. Use --list agents|skills to browse.`, 2);
+  // Validate EVERY name before the first write (#831): one unknown among
+  // many must leave the disk untouched, and every unknown must be listed.
+  const isAgentName = (n) => reg.agents.some((a) => a.stem === n);
+  const unknown = names.filter((n) => !isAgentName(n) && !reg.skills.some((s) => s.name === n));
+  if (unknown.length === 1) die(`'${unknown[0]}' not found. Use --list agents|skills to browse.`, 2);
+  if (unknown.length) die(`not found: ${unknown.map((n) => `'${n}'`).join(", ")}. Use --list agents|skills to browse.`, 2);
 
   const noDeps = !!opts.noDeps;
+  const agentNames = names.filter(isAgentName);
+  const skillNames = names.filter((n) => !isAgentName(n)); // the rest validated above
   let sel;
   if (noDeps) {
-    sel = isAgent
-      ? { agents: [name], skills: [], mcps: [], warnings: [] }
-      : { agents: [], skills: [name], mcps: [], warnings: [] };
+    sel = { agents: agentNames, skills: skillNames, mcps: [], warnings: [] };
   } else {
-    sel = resolveSelection(isAgent ? { agents: [name] } : { skills: [name] }, reg, depMap);
+    sel = resolveSelection({ agents: agentNames, skills: skillNames }, reg, depMap);
     // Visible notice for auto-added dependencies (#439): silent auto-install
     // is indistinguishable from a bug at the CLI. stderr so --dry-run stdout
-    // stays machine-readable JSON. --no-deps skips this path.
-    for (const s of sel.skills) if (s !== name) console.error(`also installing required skill: ${s} (required by ${name})`);
+    // stays machine-readable JSON. --no-deps skips this path. Each dep is
+    // attributed to the requested name(s) whose own closure pulls it in; a
+    // name the user asked for is never reported as auto-installed (#831).
+    const requested = new Set(names);
+    const owners = new Map();
+    for (const n of names) {
+      const own = resolveSelection(isAgentName(n) ? { agents: [n] } : { skills: [n] }, reg, depMap).skills;
+      for (const s of own) {
+        if (requested.has(s)) continue;
+        owners.set(s, [...(owners.get(s) || []), n]);
+      }
+    }
+    for (const s of sel.skills) {
+      if (requested.has(s)) continue;
+      console.error(`also installing required skill: ${s} (required by ${(owners.get(s) || []).join(", ")})`);
+    }
   }
 
   // --format → --target deprecated alias (#377): map values verbatim, warn once.
@@ -1695,7 +1713,7 @@ function kiloAgentContent(content, warn) {
 // map setup.sh's uninstall mode consumes (PLAN-816).
 const MULTI_NAME = (names) => names.length > 1;
 async function cmdRemove(args, opts, reg, depMap) {
-  const names = splitRemovalArgs(args);
+  const names = splitNameArgs(args);
   if (!names.length) die("remove: specify a skill or agent name.", 2);
   // gate BEFORE anything else — this command deletes files, and the manifest
   // is JSON a user can hand-edit
@@ -2362,8 +2380,8 @@ function printHelp() {
   process.stdout.write(`opencode-skill — opencode skill/agent registry + CLI installer
 
 USAGE
-  opencode-skill add <name>                    install a skill or agent (USER scope)
-  opencode-skill add <name> --project [dir]    install to project (agents/config .opencode/, skills .agents/skills/)
+  opencode-skill add <name...>                 install skill(s)/agent(s) (USER scope; several names, space/comma separated — one unknown among them installs nothing)
+  opencode-skill add <name...> --project [dir] install to project (agents/config .opencode/, skills .agents/skills/)
   opencode-skill add --all --yes               install the full catalog (user scope)
   opencode-skill update [--prune]              re-copy manifest entries whose source changed
   opencode-skill remove <name...>              remove user-scope installs (several names, space/comma separated)

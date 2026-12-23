@@ -37,8 +37,8 @@ export function invalidRemovalName(name) {
 }
 
 /** `["a,b", " c"]` → `["a","b","c"]` — names arrive space or comma separated;
- * duplicates collapse so `a,a` removes once and prints once. */
-export function splitRemovalArgs(args) {
+ * duplicates collapse so `a,a` installs/removes once and prints once (#831). */
+export function splitNameArgs(args) {
   return [...new Set(
     (args || []).flatMap((a) => String(a).split(",")).map((s) => s.trim()).filter(Boolean),
   )];
