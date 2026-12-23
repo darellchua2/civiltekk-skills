@@ -57,6 +57,14 @@ assert rules == [
   [ "$((body_chars / 4))" -lt 400 ]
 }
 
+@test "worker_body_keeps_the_rules_live_runs_proved_necessary" {
+  # Without the first, the worker called hidden skills missing because they are
+  # not in its skill list. Without the second, it committed because the lint
+  # skill has a commit step.
+  grep -q 'even if it is not in your list of available skills' "$AGENT"
+  grep -q 'Commit, push, publish or open a PR only if the caller asked for it' "$AGENT"
+}
+
 @test "worker_tier_is_fast" {
   python3 -c "
 import json, sys

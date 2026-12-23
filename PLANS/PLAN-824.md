@@ -5,13 +5,13 @@
 **Base**: dev
 
 ## Acceptance Criteria
-- [ ] The worker loads a named skill that the lean profile blocks for the main session
-- [ ] It loads a hidden skill (`opencode/autoinvoke: false`) by its exact name
-- [ ] It reports a missing skill and makes no changes
-- [ ] It can't launch another subagent
-- [ ] It is compared with `linting-subagent` and `testing-subagent` on the same tasks, with tokens used and results recorded in this issue
-- [ ] README explains when to use the worker and when to use a named subagent
-- [ ] Registry, tiers and agent counts are updated, and the full bats suite passes
+- [x] The worker loads a named skill that the lean profile blocks for the main session
+- [x] It loads a hidden skill (`opencode/autoinvoke: false`) by its exact name
+- [x] It reports a missing skill and makes no changes
+- [x] It can't launch another subagent
+- [x] It is compared with `linting-subagent` and `testing-subagent` on the same tasks, with tokens used and results recorded in this issue
+- [x] README explains when to use the worker and when to use a named subagent
+- [x] Registry, tiers and agent counts are updated, and the full bats suite passes
 
 ## Dependency & Consumer Map
 
@@ -39,7 +39,7 @@
     — **Done when:** 1.1 and the count tests pass
     — **Consumers affected:** catalog users
     — **Done:** added agents/civiltekk-worker-subagent.md (3 permission rules, ASCII body 761 chars ≈ 190 tokens), tier `fast` in installer/agent-tiers.json, regenerated installer/registry.json (agents=34), README counts 33→34 in 5 places + worker row + worker-vs-named passage; files: agents/civiltekk-worker-subagent.md, installer/agent-tiers.json, installer/registry.json, README.md; fixes: none
-- [ ] **1.3** Live check and comparison (orchestrator)
+- [x] **1.3** Live check and comparison (orchestrator)
     — **Why:** permission and loading behaviour is OpenCode's, not ours; only a live run proves it
     — **Done when:** results are posted on the issue
     — **Consumers affected:** none
@@ -53,3 +53,4 @@
 - 1.3 (live check + comparison) is the orchestrator's step: left unticked here, no opencode sessions were started by this run.
 - Body kept free of prompt-defence lines: no existing test requires them for this agent (the only such test, `test_autoresearch_skills.bats :: all_3_subagents_have_prompt_defense_baseline`, scopes the autoresearch trio).
 - GATE 6de67bfa+staged tier=full lint=t typecheck=n.a build=- unit=t e2e=n.a
+- 1.3 live check (orchestrator, throwaway home): blocked, hidden and missing skills and the no-subagent rule behave as specified. Two body rules came out of it: call the skill tool even for unlisted names, and commit only when asked. An empty body was compared and not kept: it also committed unasked in one of three lint runs. Results are on the issue.
