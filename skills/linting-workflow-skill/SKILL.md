@@ -1,6 +1,6 @@
 ---
 name: linting-workflow-skill
-description: "Lint execution workflow — detect configs, run linters, auto-fix, resolve errors across languages. Triggers: lint, auto-fix lint. Per-language rules and configs: language-linting-skill; executor agent: linting-subagent. Gate sequence and pass semantics: verification-loop-skill."
+description: "Lint execution workflow — detect configs, run linters, auto-fix, resolve errors across languages. Triggers: lint, auto-fix lint. Per-language rules and configs: language-linting-skill; executor: civiltekk-worker-subagent told to load this skill, inline where there are no subagents. Gate sequence and pass semantics: verification-loop-skill."
 license: Apache-2.0
 compatibility: opencode
 metadata:
@@ -11,138 +11,90 @@ category: Framework
 
 ## What I do
 
-I provide a generic linting workflow for multiple languages:
-- Detect project language and linter configuration
-- Run linting and apply auto-fix when available
-- Guide resolution of linting errors
-- Verify fixes and commit changes
-
-## When to use me
-
-Use when:
-- Linting code before committing or PRs
-- Building workflow skills with code quality checks
-- Need consistent linting across multiple languages
-
-This is a **framework skill** - provides linting logic that other skills extend.
+Generic linting workflow for multiple languages: detect project languages and
+linter configuration, run linting and apply auto-fix when available, guide
+resolution of linting errors, verify fixes — commit only when asked.
 
 ## Steps
 
 ### Step 1: Detect Language and Linter
 
-**Detection**:
+**Detection** (file extensions + manifests):
 - `package.json` + `tsconfig.json` → TypeScript (ESLint)
 - `package.json` → JavaScript (ESLint)
 - `pyproject.toml` / `requirements.txt` → Python (Ruff)
 - `go.mod` → Go (golint/golangci-lint)
 - `Gemfile` → Ruby (RuboCop)
+- `.java` + `pom.xml` / `build.gradle` → Java (Checkstyle, SpotBugs, PMD; `spring-javaformat` for Spring)
+- `.cs` + `.csproj` / `.sln` → C# (`dotnet format`, Roslyn/StyleCop analyzers)
 
-**Configuration files**:
-- ESLint: `eslint.config.ts/js/mjs`, `.eslintrc.json/js/yaml`
-- Ruff: `pyproject.toml`, `.ruff.toml`, `ruff.toml`
+**Configuration files**: ESLint `eslint.config.*`, `.eslintrc.*`; Ruff
+`pyproject.toml`, `ruff.toml`; Checkstyle `checkstyle.xml`; C# severity via
+`.editorconfig`. Per-language rules, commands, and error-code tables:
+`language-linting-skill` (the source of truth) — load it, don't copy a table.
+
+**Several languages in one repo**: detect all of them first, lint each
+language's files with its own linter, then merge into one report with
+per-language totals; flag shared-config conflicts (`editorconfig`, `prettier`).
 
 ### Step 2: Detect Package Manager
 
-| Language | Manager | Lock File | Command |
-|----------|---------|-----------|---------|
-| JS/TS | npm | `package-lock.json` | `npm run <script>` |
-| JS/TS | yarn | `yarn.lock` | `yarn <script>` |
-| JS/TS | pnpm | `pnpm-lock.yaml` | `pnpm run <script>` |
-| Python | Poetry | `pyproject.toml` | `poetry run <script>` |
-| Python | pip | `requirements.txt` | Direct command |
+npm/yarn/pnpm via `package-lock.json`/`yarn.lock`/`pnpm-lock.yaml` →
+`<pm> run <script>`; Poetry via `pyproject.toml` → `poetry run <script>`;
+pip via `requirements.txt` → direct command.
 
 ### Step 3: Run Linting
 
-**Commands**:
-```bash
-# JavaScript/TypeScript (ESLint)
-npm run lint              # npm
-yarn lint                 # yarn
-pnpm run lint            # pnpm
-npx eslint .             # direct
-
-# Python (Ruff)
-ruff check .             # direct
-poetry run ruff check .  # poetry
-```
+`npm run lint` / `npx eslint .`; `ruff check .` / `poetry run ruff check .`.
+Java and C# commands: `language-linting-skill` §Command matrix.
 
 ### Step 4: Apply Auto-Fix
 
-**Auto-fix commands**:
-- ESLint: `npm run lint -- --fix`
-- Prettier: `npx prettier --write .`
-- Ruff: `ruff check . --fix`
-- Black: `black .`
+**Scope guard**: files the caller asked you to lint and fix are approved
+even with uncommitted changes; other files with uncommitted changes are
+reported, not auto-fixed, unless the caller approves.
 
-**Auto-fix capabilities**:
-- Style violations, unused variables, simple syntax issues
-- Formatting, indentation, quotes
-- Unused imports, simple refactorings
+**Auto-fix**: `npm run lint -- --fix`, `npx prettier --write .`,
+`ruff check . --fix`, `black .` — they cover style violations, unused
+variables/imports, simple syntax issues, formatting. Re-run the linter after
+auto-fix to confirm resolution.
 
 ### Step 5: Fix Remaining Errors
 
-**Error categories**:
-- Syntax errors (prevents code from running)
-- Style violations (code style guidelines)
-- Potential bugs (risky code patterns)
-- Deprecation warnings (deprecated features)
-- Type errors (TypeScript type mismatches)
-- Missing docstrings (public functions/classes)
+**Severity** (classify every finding):
 
-**Resolution workflow**:
-1. Run auto-fix first
-2. Fix remaining errors incrementally
-3. Re-run linting after each batch
-4. Use error messages for guidance
+| Severity | Meaning | Action |
+|----------|---------|--------|
+| ERROR | Code will fail or has bugs | Must fix before merge |
+| WARNING | Potential issues or bad patterns | Should fix, can defer |
+| INFO | Style/suggestions | Optional improvement |
+
+**Resolution workflow**: fix remaining errors incrementally (syntax → style
+→ bugs → deprecations → types → docstrings), re-run linting after each
+batch, use error messages for guidance. Don't disable rules as a workaround.
 
 ### Step 6: Verify and Commit
 
-**Re-run linting**:
-```bash
-# Re-check after manual fixes
-npm run lint      # or
-ruff check .
-```
+Re-run linting after manual fixes. Commit only when asked — stage exactly
+the files you linted (`git add <linted files>`, then
+`git commit -m "fix(lint): resolve linting errors"`).
 
-**Commit fixes**:
-```bash
-git add .
-git commit -m "fix(lint): resolve linting errors"
-```
+## Report format
 
-## Best Practices
+Report results as one block: Files Analyzed (per language, N files),
+Auto-Fixes Applied (`<file>: <fixes>`), Remaining Issues by severity
+(ERROR/WARNING/INFO, one bullet per finding: `<file:line> <rule> -
+<message>`), and Summary totals (total issues E:W:I, auto-fixed, manual
+fixes needed). Leave empty sections out.
 
-- Run linting before committing
-- Apply auto-fix before manual fixes
-- Fix errors incrementally, re-run between batches
-- Don't disable rules as workaround
-- Configure editor to lint on save
-- Integrate into CI/CD pipelines
-- Use pre-commit hooks (Husky, pre-commit)
+## Guardrails
 
-## Common Issues
-
-### Linter Not Found
-**Install linter**:
-```bash
-npm install --save-dev eslint  # ESLint
-pip install ruff                # Ruff
-```
-
-### Config File Missing
-**Create default config**:
-- ESLint: `.eslintrc.json` with `{"extends": "eslint:recommended"}`
-- Ruff: `pyproject.toml` with `[tool.ruff] line-length = 88`
-
-### Too Many Errors
-- Focus on one category at a time
-- Fix incrementally
-- Re-run after each batch
-
-### Auto-Fix Doesn't Work
-- Some errors require manual intervention
-- Review error messages
-- Check if rule supports auto-fix
+- Bash is for lint tooling only: run linters/formatters and their auto-fix
+  passes; never touch `.env` files or anything outside the lint task.
+- Do not install global tooling; add a dev dependency only when asked. A
+  missing linter or skill is reported, not worked around.
+- Create or change linter config only when asked — a missing config is a
+  finding, not a prompt to write one.
 
 ## Iteration Protocol (opt-in)
 
@@ -167,4 +119,3 @@ When `AUTORESEARCH_PROTOCOL=1`:
 ### Max iterations
 - Default: 25 iterations
 - Hard cap: 100 (explicit `Iterations: unlimited` overrides)
-

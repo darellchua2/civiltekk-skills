@@ -51,7 +51,7 @@ Tiers live in `installer/agent-tiers.json`; models are resolved at deploy time f
 | `primary` | `glm-5.3` (1M ctx) | Primary session only — never for subagents. |
 | `reasoning` | `glm-5.3` (200k) | Correctness-critical: reviewers (code/architecture/language), repo-ops-specialist, tdd, opentofu-explorer, loop-operator, opencode-tooling, pptx-specialist, responsive-audit, technical-design-specialist, discovery-specialist, requirements-specialist |
 | `fast` | `glm-5.3-flash` (1M) | Exploratory/low-impact: explorer, testing, nextjs/cad/office-docs specialists, document creators (docx/xlsx), pr-workflow, startup agents (ceo/founder) |
-| `docs` | `glm-5.3-flash` (1M) | documentation, linting, coverage |
+| `docs` | `glm-5.3-flash` (1M) | documentation, coverage |
 | `long-context` | `glm-5.3` (1M ctx) | Large-context research/code loops: autoresearch-ml, autoresearch-code, autoresearch-research — designated subagent tier; subagents never use `primary` directly |
 | `vision` | `glm-5.3-flash` (1M) | Native multimodal (image/video/pdf): `image-analyzer-subagent` + `error-resolver-subagent` + `uiux-reviewer-subagent` + `zai-media-subagent` (see fallback below) |
 

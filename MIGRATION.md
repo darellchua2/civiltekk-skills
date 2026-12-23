@@ -610,3 +610,50 @@ and prints them (`registry-removed (present locally): …`, `pruned: …`);
 nothing is removed silently. Your deployed `opencode.json` keeps the two
 stale allow rules until the next accepted config overwrite (or a fresh
 copy); they are inert — each names a skill that is no longer installed.
+
+## `linting-subagent` replaced by the worker + `linting-workflow-skill` (#832) — BREAKING
+
+**What's gone.** `linting-subagent` is removed from the catalog. It repeated
+rules that `linting-workflow-skill` and `language-linting-skill` already
+carry; in live runs the worker loaded with the workflow skill gave the same
+lint results, and the rules now live in one place. The rules that existed
+only in the agent file moved into `linting-workflow-skill`: Java and C#
+detection, several languages in one repo, no global tool installs, no
+auto-fix over uncommitted changes without approval, and the report format.
+The skill now also commits only when asked.
+
+| Removed | Use instead |
+|---|---|
+| `linting-subagent` | `civiltekk-worker-subagent` told to load `linting-workflow-skill` (install both — the worker pulls no skills); inline sessions: `linting-inline-skill`, or the project's own lint command |
+
+**Install the replacement** (one `add` takes both names; dry-run first, then again without `--dry-run`):
+
+```bash
+npx github:darellchua2/civiltekk-opencode-claude-skills add civiltekk-worker-subagent linting-workflow-skill --dry-run
+```
+
+The worker installs no skills by itself (it allows every skill by wildcard),
+so the skill must ride the same request — or be added separately.
+
+**Example request:** "Spawn `civiltekk-worker-subagent` with
+`linting-workflow-skill`: lint the changed files, auto-fix what is safe, and
+report remaining issues by severity." The delegation must name the skill —
+the worker loads only what it is told, and reports the failure instead of
+improvising if the skill isn't installed.
+
+**Remove an installed copy** — `--uninstall` prints the per-item plan first
+and backs the files up (`--dry-run` previews only):
+
+```bash
+./deploy/setup.sh --dry-run --uninstall linting-subagent   # preview
+./deploy/setup.sh --uninstall linting-subagent             # remove
+```
+
+or through the installer at any time:
+`npx github:darellchua2/civiltekk-opencode-claude-skills remove linting-subagent`.
+A setup re-run converges the same way as #822: the refresh pass snapshots,
+then prunes the registry-removed entry and prints it.
+
+`plan-execution-skill` `--gate` and `opencode-tooling-subagent` no longer
+name the agent — lint work routes to the worker plus the skill, with the
+inline fallback above on harnesses without subagents.

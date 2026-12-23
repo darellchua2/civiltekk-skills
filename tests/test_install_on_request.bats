@@ -198,6 +198,41 @@ EOF
     [ -f "${snap}/agents/opencode-v2-migration-subagent.md" ]
 }
 
+@test "rerun_prunes_retired_linting_subagent_reports_and_snapshots" {
+    # Install state left by a pre-#832 version: the manifest still lists the
+    # retired linting subagent, with its file on disk. A re-run must converge
+    # without error, NAME what it removed, and keep the pre-prune snapshot
+    # deploy_content makes.
+    $INIT add unslop-skill --no-deps --yes >/dev/null 2>&1
+    local oc="$TEST_HOME/${OC_REL}"
+    printf -- '---\ndescription: old copy\n---\nold copy\n' > "${oc}/agents/linting-subagent.md"
+    python3 - "${oc}/.skill-manifest.json" <<'EOF'
+import json, sys, hashlib
+p = sys.argv[1]
+m = json.load(open(p))
+h = "sha256:" + hashlib.sha256(b"old copy").hexdigest()
+m["entries"]["linting-subagent"] = {"type": "agent", "targets": {"opencode": h}}
+m.setdefault("agents", []).append("linting-subagent")
+json.dump(m, open(p, "w"))
+EOF
+    run run_setup "$TEST_HOME" --skills-only --yes
+    [ "$status" -eq 0 ]
+    # reported, not silent: the update pass names the registry-removed entry
+    [[ "$output" == *'registry-removed (present locally): linting-subagent'* ]]
+    [[ "$output" == *'pruned: linting-subagent'* ]]
+    # converged: installed file and manifest row are gone
+    [ ! -e "${oc}/agents/linting-subagent.md" ]
+    run grep -q 'linting-subagent' "${oc}/.skill-manifest.json"
+    [ "$status" -eq 1 ]
+    # the live entry added above survives untouched
+    [ -d "${oc}/skills/unslop-skill" ]
+    # recoverable: deploy_content snapshotted the copy before pruning
+    local snap
+    snap="$(find "$TEST_HOME" -maxdepth 3 -type d -name content-backup | head -1)"
+    [ -n "$snap" ]
+    [ -f "${snap}/agents/linting-subagent.md" ]
+}
+
 @test "freshly_deployed_config_carries_no_retired_allow_rules" {
     # The config (re)write is where a stale skill allow rule is dropped: the
     # shipped source must not name the retired skills, so every fresh copy

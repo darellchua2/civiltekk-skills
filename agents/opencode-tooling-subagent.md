@@ -368,7 +368,7 @@ permissions:
     resource: general
     effect: allow                                          # Built-in general
   - action: subagent
-    resource: 'linting-subagent'
+    resource: 'civiltekk-worker-subagent'
     effect: allow                                          # Specific custom subagent
   - action: subagent
     resource: 'reviewer-*'

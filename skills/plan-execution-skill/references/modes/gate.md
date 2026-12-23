@@ -25,7 +25,7 @@
 |---|---|
 | Test generation | `testing-subagent` |
 | Refactor / DRY | Handle directly (`code-review-subagent` never mutates — `edit` deny, `bash` allowlisted to read-only git; it reviews at pipeline Step 9) |
-| Lint setup/fix | `linting-subagent` |
+| Lint setup/fix | `civiltekk-worker-subagent` told to load `linting-workflow-skill`, naming the phase's changed files (`git status --porcelain`, which also lists new files) as the files to lint and fix (install both with one `add` — the worker pulls no skills); no subagent tool, or either missing → run `linting-inline-skill`, else the project's own lint command, directly |
 | Docstrings for new/changed functions/classes | `documentation-subagent` (before the gate, same-phase commit; skip pure-data/trivial) |
 | Other docs (README, ADRs) | `documentation-subagent` |
 | Build/deploy/git · simple implementation | Handle directly |
