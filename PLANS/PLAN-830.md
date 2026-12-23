@@ -69,7 +69,7 @@
     — **Done when:** the text matches the behaviour
     — **Consumers affected:** users
     — **Done:** CONFIGURED FEATURES help block and the README #573 paragraph describe the store path, the never-deselect rule and the first-start fallback; files: deploy/setup.sh, README.md; fixes: none
-- [ ] **1.4** Live check with the real `opencode` (orchestrator)
+- [x] **1.4** Live check with the real `opencode` (orchestrator)
     — **Why:** the stub is our reading of OpenCode, not OpenCode
     — **Done when:** the reproduction in the issue passes
     — **Consumers affected:** none
@@ -94,3 +94,4 @@
 - Full-gate rerun note: the first round-2 attempt was SIGTERMed at the 600 s foreground cap under machine load; its one failure (`rollback list exits 0…`, exit 141/SIGPIPE inside `rollback list` — code and file untouched by this diff) did not reproduce in two isolated green reruns and was treated as a load flake; the full suite then ran to completion.
 - GATE a6a843f5+staged tier=full lint=t typecheck=n.a build=- unit=t e2e=n.a
 - 1.4 left unticked by design: the live check with real opencode belongs to the orchestrator.
+- 1.4 live check (orchestrator, opencode 2.6.5, throwaway home, fake keys): add, same key, changed key, repair from auth.json, leftover cleanup, and a user-selected account all behave as designed; no key in output or the setup log.
