@@ -851,10 +851,15 @@ USAGE:
     With pi/codex present and a Z.AI key captured, it seeds a zai provider:
       pi    -> ~/.pi/agent/models.json (apiKey via $ZAI_API_KEY interpolation)
       codex -> ~/.codex/config.toml    (env_key; activate: codex --profile zai)
-    After a NEW key is seeded the opencode background service is restarted
-    (announced first) so {env:} MCP substitution picks up the key; unchanged
-    credentials skip the restart entirely. (setup.ps1 inherits this via
-    delegation to setup.sh.)
+    The captured key is stored in opencode's own credential store (#830) so
+    it works whether or not opencode has run on the machine before (auth.json
+    alone is only read while opencode creates its database; it stays the
+    bootstrap for first runs and machines without the auth import CLI).
+    Credentials the user added or selected in opencode are never replaced or
+    deselected — setup prints the switch command instead. After a NEW key is
+    stored the opencode background service is restarted (announced first) so
+    {env:} MCP substitution picks up the key; unchanged credentials skip the
+    restart entirely. (setup.ps1 inherits this via delegation to setup.sh.)
 
    AGENTS ($(count_agents "${REPO_DIR}/agents")) (catalog — installed on request: --all or --select):
     build (default)      Full-featured coding agent with all tools
@@ -5609,9 +5614,13 @@ seed_agent_keys() {
 # ── Provider credentials (#471): the identity step, coupled to provider
 # selection. Resolves the chosen preset (flag → models map → defaults), reads
 # its credential block, captures the key (env var headless, masked prompt
-# interactive), seeds auth.json for EACH auth_id (merge-never-clobber), and
-# verifies via `opencode auth list` when opencode is installed. OAuth presets
-# print the manual login hint instead of prompting.
+# interactive) and stores it in opencode's OWN credential store for EACH
+# auth_id (#830 — auth.json alone stopped working on opencode v2, which
+# reads it only while creating its database; the store command keeps writing
+# auth.json as the bootstrap). The already-seeded and unchanged shortcuts
+# ask opencode's store, not auth.json; ids the store lacks but auth.json
+# keys are repaired without a prompt. Only store-confirmed results count as
+# saved. OAuth presets print the manual login hint instead of prompting.
 setup_provider_credentials() {
     local chosen=""
     if [ -n "$PROVIDER" ]; then
@@ -5658,22 +5667,108 @@ setup_provider_credentials() {
         return 0
     fi
 
-    # Idempotent: all auth_ids already seeded and no fresh env key ⇒ skip
-    # (re-runs must not re-prompt for a key that is already in auth.json).
-    if [ -z "${!env_var:-}" ] && [ -f "${XDG_DATA_HOME:-$HOME/.local/share}/opencode/auth.json" ]; then
-        if node -e '
-            const fs = require("fs");
-            const auth = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-            const ids = JSON.parse(process.argv[2]);
-            process.exit(ids.every(id => auth[id] && auth[id].key) ? 0 : 1);
-        ' "${XDG_DATA_HOME:-$HOME/.local/share}/opencode/auth.json" "$auth_ids" 2>/dev/null; then
-            log_info "Provider '${chosen}' credentials already seeded - skipping capture"
-            return 0
+    local key="${!env_var:-}"
+    local auth_file="${XDG_DATA_HOME:-$HOME/.local/share}/opencode/auth.json"
+
+    # No key in the environment: ask the store, not auth.json (#830). All
+    # ids stored ⇒ skip capture. Ids the store lacks but auth.json keys (the
+    # machines the #830 bug bit) are repaired without a prompt. Only the
+    # remainder falls through to capture (interactive prompt / headless
+    # warning). An unreadable store on a supported opencode claims nothing —
+    # it falls through like a missing key.
+    local store_ids=""
+    if [ -z "$key" ]; then
+        local ids_csv check oc_present stored_ids readable
+        ids_csv="$(node -e 'console.log(JSON.parse(process.argv[1]).auth_ids.join(","))' "$block")"
+        check="$(node "$SEED_AUTH_SCRIPT" store --auth-ids "$ids_csv" --check 2>/dev/null)"
+        oc_present="$(node -e 'try { console.log(JSON.parse(process.argv[1]).opencode === false ? "false" : "true") } catch { console.log("false") }' "${check:-}" 2>/dev/null)"
+        readable="$(node -e 'try { console.log(JSON.parse(process.argv[1]).readable === false ? "false" : "true") } catch { console.log("false") }' "${check:-}" 2>/dev/null)"
+        stored_ids="$(node -e '
+            try {
+                const j = JSON.parse(process.argv[1]);
+                console.log((j.ids || []).filter((x) => x.stored).map((x) => x.id).join(" "));
+            } catch { console.log(""); }
+        ' "${check:-}" 2>/dev/null)"
+
+        if [ "$oc_present" != "true" ]; then
+            # opencode missing or predates auth import: auth.json is the
+            # credential path — keep the pre-#830 gate.
+            if [ -f "$auth_file" ] && node -e '
+                const fs = require("fs");
+                const auth = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+                const ids = JSON.parse(process.argv[2]);
+                process.exit(ids.every(id => auth[id] && auth[id].key) ? 0 : 1);
+            ' "$auth_file" "$auth_ids" 2>/dev/null; then
+                log_info "Provider '${chosen}' credentials already seeded - skipping capture"
+                return 0
+            fi
+        elif [ "$readable" = "true" ]; then
+            local missing="" oid
+            for oid in $(node -e 'console.log(JSON.parse(process.argv[1]).auth_ids.join(" "))' "$block"); do
+                case " $stored_ids " in *" $oid "*) ;; *) missing="$missing $oid" ;; esac
+            done
+            if [ -z "$missing" ]; then
+                log_info "Provider '${chosen}' credentials already seeded - skipping capture"
+                return 0
+            fi
+            # Repair ids the store lacks from auth.json — no prompt: the key
+            # is already on disk for those ids. One store call per distinct
+            # key (the common case is one key for all ids). Messages and the
+            # return follow the results (review r1 item 4).
+            local covered="" uncovered="" first_key="" all_same=1 akey
+            for oid in $missing; do
+                akey="$(node -e '
+                    try {
+                        const a = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+                        const v = a[process.argv[2]];
+                        console.log(v && typeof v.key === "string" ? v.key : "");
+                    } catch { console.log(""); }
+                ' "$auth_file" "$oid" 2>/dev/null)"
+                if [ -n "$akey" ]; then
+                    covered="$covered $oid"
+                    if [ -z "$first_key" ]; then
+                        first_key="$akey"
+                    elif [ "$akey" != "$first_key" ]; then
+                        all_same=0
+                    fi
+                else
+                    uncovered="$uncovered $oid"
+                fi
+            done
+            if [ -n "$covered" ]; then
+                PROVIDER_STORE_RESULTS=""
+                if [ "$all_same" = 1 ]; then
+                    register_provider_auth "$(printf '%s' "$covered" | tr ' ' ',')" "$first_key"
+                else
+                    for oid in $covered; do
+                        akey="$(node -e '
+                            try {
+                                const a = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+                                const v = a[process.argv[2]];
+                                console.log(v && typeof v.key === "string" ? v.key : "");
+                            } catch { console.log(""); }
+                        ' "$auth_file" "$oid" 2>/dev/null)"
+                        register_provider_auth "$oid" "$akey"
+                    done
+                fi
+                case " $PROVIDER_STORE_RESULTS " in
+                    *"=failed "*)
+                        log_warn "Provider '${chosen}' repair from auth.json did not complete - see the messages above (re-run setup to retry)"
+                        return 1
+                        ;;
+                esac
+            fi
+            if [ -z "$uncovered" ]; then
+                log_success "Provider '${chosen}' credentials repaired from auth.json - opencode now sees the stored key"
+                return 0
+            fi
+            store_ids="$uncovered" # ids with no key anywhere fall through to capture
         fi
+        # A supported opencode whose store cannot be read (readable=false)
+        # claims nothing: it falls through to capture like a missing key.
     fi
 
     # Capture: env var first (headless), then a masked prompt (interactive).
-    local key="${!env_var:-}"
     if [ -z "$key" ] && [ -t 0 ] && [ "$AUTO_ACCEPT" = false ]; then
         echo ""
         echo "  Credential for provider '${chosen}' (env \${${env_var}})"
@@ -5685,52 +5780,30 @@ setup_provider_credentials() {
         return 0
     fi
 
-    # #588: identical-key idempotency. The pre-prompt gate above only fires
-    # when the env var is UNSET, so an exported key (persisted by
-    # setup_shell_vars) re-seeded AND restarted the background service on
-    # every run — killing live opencode sessions although nothing changed.
-    # auth.json already holding this exact key for every auth_id means this
-    # run changes nothing: skip the re-seed and the #573 service restart.
-    local auth_file="${XDG_DATA_HOME:-$HOME/.local/share}/opencode/auth.json"
-    if [ -f "$auth_file" ]; then
-        if AUTH_KEY="$key" node -e '
-            const fs = require("fs");
-            const auth = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-            const ids = JSON.parse(process.argv[2]);
-            const key = process.env.AUTH_KEY.trim();
-            process.exit(ids.every(id => auth[id] && auth[id].key === key) ? 0 : 1);
-        ' "$auth_file" "$auth_ids" 2>/dev/null; then
-            log_info "Provider '${chosen}' credentials unchanged (auth.json already holds this key) - skipping re-seed and service restart"
+    # Store the key in opencode's credential store (#830); auth.json rides
+    # inside the store command. ONE store call for all target ids (review
+    # r1 item 3). Per-id results decide what setup claims — only
+    # store-confirmed results count as saved — and whether the service
+    # restart below may run: only added/replaced ids (a key from THIS run
+    # landing in the store) restart it. A same-key run is a full no-op
+    # beyond the store lookups (#588), and an account the user added or
+    # selected in opencode is never deselected (#830).
+    PROVIDER_STORE_RESULTS=""
+    local targets="${store_ids:-}"
+    [ -z "$targets" ] && targets="$(node -e 'console.log(JSON.parse(process.argv[1]).auth_ids.join(" "))' "$block")"
+    register_provider_auth "$(printf '%s' "$targets" | tr ' ' ',')" "$key"
+
+    case " $PROVIDER_STORE_RESULTS " in
+        *"=added "*|*"=replaced "*) : ;; # the restart below is for this run's key
+        *"=unchanged "*)
+            log_info "Provider '${chosen}' credentials unchanged - skipping re-seed and service restart"
             return 0
-        fi
-    fi
-
-    # Seed EVERY auth_id (merge-never-clobber inside register_provider_auth).
-    local oid
-    for oid in $(node -e 'console.log(JSON.parse(process.argv[1]).auth_ids.join(" "))' "$block"); do
-        register_provider_auth "$oid" "$key"
-    done
-
-    # Verify via opencode's own view when it is installed. Exit status is the
-    # check — opencode renders provider DISPLAY names ("Z.AI Coding Plan"),
-    # not raw auth ids, so id-substring matching is unreliable.
-    if command_exists opencode; then
-        # Bounded: on a never-run opencode state dir the list command can stall
-        # (first-run initialization) — the verify is advisory, cap it at 15s.
-        local verify_cmd=(opencode auth list)
-        command_exists timeout && verify_cmd=(timeout 15 "${verify_cmd[@]}")
-        local listing
-        if listing="$("${verify_cmd[@]}" 2>/dev/null)"; then
-            log_success "Credentials registered (verified via 'opencode auth list'):"
-            if [ -n "$listing" ]; then
-                while IFS= read -r line; do log_info "  ${line}"; done <<< "$listing"
-            fi
-        else
-            log_warn "Could not verify the seeded credential via 'opencode auth list'"
-        fi
-    else
-        log_warn "opencode not found - skipping credential verification"
-    fi
+            ;;
+        *)
+            # inactive/kept/file-only/failed only: nothing landed this run.
+            return 0
+            ;;
+    esac
 
     # #573: the v2 background service captures its environment at start, so a
     # freshly seeded key does not reach {env:ZAI_API_KEY} MCP servers
@@ -5988,27 +6061,89 @@ setx_env() {
     fi
 }
 
-# Register the PAYG `zai` provider credential in opencode's native auth store
-# (~/.local/share/opencode/auth.json) so `opencode auth list` shows it and the
-# built-in `zai` provider resolves (e.g. zai/glm-5.3-flash vision fallback).
-# Mirrors the Docker entrypoint's auth["zai"] write. MERGES — never clobbers
-# existing entries (zai-coding-plan, gemini, ...). Idempotent. MCP servers still
-# read {env:ZAI_API_KEY} independently — this only authenticates the model provider.
+# Store provider credentials in opencode's own credential store (#830) so
+# `opencode auth list` shows them and the providers resolve on machines
+# where opencode has already run — auth.json alone is only read while
+# opencode creates its database. auth.json still gets the key (bootstrap for
+# machines where opencode has not run; the only path when the `auth import`
+# CLI is unavailable). MERGES: credentials setup did not store are never
+# touched, and an account the user added or selected in opencode is never
+# deselected — the switch command is printed instead. ONE store call per
+# invocation (all auth ids, one export cycle, one import). The key travels
+# via the AUTH_KEY env (never argv/ps); every "id=result" token is appended
+# to PROVIDER_STORE_RESULTS for the caller's restart decision. Results carry
+# the store as it really is: a step that failed or timed out is classified
+# from a fresh export (a leftover keeps `replaced` with the logout command),
+# an unconfirmable store reports "run setup again", never a false "left
+# untouched".
 register_provider_auth() {
-    # Generalized auth.json seeder (#471), moved to node in #677:
-    # merge-never-clobber — writes only auth[auth_id], preserving every other
-    # entry. Dry-run safe. Key travels via the AUTH_KEY env (never argv/ps).
-    local auth_id="$1"
+    local auth_ids="$1"   # csv of auth ids, one store call for all
     local key="$2"
     [ -z "$key" ] && return 0
+    : "${PROVIDER_STORE_RESULTS:=}"
     if [ "$DRY_RUN" = true ]; then
-        echo "[DRY-RUN] Would register $auth_id credential in ~/.local/share/opencode/auth.json"
+        echo "[DRY-RUN] Would store $auth_ids credentials in opencode's credential store (and auth.json)"
         return 0
     fi
-    if ! AUTH_KEY="$key" node "$SEED_AUTH_SCRIPT" seed --auth-id "$auth_id"; then
-        log_warn "auth.json registration failed for $auth_id (provider stays unauthenticated)"
+    # One JSON line per store run: per-id result + optional switch/hint/note.
+    # An unparseable or empty answer parses as failed — setup only claims
+    # what opencode's store confirms. Empty optional fields are emitted as
+    # "-" because `read` collapses consecutive IFS delimiters (a real value
+    # never consists of a single dash).
+    local out parsed
+    out="$(AUTH_KEY="$key" node "$SEED_AUTH_SCRIPT" store --auth-ids "$auth_ids" 2>/dev/null)"
+    parsed="$(node -e '
+        try {
+            const j = JSON.parse(process.argv[1]);
+            for (const e of j.ids || []) {
+                console.log([e.id, e.result || "failed", e.switch || "-", e.hint || "-", e.note || "-"].join("\t"));
+            }
+        } catch { /* no answer → empty, the warn below fires */ }
+    ' "${out:-}" 2>/dev/null)"
+    if [ -z "$parsed" ]; then
+        log_warn "could not store the opencode credentials for ${auth_ids} (no answer from the store command)"
         return 0
     fi
+    local line id result switch hint note
+    while IFS=$'\t' read -r id result switch hint note; do
+        [ -n "$id" ] || continue
+        [ "$switch" = "-" ] && switch=""
+        [ "$hint" = "-" ] && hint=""
+        [ "$note" = "-" ] && note=""
+        PROVIDER_STORE_RESULTS="$PROVIDER_STORE_RESULTS $id=$result"
+        case "$result" in
+            added)
+                log_success "opencode credential for ${id} stored (confirmed in opencode's store)"
+                ;;
+            replaced)
+                log_success "opencode credential for ${id} replaced (previous setup credential logged out)"
+                [ -n "$note" ] && log_warn "${note}"
+                ;;
+            unchanged)
+                log_info "opencode credential for ${id} already active"
+                [ -n "$note" ] && log_warn "${note}"
+                ;;
+            inactive)
+                log_info "opencode holds this key for ${id} but another credential is active - activate with: ${switch}"
+                ;;
+            kept)
+                log_warn "opencode ${id} uses a credential you added - left untouched. To add this key as another account: ${hint}"
+                ;;
+            file-only)
+                log_info "key written to auth.json for ${id} - it applies when opencode first starts (no 'auth import' support)"
+                ;;
+            *)
+                # With a note, the store answered and the state is described;
+                # without one, an export confirmed nothing of ours is there.
+                if [ -n "$note" ]; then
+                    log_warn "opencode credential for ${id}: ${note}"
+                else
+                    log_warn "could not store the opencode credential for ${id} - left untouched (provider stays unauthenticated)"
+                fi
+                ;;
+        esac
+    done <<< "$parsed"
+    return 0
 }
 
 # Keep the credential out of the command runner, which logs its arguments.

@@ -1,14 +1,116 @@
 #!/usr/bin/env bats
 
-# Provider credential capture + auth.json seeding pins (#471). The identity
-# step (setup_provider_credentials) resolves the chosen preset from
+# Provider credential capture pins (#471, #830). The identity step
+# (setup_provider_credentials) resolves the chosen preset from
 # provider-presets.json credential blocks, captures the key (env var headless,
-# masked prompt interactive), seeds auth.json for EVERY auth_id via
-# register_provider_auth (merge-never-clobber), and verifies via
-# `opencode auth list` when opencode is installed.
+# masked prompt interactive) and stores it in opencode's OWN credential store
+# for EVERY auth_id via register_provider_auth — auth.json is still written as
+# the bootstrap for machines where opencode has not run yet (on opencode v2 it
+# is only read while the database is being created). Only store-confirmed
+# results count as saved.
+#
+# Every test shadows PATH with the stub opencode first (export failing = the
+# file-only fallback) so no run here can reach a real binary (#767 pattern).
 
 SETUP_SH="deploy/setup.sh"
 PRESETS="installer/provider-presets.json"
+
+# Same stub as tests/test_provider_credentials_store.bats (the isolation
+# wrapper nests this file alone, so it must be self-contained).
+#   OC_STUB_LEGACY=1  — an opencode without the auth CLI: every auth command
+#     (including `auth import --help` probes) exits 1, which routes the store
+#     command to its auth.json fallback.
+#   OC_STUB_FAIL=<sub>[<n>][:timeout][,...] — sabotage the n-th (or every)
+#     occurrence of an auth subcommand: exit 1, or (:timeout) sleep 30 s for
+#     the caller's per-call kill.
+install_opencode_stub() {
+  local bin="$1/bin"
+  mkdir -p "$bin"
+  cat > "$bin/opencode" <<'STUB'
+#!/bin/sh
+set -u
+store="${OC_STUB_STORE:-$HOME/.opencode-stub-store.json}"
+logf="${OC_STUB_LOG:-$HOME/.opencode-stub-calls.log}"
+cmd="${1:-}"; sub="${2:-}"
+[ "$cmd" = "auth" ] || exit 1
+if [ "${OC_STUB_LEGACY:-}" = "1" ]; then
+  exit 1
+fi
+if [ "${3:-}" = "--help" ]; then
+  printf 'Usage: opencode auth %s\n' "$sub"
+  exit 0
+fi
+n=0
+if [ -f "$logf" ]; then
+  n=$(grep -c "^CALL auth $sub " "$logf" 2>/dev/null) || n=0
+fi
+hit=""; mode=""
+for spec in $(printf '%s' "${OC_STUB_FAIL:-}" | tr ',' ' '); do
+  m="fail"; base="$spec"
+  case "$spec" in
+    *:timeout) m="timeout"; base="${spec%%:timeout}" ;;
+  esac
+  case "$base" in
+    "$sub") hit=1; mode="$m" ;;
+    "$sub"[0-9])
+      nth="${base#"$sub"}"
+      [ "$n" -eq "$nth" ] 2>/dev/null && { hit=1; mode="$m"; } ;;
+  esac
+done
+if [ -n "$hit" ]; then
+  if [ "$mode" = "timeout" ]; then sleep 30; exit 9; fi
+  exit 1
+fi
+case "$sub" in
+  export)
+    [ "${3:-}" = "--standalone" ] || exit 1
+    if [ -f "$store" ]; then cat "$store"; else printf '[]'; fi
+    ;;
+  import)
+    [ "${3:-}" = "--standalone" ] || exit 1
+    node -e '
+      const fs = require("fs");
+      const p = process.argv[1];
+      let raw = ""; try { raw = fs.readFileSync(0, "utf8"); } catch {}
+      let entries; try { entries = JSON.parse(raw); } catch { process.exit(1); }
+      if (!Array.isArray(entries)) process.exit(1);
+      let list = [];
+      try { const v = JSON.parse(fs.readFileSync(p, "utf8")); if (Array.isArray(v)) list = v; } catch {}
+      for (const e of entries) {
+        if (!e || typeof e.id !== "string" || !e.id) process.exit(1);
+        if (list.some((c) => c.id === e.id)) continue;
+        const first = !list.some((c) => c.integrationID === e.integrationID);
+        list.push(Object.assign({}, e, { active: first }));
+      }
+      fs.writeFileSync(p, JSON.stringify(list));
+    ' "$store" ;;
+  switch)
+    [ "${5:-}" = "--standalone" ] || exit 1
+    node -e '
+      const fs = require("fs");
+      const [p, integration, id] = process.argv.slice(1);
+      const list = JSON.parse(fs.readFileSync(p, "utf8"));
+      const hit = list.find((c) => c.integrationID === integration && c.id === id);
+      if (!hit) process.exit(1);
+      for (const c of list) if (c.integrationID === integration) c.active = c === hit;
+      fs.writeFileSync(p, JSON.stringify(list));
+    ' "$store" "$3" "$4" ;;
+  logout)
+    [ "${5:-}" = "--standalone" ] || exit 1
+    node -e '
+      const fs = require("fs");
+      const [p, integration, id] = process.argv.slice(1);
+      const list = JSON.parse(fs.readFileSync(p, "utf8"));
+      const next = list.filter((c) => !(c.integrationID === integration && c.id === id));
+      if (next.length === list.length) process.exit(1);
+      fs.writeFileSync(p, JSON.stringify(next));
+    ' "$store" "$3" "$4" ;;
+  *) exit 1 ;;
+esac
+exit 0
+STUB
+  chmod +x "$bin/opencode"
+}
 
 @test "presets_schema_remote_have_credential_local_do_not" {
   node -e '
@@ -46,10 +148,11 @@ PRESETS="installer/provider-presets.json"
 
 @test "register_provider_auth_merge_never_clobbers_existing_entries" {
   local d="$BATS_TEST_TMPDIR"
+  install_opencode_stub "$d"
   mkdir -p "$d/.local/share/opencode"
   printf '{"existing_provider": {"type": "api", "key": "keep"}}' > "$d/.local/share/opencode/auth.json"
-  env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u XDG_CACHE_HOME -u XDG_STATE_HOME HOME="$d" \
-    bash -c "source '$SETUP_SH' >/dev/null 2>&1; DRY_RUN=false; register_provider_auth new-provider newkey" >/dev/null 2>&1
+  env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u XDG_CACHE_HOME -u XDG_STATE_HOME HOME="$d" PATH="$d/bin:$PATH" \
+    bash -c "source '$SETUP_SH' >/dev/null 2>&1; DRY_RUN=false; OC_STUB_LEGACY=1; register_provider_auth new-provider newkey" >/dev/null 2>&1
   node -e '
     const a = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
     if (a.existing_provider.key !== "keep") throw new Error("clobbered existing entry");
@@ -59,7 +162,8 @@ PRESETS="installer/provider-presets.json"
 
 @test "zai_capture_seeds_both_distinct_auth_ids" {
   local d; d="$(mktemp -d)"
-  bash -c "export HOME='$d'; unset XDG_DATA_HOME XDG_CONFIG_HOME; export ZAI_API_KEY='testkey123'; source '$SETUP_SH' >/dev/null 2>&1
+  install_opencode_stub "$d"
+  bash -c "export HOME='$d'; export PATH='$d/bin:$PATH'; unset XDG_DATA_HOME XDG_CONFIG_HOME; export ZAI_API_KEY='testkey123'; export OC_STUB_LEGACY=1; source '$SETUP_SH' >/dev/null 2>&1
            command_exists(){ return 1; }
            DRY_RUN=false; AUTO_ACCEPT=true; PROVIDER=zai; setup_provider_credentials" >/dev/null 2>&1
   node -e '
@@ -83,7 +187,8 @@ PRESETS="installer/provider-presets.json"
 
 @test "headless_env_var_seeds_openrouter_credential" {
   local d; d="$(mktemp -d)"
-  bash -c "export HOME='$d'; unset XDG_DATA_HOME XDG_CONFIG_HOME; export OPENROUTER_API_KEY='or-key-1'; source '$SETUP_SH' >/dev/null 2>&1
+  install_opencode_stub "$d"
+  bash -c "export HOME='$d'; export PATH='$d/bin:$PATH'; unset XDG_DATA_HOME XDG_CONFIG_HOME; export OPENROUTER_API_KEY='or-key-1'; export OC_STUB_LEGACY=1; source '$SETUP_SH' >/dev/null 2>&1
            command_exists(){ return 1; }
            DRY_RUN=false; AUTO_ACCEPT=true; PROVIDER=openrouter; setup_provider_credentials" >/dev/null 2>&1
   node -e '
@@ -93,17 +198,22 @@ PRESETS="installer/provider-presets.json"
   rm -rf "$d"
 }
 
-@test "verification_runs_via_opencode_when_installed" {
+# #830: the separate `opencode auth list` verification is gone. setup claims
+# the key was saved only when the store command's final export confirms it —
+# the stub's live store is that confirmation.
+@test "saved_is_claimed_only_after_store_confirmation" {
   local d; d="$(mktemp -d)"
-  run bash -c "export HOME='$d'; unset XDG_DATA_HOME XDG_CONFIG_HOME; export OPENROUTER_API_KEY='or-key-2'; source '$SETUP_SH' >/dev/null 2>&1
+  install_opencode_stub "$d"
+  run bash -c "export HOME='$d'; export PATH='$d/bin:$PATH'; unset XDG_DATA_HOME XDG_CONFIG_HOME; export OPENROUTER_API_KEY='or-key-2'; source '$SETUP_SH' >/dev/null 2>&1
            DRY_RUN=false; AUTO_ACCEPT=true; PROVIDER=openrouter
            command_exists(){ return 0; }
-           timeout(){ shift; \"\$@\"; }
-           opencode(){ if [ \"\$1\" = auth ]; then echo 'Provider: openrouter'; fi; }
-           setup_provider_credentials"
+           opencode(){ echo \"\$*\" >> \"\$HOME/oc-calls\"; }
+           OPENCODE_SETUP_RESTART=always
+           setup_provider_credentials" </dev/null
   rm -rf "$d"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"verified via"* ]]
+  [[ "$output" == *"stored (confirmed"* ]]
+  [[ "$output" != *"auth list"* ]]
 }
 
 @test "credentials_step_follows_provider_in_content_plans" {
@@ -123,47 +233,41 @@ PRESETS="installer/provider-presets.json"
 }
 
 @test "credentials_idempotent_already_seeded_and_no_env_skips" {
+  # #830: the already-seeded shortcut asks opencode's store, not auth.json —
+  # the store here holds both ids while auth.json does not exist.
   local d; d="$(mktemp -d)"
-  mkdir -p "$d/.local/share/opencode"
-  cat > "$d/.local/share/opencode/auth.json" <<'JSON'
-{ "zai": {"type": "api", "key": "seeded"}, "zai-coding-plan": {"type": "api", "key": "seeded"} }
-JSON
+  install_opencode_stub "$d"
+  printf '%s' '[{"id":"cred_b1","integrationID":"zai","label":"civiltekk-setup","active":true,"value":{"type":"key","key":"stored-k"}},{"id":"cred_b2","integrationID":"zai-coding-plan","label":"civiltekk-setup","active":true,"value":{"type":"key","key":"stored-k"}}]' > "$d/.opencode-stub-store.json"
   local before after
-  before="$(md5sum < "$d/.local/share/opencode/auth.json")"
-  run bash -c "export HOME='$d'; unset XDG_DATA_HOME XDG_CONFIG_HOME ZAI_API_KEY; source '$SETUP_SH' >/dev/null 2>&1
+  before="$(md5sum < "$d/.opencode-stub-store.json")"
+  run bash -c "export HOME='$d'; export PATH='$d/bin:$PATH'; unset XDG_DATA_HOME XDG_CONFIG_HOME ZAI_API_KEY; source '$SETUP_SH' >/dev/null 2>&1
            DRY_RUN=false; AUTO_ACCEPT=false; PROVIDER=zai; setup_provider_credentials" </dev/null
   [ "$status" -eq 0 ]
-  after="$(md5sum < "$d/.local/share/opencode/auth.json")"
+  after="$(md5sum < "$d/.opencode-stub-store.json")"
   [ "$before" = "$after" ]
   [[ "$output" == *"already seeded"* ]]
   rm -rf "$d"
 }
 
-# #588: the pre-prompt gate above only fires when the env var is UNSET, so an
-# exported ZAI_API_KEY (persisted to the shell rc by setup_shell_vars) used to
-# re-seed and restart the background service on EVERY run — killing live
-# opencode sessions with nothing changed. The identical-key gate must make
-# same-key runs a full no-op, while changed/fresh keys keep the #573 restart
-# (now announced).
-
+# #588/#830: a same-key run must be a full no-op. The identical-key check
+# now asks opencode's store (the stub's live store holds the key, active),
+# so an exported key no longer re-imports anything or restarts the service —
+# only the read-only store lookups run.
 @test "same_key_env_set_skips_reseed_and_restart" {
   local d; d="$(mktemp -d)"
-  mkdir -p "$d/.local/share/opencode"
-  cat > "$d/.local/share/opencode/auth.json" <<'JSON'
-{ "zai": {"type": "api", "key": "testkey123"}, "zai-coding-plan": {"type": "api", "key": "testkey123"} }
-JSON
+  install_opencode_stub "$d"
+  printf '%s' '[{"id":"cred_a1","integrationID":"zai","label":"civiltekk-setup","active":true,"value":{"type":"key","key":"testkey123"}},{"id":"cred_a2","integrationID":"zai-coding-plan","label":"civiltekk-setup","active":true,"value":{"type":"key","key":"testkey123"}}]' > "$d/.opencode-stub-store.json"
   local before after
-  before="$(md5sum < "$d/.local/share/opencode/auth.json")"
-  run bash -c "export HOME='$d'; unset XDG_DATA_HOME XDG_CONFIG_HOME; export ZAI_API_KEY='testkey123'; source '$SETUP_SH' >/dev/null 2>&1
+  before="$(md5sum < "$d/.opencode-stub-store.json")"
+  run bash -c "export HOME='$d'; export PATH='$d/bin:$PATH'; unset XDG_DATA_HOME XDG_CONFIG_HOME; export ZAI_API_KEY='testkey123'; source '$SETUP_SH' >/dev/null 2>&1
            DRY_RUN=false; AUTO_ACCEPT=true; PROVIDER=zai
-           command_exists(){ return 0; }
-           timeout(){ shift; \"\$@\"; }
            opencode(){ echo \"\$*\" >> \"\$HOME/oc-calls\"; }
            setup_provider_credentials" </dev/null
   [ "$status" -eq 0 ]
-  after="$(md5sum < "$d/.local/share/opencode/auth.json")"
+  after="$(md5sum < "$d/.opencode-stub-store.json")"
   [ "$before" = "$after" ]
-  # Zero opencode invocations: no auth-list verify, no service restart.
+  # Zero mutations: no import/switch/logout, no auth list, no service restart.
+  [ ! -e "$d/.opencode-stub-calls.log" ] || ! grep -Eq '^CALL auth (import|switch|logout)' "$d/.opencode-stub-calls.log"
   [ ! -f "$d/oc-calls" ]
   [[ "$output" == *"credentials unchanged"* ]]
   rm -rf "$d"
@@ -171,21 +275,27 @@ JSON
 
 @test "changed_key_reseeds_and_restarts_with_announcement" {
   local d; d="$(mktemp -d)"
-  mkdir -p "$d/.local/share/opencode"
-  cat > "$d/.local/share/opencode/auth.json" <<'JSON'
-{ "zai": {"type": "api", "key": "oldkey-9"}, "zai-coding-plan": {"type": "api", "key": "oldkey-9"} }
-JSON
-  run bash -c "export HOME='$d'; unset XDG_DATA_HOME XDG_CONFIG_HOME; export ZAI_API_KEY='newkey-9'; source '$SETUP_SH' >/dev/null 2>&1
+  install_opencode_stub "$d"
+  # The active setup credential carries the previous key — the replaced
+  # flow: import the new key, switch, log the old one out.
+  printf '%s' '[{"id":"cred_o1","integrationID":"zai","label":"civiltekk-setup","active":true,"value":{"type":"key","key":"oldkey-9"}},{"id":"cred_o2","integrationID":"zai-coding-plan","label":"civiltekk-setup","active":true,"value":{"type":"key","key":"oldkey-9"}}]' > "$d/.opencode-stub-store.json"
+  run bash -c "export HOME='$d'; export PATH='$d/bin:$PATH'; unset XDG_DATA_HOME XDG_CONFIG_HOME; export ZAI_API_KEY='newkey-9'; source '$SETUP_SH' >/dev/null 2>&1
            DRY_RUN=false; AUTO_ACCEPT=true; PROVIDER=zai
-           command_exists(){ return 0; }
-           timeout(){ shift; \"\$@\"; }
            opencode(){ echo \"\$*\" >> \"\$HOME/oc-calls\"; }
            OPENCODE_SETUP_RESTART=always
            setup_provider_credentials" </dev/null
   [ "$status" -eq 0 ]
   node -e '
+    const store = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+    for (const id of ["zai", "zai-coding-plan"]) {
+      const mine = store.filter((c) => c.integrationID === id);
+      if (mine.length !== 1) throw new Error(id + ": old credential not logged out");
+      if (mine[0].value.key !== "newkey-9" || mine[0].active !== true) throw new Error(id + ": changed key not active");
+    }
+  ' "$d/.opencode-stub-store.json"
+  node -e '
     const a = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
-    if (a.zai.key !== "newkey-9" || a["zai-coding-plan"].key !== "newkey-9") throw new Error("changed key not re-seeded for both ids");
+    if (a.zai.key !== "newkey-9" || a["zai-coding-plan"].key !== "newkey-9") throw new Error("auth.json bootstrap not updated");
   ' "$d/.local/share/opencode/auth.json"
   grep -q "service restart" "$d/oc-calls"
   [ "$(grep -c "service restart" "$d/oc-calls")" -eq 1 ]
@@ -195,18 +305,20 @@ JSON
 
 @test "fresh_seed_restarts_service_with_announcement" {
   local d; d="$(mktemp -d)"
-  run bash -c "export HOME='$d'; unset XDG_DATA_HOME XDG_CONFIG_HOME; export ZAI_API_KEY='freshkey-7'; source '$SETUP_SH' >/dev/null 2>&1
+  install_opencode_stub "$d"
+  run bash -c "export HOME='$d'; export PATH='$d/bin:$PATH'; unset XDG_DATA_HOME XDG_CONFIG_HOME; export ZAI_API_KEY='freshkey-7'; source '$SETUP_SH' >/dev/null 2>&1
            DRY_RUN=false; AUTO_ACCEPT=true; PROVIDER=zai
-           command_exists(){ return 0; }
-           timeout(){ shift; \"\$@\"; }
            opencode(){ echo \"\$*\" >> \"\$HOME/oc-calls\"; }
            OPENCODE_SETUP_RESTART=always
            setup_provider_credentials" </dev/null
   [ "$status" -eq 0 ]
   node -e '
-    const a = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
-    if (!a.zai || a.zai.key !== "freshkey-7" || !a["zai-coding-plan"] || a["zai-coding-plan"].key !== "freshkey-7") throw new Error("fresh seed missing");
-  ' "$d/.local/share/opencode/auth.json"
+    const store = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+    for (const id of ["zai", "zai-coding-plan"]) {
+      const mine = store.find((c) => c.integrationID === id);
+      if (!mine || mine.value.key !== "freshkey-7" || mine.active !== true) throw new Error(id + ": fresh seed missing in store");
+    }
+  ' "$d/.opencode-stub-store.json"
   grep -q "service restart" "$d/oc-calls"
   [[ "$output" == *"live opencode sessions will be interrupted"* ]]
   rm -rf "$d"
@@ -218,21 +330,21 @@ JSON
 # branch selection deterministic in both directions).
 @test "headless_seed_prints_instruction_and_never_restarts" {
   local d; d="$(mktemp -d)"
-  run bash -c "export HOME='$d'; unset XDG_DATA_HOME XDG_CONFIG_HOME; export ZAI_API_KEY='headless-7'; source '$SETUP_SH' >/dev/null 2>&1
+  install_opencode_stub "$d"
+  run bash -c "export HOME='$d'; export PATH='$d/bin:$PATH'; unset XDG_DATA_HOME XDG_CONFIG_HOME; export ZAI_API_KEY='headless-7'; source '$SETUP_SH' >/dev/null 2>&1
            DRY_RUN=false; AUTO_ACCEPT=true; PROVIDER=zai
-           command_exists(){ return 0; }
-           timeout(){ shift; \"\$@\"; }
            opencode(){ echo \"\$*\" >> \"\$HOME/oc-calls\"; }
            OPENCODE_SETUP_RESTART=never
            setup_provider_credentials" </dev/null
   [ "$status" -eq 0 ]
   [[ "$output" == *"activate with: opencode service restart"* ]]
   [[ "$output" != *"Restarting opencode background service"* ]]
-  # Key verification may still call `opencode auth ...`; only a restart is barred.
-  [ ! -f "$d/oc-calls" ] || [ "$(grep -c 'service restart' "$d/oc-calls")" -eq 0 ]
+  [ ! -f "$d/oc-calls" ]
   node -e '
-    const a = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
-    if (!a.zai || a.zai.key !== "headless-7") throw new Error("seed missing under never");
-  ' "$d/.local/share/opencode/auth.json"
+    const store = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+    if (!store.find((c) => c.integrationID === "zai" && c.value.key === "headless-7")) {
+      throw new Error("seed missing under never");
+    }
+  ' "$d/.opencode-stub-store.json"
   rm -rf "$d"
 }
