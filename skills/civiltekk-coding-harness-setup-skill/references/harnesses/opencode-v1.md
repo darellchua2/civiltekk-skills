@@ -2,8 +2,9 @@
 
 > **Load rule:** the router's Step 3 table reads this file when detection
 > resolved OpenCode v1. Same skeleton as `opencode-v2.md`; values carry
-> citations or *verify locally* notes. For v1→v2 conversion prefer the
-> `opencode-v2-migration-skill` when installed — its triage covers config,
+> citations or *verify locally* notes. For v1→v2 conversion follow the
+> official Migrate from V1 guide (https://opencode.ai/docs/migrate-v1/; on
+> OpenCode v2 the built-in `opencode` skill points at it) — it covers config,
 > plugin, and agent-shape mapping; otherwise use the markers below plus
 > version-pinned docs.
 

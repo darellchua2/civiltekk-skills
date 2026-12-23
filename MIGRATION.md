@@ -39,8 +39,10 @@ migration, and how to revert.
   the base config — the `autodesk` provider pack now carries their full
   definitions (`--enable-pack autodesk`, needs `AUTODESK_API_KEY`).
   Enable per-project by
-  adding `<repo>/opencode.json` with `{"mcp":{"servers":{"atlassian":{"disabled":false}}}}`
-  (project wins over global; `opencode-repo-setup-skill` automates this), or
+  adding the FULL `atlassian` server entry (type/command/environment set)
+  to `<repo>/opencode.json` with `"disabled": false` — a bare
+  `{"disabled":false}` stub is inert (v2 replaces `mcp.servers.<name>`
+  atomically; https://opencode.ai/docs/), or
   set `mcp.servers.<key>.disabled: false` in your global config to restore
   the old behavior.
 
@@ -387,7 +389,7 @@ for the available provider model IDs.
 
 ## Frontmatter normalized to opencode v2 (#380)
 
-All 34 source agents now ship **native v2 frontmatter** instead of the legacy v1
+All source agents now ship **native v2 frontmatter** instead of the legacy v1
 spelling:
 
 - `permission:` nested maps (e.g. `bash: deny`, `skill: {<name>: allow}`) →
@@ -569,3 +571,42 @@ config ships these commands; each needs its catalog entry installed first
 | `/review-arch` | `architecture-review-subagent` (its `reviewer-baseline-skill` requirement is pulled in automatically) |
 | `/review-inline` | `architecture-review-skill` (+ `reviewer-baseline-skill`) |
 | `/worktree-pipeline-preview` | `worktree-pipeline-skill` |
+
+---
+
+## The opencode setup and migration skills retired (#822) — BREAKING
+
+**What's gone.** `opencode-repo-setup-skill`, `opencode-v2-migration-skill`
+and its `opencode-v2-migration-subagent` are removed from the catalog.
+OpenCode v2 ships a built-in `opencode` skill that reads the current official
+docs, so our two catalog copies only duplicated it and could go stale:
+
+| Removed | Use instead |
+|---|---|
+| `opencode-repo-setup-skill` (guided per-repo MCP opt-in, AGENTS.md rule blocks, model pins) | the built-in `opencode` skill for config questions; per-project MCP enable = write the FULL server entry into the project `opencode.json` (a bare `{"disabled":false}` stub is inert) or the `mcp` route of `civiltekk-skills-assistant` |
+| `opencode-v2-migration-skill` + `opencode-v2-migration-subagent` | the built-in `opencode` skill, then the official Migrate from V1 guide: https://opencode.ai/docs/migrate-v1/ |
+
+The built-in `opencode` skill ships with OpenCode itself; on other harnesses,
+work from the docs at https://opencode.ai/docs/.
+
+**Remove an installed copy** — `--uninstall` prints the per-item plan first
+and backs the files up (rollback via `--rollback <timestamp>`); `--dry-run`
+previews only:
+
+```bash
+./deploy/setup.sh --dry-run --uninstall opencode-repo-setup-skill,opencode-v2-migration-skill,opencode-v2-migration-subagent   # preview
+./deploy/setup.sh --uninstall opencode-repo-setup-skill,opencode-v2-migration-skill,opencode-v2-migration-subagent             # remove
+```
+
+or through the installer at any time:
+`npx github:darellchua2/civiltekk-opencode-claude-skills remove <name>`.
+There is nothing to `add` — the replacement ships with OpenCode itself.
+
+**A setup re-run converges automatically.** An install whose manifest still
+lists these names re-runs without error: the refresh pass first snapshots
+your installed skills and agents to the run's backup (`content-backup/`),
+then prunes the three registry-removed entries — files and manifest rows —
+and prints them (`registry-removed (present locally): …`, `pruned: …`);
+nothing is removed silently. Your deployed `opencode.json` keeps the two
+stale allow rules until the next accepted config overwrite (or a fresh
+copy); they are inert — each names a skill that is no longer installed.

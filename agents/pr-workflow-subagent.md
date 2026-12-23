@@ -118,7 +118,7 @@ Quality Checks — defer to the contract:
 JIRA Integration (policy per `ticketing-skill` §MCP Availability Guard):
 - Attribution: self-assign the linked ticket (see ticketing-skill §Attribution); PR author = the `gh auth` user by construction
 - PR-link comments, post-merge transitions, and image attachments: delegate to `ticketing-skill` (§Update / §Close) per its contract
-- MCP GUARD: the `atlassian` server is disabled by default (opt-in). If `atlassian_*` tools are absent from your tool list, do NOT attempt them — skip JIRA integration, note it in the PR report, and suggest per-project enable via `opencode-repo-setup-skill` (or its REST fallback). Never fail the PR flow on a disabled server.
+- MCP GUARD: the `atlassian` server is disabled by default (opt-in). If `atlassian_*` tools are absent from your tool list, do NOT attempt them — skip JIRA integration, note it in the PR report, and suggest per-project enable per `ticketing-skill` §MCP Availability Guard (write the FULL atlassian server entry into the project `opencode.json` — a bare `{"disabled":false}` stub is inert — or its REST fallback). Never fail the PR flow on a disabled server.
 
 Built-in Subagent Delegation:
 - Delegate to `explore` for project analysis:

@@ -7,7 +7,8 @@
 Interactive assistant for turning OpenCode MCP servers on — safely. I never
 guess: I inventory what ships, precheck what each server needs to actually
 start, guide the enable, and verify it connected. I am the guided front door;
-`opencode-repo-setup-skill` is the per-project plumbing reference underneath (external sibling).
+the per-project plumbing is Step 3 below — write the full server entry into
+the project `opencode.json` (v2 merge semantics per https://opencode.ai/docs/).
 
 ## What I do (4 steps — never skip step 2)
 

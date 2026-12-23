@@ -49,7 +49,7 @@ Tiers live in `installer/agent-tiers.json`; models are resolved at deploy time f
 | Tier | Default (Z.AI) | Use for |
 |------|----------------|---------|
 | `primary` | `glm-5.3` (1M ctx) | Primary session only — never for subagents. |
-| `reasoning` | `glm-5.3` (200k) | Correctness-critical: reviewers (code/architecture/language), repo-ops-specialist, tdd, opentofu-explorer, loop-operator, opencode-tooling, opencode-v2-migration, pptx-specialist, responsive-audit, technical-design-specialist, discovery-specialist, requirements-specialist |
+| `reasoning` | `glm-5.3` (200k) | Correctness-critical: reviewers (code/architecture/language), repo-ops-specialist, tdd, opentofu-explorer, loop-operator, opencode-tooling, pptx-specialist, responsive-audit, technical-design-specialist, discovery-specialist, requirements-specialist |
 | `fast` | `glm-5.3-flash` (1M) | Exploratory/low-impact: explorer, testing, nextjs/cad/office-docs specialists, document creators (docx/xlsx), pr-workflow, startup agents (ceo/founder) |
 | `docs` | `glm-5.3-flash` (1M) | documentation, linting, coverage |
 | `long-context` | `glm-5.3` (1M ctx) | Large-context research/code loops: autoresearch-ml, autoresearch-code, autoresearch-research — designated subagent tier; subagents never use `primary` directly |

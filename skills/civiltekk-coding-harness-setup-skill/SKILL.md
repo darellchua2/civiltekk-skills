@@ -130,7 +130,7 @@ Run each provisioned profile's verify command (from its side file). Report exact
 |--------|-----------------|
 | Harness dirs + config syntax | profile side files' cited official docs — live-fetched at the freshness gate |
 | Neutral-dir readers, convergence claims | `docs/harness-landscape-2026-09.md` (in-repo research baseline, verified 2026-09-26) |
-| OpenCode MCP merge semantics; deep MCP opt-ins | opencode v2 docs; for server catalogs and opt-in flows prefer `opencode-repo-setup-skill` when installed |
-| v1→v2 conversion | `opencode-v2-migration-skill` when installed; otherwise profile version markers + pinned docs |
+| OpenCode MCP merge semantics; deep MCP opt-ins | opencode docs (https://opencode.ai/docs/); for server catalogs and opt-in flows use the `mcp` route of `civiltekk-skills-assistant` when installed |
+| v1→v2 conversion | the official Migrate from V1 guide (https://opencode.ai/docs/migrate-v1/; OpenCode v2's built-in `opencode` skill points at it); otherwise profile version markers + pinned docs |
 
 This skill ships no MCP server inventory, no model IDs, and no harness version numbers beyond detection markers — refresh from the cited docs when they drift.

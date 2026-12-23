@@ -12,7 +12,10 @@
 # refer to the AUTO-START count, not the total — those are
 # intentionally different and not asserted here.
 # UPDATE (PLAN-GIT-333 Phase 6): atlassian is opt-in per-project
-# (opencode-repo-setup-skill). zai-vision-mcp-server / zai-zread,
+# (formerly automated by opencode-repo-setup-skill, retired in #822 —
+# per-project enable is now a FULL server entry in the project
+# opencode.json or the `mcp` route of civiltekk-skills-assistant).
+# zai-vision-mcp-server / zai-zread,
 # mermaid were removed entirely (native vision tier, inline mermaid
 # blocks, gh/webfetch cover them).
 # UPDATE (GIT-336): zai-web-search re-added and enabled — deliberate

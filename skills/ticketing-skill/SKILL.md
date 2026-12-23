@@ -188,10 +188,15 @@ The `atlassian` MCP server is **disabled by default** (opt-in). Before any
 `atlassian_*` call, check whether the tools exist in your tool list:
 
 - If `atlassian_*` tools are absent, do NOT attempt or hallucinate them.
-- Interactive: offer per-project enable via `opencode-repo-setup-skill`
-  (writes the FULL atlassian server entry into the project `opencode.json` —
-  a bare `{"disabled":false}` stub is inert; effective next session, so this
-  session must degrade).
+- Interactive: offer per-project enable — write the FULL `atlassian` server
+  entry into the project `opencode.json` with `"disabled": false` (no
+  atlassian entry ships since #709, so there is nothing to copy from the
+  global config; the remote endpoint this repo shipped was
+  `mcp-remote https://mcp.atlassian.com/v1/mcp`), or walk the user through
+  the `mcp` route of `civiltekk-skills-assistant`. v2 replaces
+  `mcp.servers.<name>` atomically — a bare `{"disabled":false}` stub is
+  inert (config merge semantics: https://opencode.ai/docs/). Effective next
+  session, so this session must degrade.
 - Fallback: REST with an API token — `curl -u email:token` against
   `https://<site>.atlassian.net` (discover cloudId unauthenticated: `curl
   https://<site>.atlassian.net/_edge/tenant_info`); scoped tokens use
