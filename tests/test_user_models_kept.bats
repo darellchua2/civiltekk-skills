@@ -612,3 +612,23 @@ JSON
     [ "$status" -eq 0 ]
     cmp -s "$TEST_HOME/before.json" "$TEST_HOME/${OC_REL}/opencode.json"
 }
+
+@test "jsonc_reader_handles_commas_before_comments_and_leaves_strings_alone" {
+    cat > "$BATS_TEST_TMPDIR/jc.mjs" <<'JS'
+import assert from "node:assert/strict";
+const { parseJsonc, stripJsonc } = await import(process.argv[2]);
+const cases = [
+  ['{"a":1, // note\n}', { a: 1 }],
+  ['{"a":[1, /* x */ ],}', { a: [1] }],
+  ['{"u":"https://x/,}", /*c*/ // d\n}', { u: "https://x/,}" }],
+  ['{"q":"say \\"hi\\" // no", "b":"c:\\\\",}', { q: 'say "hi" // no', b: "c:\\" }],
+  ['\uFEFF{"a":1}', { a: 1 }],
+];
+for (const [text, want] of cases) assert.deepEqual(parseJsonc(text), want, text);
+const plain = '{"u":"https://x/*y*/,}","n":[1,2]}';
+assert.equal(stripJsonc(plain), plain);
+assert.throws(() => parseJsonc('{"a":'));
+JS
+    run node "$BATS_TEST_TMPDIR/jc.mjs" "$BATS_TEST_DIRNAME/../installer/jsonc.mjs"
+    [ "$status" -eq 0 ] || { echo "$output"; false; }
+}

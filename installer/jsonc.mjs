@@ -9,49 +9,18 @@
 //
 // Zero external dependencies - Node built-ins only.
 
+// One JSON string, or one comment, or one trailing comma. Strings are matched
+// first so their contents are never touched.
+const COMMENTS = /"(?:\\[^]|[^"\\])*"|\/\/[^\n]*|\/\*[^]*?\*\//g;
+const TRAILING_COMMAS = /"(?:\\[^]|[^"\\])*"|,(?=\s*[}\]])/g;
+const keepStrings = (m) => (m[0] === '"' ? m : "");
+
 // Remove // and /* */ comments and trailing commas from JSONC text without
-// touching string contents. Everything else is preserved byte-for-byte, so
-// `stripJsonc(t) !== t` is a reliable "this text carries JSONC syntax" test.
+// touching string contents. Comments go first: a comma may be separated from
+// its closing bracket by a comment (`"a": 1, // note`). Everything else is
+// preserved, so `stripJsonc(t) !== t` means "this text carries JSONC syntax".
 export function stripJsonc(txt) {
-  let out = "";
-  let i = 0;
-  const n = txt.length;
-  let inStr = false;
-  while (i < n) {
-    const c = txt[i];
-    if (inStr) {
-      out += c;
-      if (c === "\\") {
-        // escaped char (\" \\ \n \u2026) — copy it and its escape verbatim
-        if (i + 1 < n) { out += txt[i + 1]; i += 2; continue; }
-        i += 1;
-        continue;
-      }
-      if (c === '"') inStr = false;
-      i += 1;
-      continue;
-    }
-    if (c === '"') { inStr = true; out += c; i += 1; continue; }
-    if (c === "/" && txt[i + 1] === "/") {
-      while (i < n && txt[i] !== "\n") i += 1; // keep the newline itself
-      continue;
-    }
-    if (c === "/" && txt[i + 1] === "*") {
-      i += 2;
-      while (i < n && !(txt[i] === "*" && txt[i + 1] === "/")) i += 1;
-      i += 2; // skip the closing */
-      continue;
-    }
-    if (c === ",") {
-      // trailing comma: dropped only when the next non-whitespace is } or ]
-      let j = i + 1;
-      while (j < n && (txt[j] === " " || txt[j] === "\t" || txt[j] === "\r" || txt[j] === "\n")) j += 1;
-      if (j < n && (txt[j] === "}" || txt[j] === "]")) { i += 1; continue; }
-    }
-    out += c;
-    i += 1;
-  }
-  return out;
+  return txt.replace(COMMENTS, keepStrings).replace(TRAILING_COMMAS, keepStrings);
 }
 
 // The repo's own data files document themselves with "$comment" FIELDS (valid
@@ -64,7 +33,7 @@ function stripCommentFields(txt) {
 // Parse JSONC text. Throws on input that is not JSON even after comment
 // removal — callers decide whether that is fatal.
 export function parseJsonc(txt) {
-  return JSON.parse(stripCommentFields(stripJsonc(txt)));
+  return JSON.parse(stripCommentFields(stripJsonc(txt.replace(/^\uFEFF/, ""))));
 }
 
 // The model slots of a config, raw values (string or {providerID, model,
