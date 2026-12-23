@@ -201,7 +201,10 @@ leak_setup_env() {
   # provision hook, which would run a real `npm install` (network) otherwise.
   mkdir -p "$BATS_TEST_TMPDIR/bin"
   printf '#!/bin/sh\nexit 0\n' > "$BATS_TEST_TMPDIR/bin/npm"
-  chmod +x "$BATS_TEST_TMPDIR/bin/npm"
+  # newer gh versions write ~/.local/state/gh/device-id on any call; that file is
+  # gh's own, not something setup leaves behind
+  printf '#!/bin/sh\nexit 1\n' > "$BATS_TEST_TMPDIR/bin/gh"
+  chmod +x "$BATS_TEST_TMPDIR/bin/npm" "$BATS_TEST_TMPDIR/bin/gh"
   export PATH="$BATS_TEST_TMPDIR/bin:$PATH"
 }
 
