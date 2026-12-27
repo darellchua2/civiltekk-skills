@@ -10,6 +10,8 @@ target-state re-check against the fresh base.
 All git/gh run in the ticket's repo — `git -C <repo>` and
 `gh ... -R <owner/name>` for foreign repos; session repo unchanged.
 
+Before Step 2, check neighbours per `../session-awareness.md`.
+
 ## Step 2 — Sync + branch
 
 `git fetch origin <base>`. **Merged-ticket check**:
@@ -25,6 +27,8 @@ never clobber silently; **resume** is the held path (Step 1): rebase
 after the rebase; conflicts resolve per the rebase-conflict rule,
 `../rebase-conflict-rule.md`) and
 re-enter at the first unexecuted step.
+
+Per `../session-awareness.md`, mark after the branch cut or approved resume.
 
 ## Step 3 — Ticket fetch/create
 

@@ -71,6 +71,7 @@ run end, not failed. (No tracker link traversal — body text only.)
 | 6 | `references/phases/6-plan-authoring.md` | WHAT: adopt, link, generate, self-check, commit (6a-6f) | WHEN: Step 6 current | never |
 | 7-9 | `references/phases/7-9-review-execute.md` | WHAT: triage+req gate (7), execute+probes (8), review+re-gate (9) | WHEN: Step 7 current | zero reviewers |
 | 10 | `references/phases/10-pr-merge.md` | WHAT: 10a PR+overlap re-check; 10b watcher+verification | WHEN: Step 10a current | merged-check |
+| neighbour check | `references/session-awareness.md` | WHAT: lookup, fallback, own-title markers | WHEN: dry-run, before Step 2, at 6f/10a, or ticket finished | otherwise |
 | rebase | `references/rebase-conflict-rule.md` | WHAT: `set -e`, marker-check, sweep | WHEN: a resume rebases | no rebase |
 
 Step 8 runs `plan-execution-skill --inline` with the explicit
@@ -143,6 +144,8 @@ serialized away from concurrent `git worktree add`.
   atomic commit (Step 8) or the review-fix commit (Step 9).
 - Delegation is hub-and-spoke from the primary session; delegates whose
   cwd is the session checkout receive precomputed diffs.
+- I never prompt, interrupt, create or read the messages of neighbouring
+  sessions.
 
 ## Return Contract
 

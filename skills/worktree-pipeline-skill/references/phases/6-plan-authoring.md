@@ -269,6 +269,8 @@ paragraph is exactly that), leaving the staging guards above untouched.
 
 ## 6f. Overlap hold gate (between 6e and Step 7)
 
+Use `../session-awareness.md` for a report-only neighbour check.
+
 **Early leg (advisory)**: while any earlier in-run ticket still has an open
 PR, intersect that PR's branch diff with THIS ticket's PLAN **Dependency &
 Consumer Map touch-set** (materialize the map's first-column file paths,

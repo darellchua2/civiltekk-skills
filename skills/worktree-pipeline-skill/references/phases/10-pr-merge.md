@@ -9,6 +9,8 @@ the notification-driven cleanup the main session runs at boundaries.
 
 ## 10a — PR creation (foreground)
 
+Use `../session-awareness.md` for a report-only neighbour check.
+
 Default (inline arm): invoke skill `civiltekk-pr-workflow-skill` (create
 route) — it owns framework detection, the gate-memo check, the PR body,
 and the semver label; the pipeline pins below (target `<base>`, the
@@ -153,3 +155,6 @@ ticket**; red-fix pushes ride Step 9's re-gate rule (re-gate plus the
 commit-message gate) — run the **full** gate once on the fixed tree and
 append its green `tier=full` memo for the new final SHA before re-watch
 (the 10a citation names the final pushed SHA).
+
+Per `../session-awareness.md`, unmark each ticket once it is merged, failed
+or deferred; at run end, unmark any that remain.
