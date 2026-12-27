@@ -76,6 +76,7 @@ predictions — merged / held-on-`blocked-by:` / held-on-open-PR-overlap —
 which PRs will get background merge watchers, and the would-be
 `feat/<KEY>` branch + worktree names (per repo), then stop before Step 2.
 Read-only: no writes, no branch/worktree/remote mutations.
+Use `../session-awareness.md` for the look-only neighbour prediction.
 
 ## `blocked-by:` hold — parse-time pointer
 
