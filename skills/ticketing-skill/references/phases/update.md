@@ -9,6 +9,10 @@
 
 ## Mechanics
 
+Refresh SKILL.md §Release impact before deduplication. For opt-in, include
+the decision in the progress comment; if only evidence changed, amend that
+comment instead of duplicating it. A merged fix alone proves no deployment.
+
 1. **Latest commit**: `git log -1 --format='%H %an %aI %s'`; files via
    `git diff-tree --no-commit-id --name-only -r HEAD`.
 2. Post **one** progress comment on the ticket — GitHub via `gh issue

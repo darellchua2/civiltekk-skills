@@ -56,7 +56,7 @@ org tracker — set the override to your org's tracker repo).
   `#N`/`repo/KEY` do.
 - The normalized `$TICKET_ID` is the fully-qualified `<owner/name>#N`
   (e.g. `<owner>/<tracker-repo>#3982`) so the PR body's
-  `Closes <TICKET_ID>` resolves cross-repo in the work repo.
+  `Closes <TICKET_ID>` or deferred `Refs: <TICKET_ID>` resolves cross-repo in the work repo.
 
 ## Base branch
 
@@ -75,6 +75,8 @@ Print the resolved base (per repo), ticket execution order, per-ticket
 predictions — merged / held-on-`blocked-by:` / held-on-open-PR-overlap —
 which PRs will get background merge watchers, and the would-be
 `feat/<KEY>` branch + worktree names (per repo), then stop before Step 2.
+For merged predictions apply §Release impact read-only against the remote
+base; show follow-up or hold instead of skip when deferred or unverified.
 Read-only: no writes, no branch/worktree/remote mutations.
 Use `../session-awareness.md` for the look-only neighbour prediction.
 

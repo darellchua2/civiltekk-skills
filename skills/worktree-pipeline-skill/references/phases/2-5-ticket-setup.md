@@ -14,10 +14,43 @@ Before Step 2, check neighbours per `../session-awareness.md`.
 
 ## Step 2 — Sync + branch
 
-`git fetch origin <base>`. **Merged-ticket check**:
+`git fetch origin <base>`. Apply SKILL.md §Release impact **before**
+the merged-ticket check. For opt-in, bring forward Step 3's ticket read
+and blocker check. Verify linked PRs (including differently named heads),
+ticket identity, merge SHA and delivered content on the base. A branch
+name alone cannot establish delivery. Ambiguous delivery → hold.
+
+Use the first matching row. Satisfied includes verified out-of-scope.
+
+| Policy evidence | Integration delivered | Close | Action |
+|---|---|---|---|
+| no policy | any | default | default merged-ticket check |
+| satisfied | no | allow | normal implementation |
+| pending | no | defer | normal implementation with reference only |
+| unverified | no | defer | normal implementation with reference only |
+| satisfied | yes | allow | reconcile close once, skip implementation |
+| pending | yes | defer | release follow-up only |
+| unverified | yes | defer | hold for evidence, skip implementation |
+
+For reconciliation use the post-merge ticket check in Step 10b without
+starting a watcher or cleaning up the original branch.
+
+**Release follow-up only**: record the existing merge and follow the
+policy's resume rules. Missing evidence or no authorized next step →
+hold with the blocker and owner. Hand off project-owned release work.
+For authorized repo changes, cut a fresh short-lived branch and worktree
+from the verified policy base (use a unique `<KEY>-followup-<n>` in
+branch/path slots throughout, retaining the original ticket ID). Scope
+Steps 4–10 to outstanding work. Never reuse, rebase or push to a merged
+PR head, or re-implement a merged fix. Check existing follow-ups first
+to avoid duplicates.
+
+**Default merged-ticket check** (no policy):
 `gh pr list --state merged --head feat/<KEY>` non-empty → the ticket is
 already merged; report the skip with a note and advance to the next
-ticket. Otherwise cut `git branch feat/<KEY> origin/<base>` (`<base>` = the
+ticket.
+
+**Normal implementation** (either route): cut `git branch feat/<KEY> origin/<base>` (`<base>` = the
 ticket repo's default branch unless an explicit base was resolved in
 Step 1). If the
 branch or worktree already exists (mid-pipeline failure leftovers OR a
@@ -111,7 +144,9 @@ symbol, block): `git grep <pattern> origin/<base> -- <paths>`. An
 ABSENT on the base — absence there is the precondition, not delivery;
 it is delivered only when the probe already finds the end-state shape.
 A **change target** probes the content and compares it to the end
-state. Delivered → stop and report, never author a PLAN for finished
+state. Delivered → for opt-in return to Step 2's delivered rows for
+any newly discovered integration; otherwise stop and report. Never
+author a PLAN for finished
 work. Why: a duplicate ticket had already delivered the target on the
 base, and only a branch-existence check ran first (workflow-nodes
 #816/#817).

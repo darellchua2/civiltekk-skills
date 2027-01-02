@@ -14,7 +14,7 @@ Use `../session-awareness.md` for a report-only neighbour check.
 Default (inline arm): invoke skill `civiltekk-pr-workflow-skill` (create
 route) — it owns framework detection, the gate-memo check, the PR body,
 and the semver label; the pipeline pins below (target `<base>`, the
-`tier=full` memo citation, `Closes <TICKET_ID>`) still apply, and the
+`tier=full` memo citation, ticket reference below) still apply, and the
 merge watcher is 10b's background shell (never a subagent); the
 subagent-arm route is `pr-workflow-subagent`. First the **authoritative
 overlap re-check** (the §6f early leg is advisory only): `comm -12` of
@@ -36,7 +36,10 @@ steps 2 / 2.5 / 3 / 4: run-plan verified the gate per phase, docstrings
 were filled before the gate, coverage badges stay out (README must not
 change after Step 9 review — CI carries the coverage signal), and the
 PLAN is ticked and committed; the CI gate below is the merge decision.
-The prompt MUST instruct it to include `Closes <TICKET_ID>` in the PR
+Refresh SKILL.md §Release impact after any hold. Pass the decision to
+either caller even when skipping step 4. On defer, require only
+`Refs: <TICKET_ID>` and the pending action in the body, with no closing
+keywords. Otherwise instruct it to include `Closes <TICKET_ID>` in the PR
 body (keep the `#` — `Closes #366`, not `Closes 366`; for `tracker#N`
 tickets `<TICKET_ID>` is already the fully-qualified `owner/name#N` form
 — use it verbatim; must predate the merge). On PR creation the
@@ -44,6 +47,13 @@ orchestrator **advances to the next implementable ticket** — it does NOT
 wait for CI (router execution model).
 
 ## 10b — merge watcher (background)
+
+For opt-in, verify the rendered reference before starting or restarting
+a watcher. Require a fresh pre-merge decision for the actual head and
+base. Check PR title/body, commits, squash text and linked issues for
+unintended closure. If deferred and any could close the ticket, or the
+watcher cannot verify the decision, return to the main session without
+merging. This applies even on the CI-less path.
 
 Spawn a background shell (mechanism per the router's harness-binding
 rows) that: `timeout 1800 gh pr checks -R <owner/name> <num> --watch`
@@ -147,7 +157,12 @@ node -e 'const{DatabaseSync}=require("node:sqlite");const p=process.argv[1];cons
 Requires Node ≥23.4 (`node:sqlite` built in); older Node fallback:
 `sqlite3 ~/.local/share/opencode/opencode.db "DELETE FROM worktree WHERE directory='<root>/<KEY>';DELETE FROM project WHERE worktree='<root>/<KEY>'"`.
 
-Tracker tickets: ensure exactly one `ticketing-skill` §Close transition
+Refresh SKILL.md §Release impact after merge. On defer, report the
+merge separately, record evidence and next action on the ticket, and
+leave it open (no manual close or Done). Resume via Step 2. On allow,
+check status and follow the policy's close procedure once, including
+for previously deferred GitHub issues. Without a policy, tracker
+tickets: ensure exactly one `ticketing-skill` §Close transition
 to Done — check the ticket status first, transition only if still open.
 On a red notification: the fix is queued for the next boundary
 (immediate if idle), bounded at **2 fix-and-re-watch rounds per

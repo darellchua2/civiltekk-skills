@@ -110,6 +110,7 @@ Common target branch patterns: main, master, develop, dev, staging, production
 
 PR Workflows by Framework:
 - civiltekk-pr-workflow (`create` route): Generic PR creation with configurable quality checks and image handling
+- Apply that route's §Release impact even when tracking detection is skipped; preserve deferred references through the final PR body.
 
 Quality Checks — defer to the contract:
 - Gate commands come from manifest discovery per `verification-loop-skill` §The gate contract — this agent owns no framework command table.

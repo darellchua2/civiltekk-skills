@@ -7,6 +7,10 @@ to [branch]", "complete the PR", "merge it".
 
 ## Prerequisites
 
+Apply SKILL.md §Release impact before every merge, including backmerge
+and repair PRs. Resolve references from title, body, branch and commits.
+Check the current head and base even for an existing PR.
+
 Before executing, confirm:
 - Current branch has an open PR targeting the specified branch
 - PR is in a mergeable state (no conflicts, reviews passed)
@@ -135,6 +139,12 @@ For auto-fixable failures:
 ## Phase 4: Post-Merge Cleanup
 
 ### Tracker Integration
+
+Refresh SKILL.md §Release impact after merge for opted-in tickets,
+including GitHub references. On defer, record the merge, evidence and
+next action; no manual close or Done. Report pending instead of Done
+in either summary. On allow, use the policy's close procedure once via
+§Close after checking status. Without a policy:
 
 If a tracker ticket key was found in the PR title or branch name (pattern: `[A-Z]+-\d+`):
 1. Load `ticketing-skill` §Close and delegate the post-merge transition
