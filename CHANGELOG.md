@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [23.1.0](https://github.com/darellchua2/civiltekk-skills/compare/v23.0.0...v23.1.0) (2027-01-02)
+
+### Features
+
+* **workflow:** honor opt-in release impact before ticket closure ([#840](https://github.com/darellchua2/civiltekk-skills/issues/840)) ([8c0eceb](https://github.com/darellchua2/civiltekk-skills/commit/8c0eceb4e94191843ec0a88b1c91d79992e225bd)), closes [#838](https://github.com/darellchua2/civiltekk-skills/issues/838)
+* **worktree-pipeline:** detect neighbouring OpenCode sessions ([#837](https://github.com/darellchua2/civiltekk-skills/issues/837)) ([186a29f](https://github.com/darellchua2/civiltekk-skills/commit/186a29f254de1adf69ee9608dae5ed5d95215372)), closes [#836](https://github.com/darellchua2/civiltekk-skills/issues/836)
+
+### Documentation
+
+* **catalog:** distinguish project refresh from user updates ([#841](https://github.com/darellchua2/civiltekk-skills/issues/841)) ([ca51675](https://github.com/darellchua2/civiltekk-skills/commit/ca51675a22f787461f7f488b0a2e63954ec383d0)), closes [#839](https://github.com/darellchua2/civiltekk-skills/issues/839)
+
 ## [23.0.0](https://github.com/darellchua2/civiltekk-skills/compare/v22.4.0...v23.0.0) (2026-12-23)
 
 ### ⚠ BREAKING CHANGES
