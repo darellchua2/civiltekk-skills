@@ -27,6 +27,10 @@ the template.
 
 ## Stage 2 — Intake
 
+Apply SKILL.md §Release impact. For opt-in, collect affected versions and
+deployment evidence in the same round; record the decision and any gaps
+under References for preview. Unknown impact defers closure, not filing.
+
 Batch one question round for every required field missing from the request.
 Field labels are canonical — they match `templates/` verbatim (field spec:
 SKILL.md §Create) so agent-created and human-created tickets are structurally

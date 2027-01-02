@@ -8,6 +8,14 @@
 
 ## Mechanics
 
+Before step 1, refresh SKILL.md §Release impact against the merged PR and
+current release evidence. On defer, leave status unchanged (no manual
+close or Done), add or verify a pending note with the decision and resume
+action, report any premature closure and return. On later allow, check
+status first; for an open GitHub issue previously linked by reference only,
+use the policy's authorized close procedure once, or report the handoff
+if manual closure is unauthorized. Otherwise follow the defaults below.
+
 1. Status check first (SKILL.md §Close): already done-category → skip the
    transition, still add/verify the merge comment.
 2. **Transition** to the done-category target: GitHub = no-op (close-on-merge
