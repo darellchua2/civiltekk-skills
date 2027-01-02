@@ -86,6 +86,36 @@ PYEOF
   [ -d "$TMP_PROJ/.agents/skills/$SKILL_B" ]
 }
 
+@test "project refresh previews the selected skill and dependency without changing either scope" {
+  TMP_PROJ="$(mktemp -d)"
+  local skill=architecture-review-skill baseline=reviewer-baseline-skill
+  local args=(add "$skill" --project "$TMP_PROJ" --target opencode)
+  local file="$TMP_PROJ/.agents/skills/$skill/SKILL.md"
+  node "$REPO/installer/init.mjs" add "$SKILL_A"
+  node "$REPO/installer/init.mjs" "${args[@]}"
+  echo 'old project copy' > "$file"
+  cp -R "$TMP_PROJ" "$BATS_TEST_TMPDIR/project-before"
+  cp -R "$HOME" "$BATS_TEST_TMPDIR/home-before"
+
+  node "$REPO/installer/init.mjs" "${args[@]}" --dry-run > "$BATS_TEST_TMPDIR/preview.json"
+  node - "$BATS_TEST_TMPDIR/preview.json" "$TMP_PROJ" "$skill" "$baseline" <<'JS'
+const assert = require("node:assert/strict");
+const [, , path, project, ...expected] = process.argv;
+const plan = require(path);
+assert.equal(plan.dryRun, true);
+assert.equal(plan.project, project);
+assert.deepEqual(plan.skills.sort(), expected.sort());
+assert.deepEqual(plan.conflicts, []);
+JS
+  diff -r "$BATS_TEST_TMPDIR/project-before" "$TMP_PROJ"
+  diff -r "$BATS_TEST_TMPDIR/home-before" "$HOME"
+
+  # Positive control: dropping only --dry-run must actually refresh the copy.
+  node "$REPO/installer/init.mjs" "${args[@]}"
+  cmp "$REPO/skills/$skill/SKILL.md" "$file"
+  diff -r "$BATS_TEST_TMPDIR/home-before" "$HOME"
+}
+
 @test "add_multi_project_unknown_writes_nothing" {
   export TMP_PROJ="$(mktemp -d)"
   run $INIT add "$SKILL_A" no-such-skill-here --project "$TMP_PROJ" --yes
